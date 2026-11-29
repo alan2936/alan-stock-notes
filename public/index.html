@@ -658,10 +658,16 @@
                   <p class="text-xs text-slate-500 dark:text-slate-400">依目前真實持倉比例、損益與配息紀錄即時分析</p>
                 </div>
               </div>
-              <button id="run-portfolio-analysis-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-sm">
-                <i data-lucide="wand-2" class="w-4 h-4"></i>
-                <span>一鍵分析持倉</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="run-portfolio-analysis-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-sm">
+                  <i data-lucide="wand-2" class="w-4 h-4"></i>
+                  <span>一鍵分析持倉</span>
+                </button>
+                <button id="run-ai-portfolio-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-sm font-medium transition-colors shadow-sm">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  <span>AI 深度總評</span>
+                </button>
+              </div>
             </div>
             <div id="portfolio-analysis-output" class="mt-4 hidden rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 p-4 text-sm space-y-2"></div>
           </div>
@@ -828,6 +834,18 @@
               </div>
             </div>
             <div id="market-insti-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-100">近 10 日三大法人買賣超趨勢（張）</span>
+                  <select id="chips-trend-symbol" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"></select>
+                </div>
+                <div id="chips-streak-badges" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+              </div>
+              <div class="relative h-44">
+                <canvas id="chips-trend-chart"></canvas>
+              </div>
+            </div>
             <div class="overflow-x-auto">
               <table class="w-full text-sm text-left">
                 <thead>
@@ -1052,6 +1070,7 @@
               <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 id="records-total-title" class="text-base font-bold text-slate-900 dark:text-white">交易紀錄（共 0 筆）</h2>
                 <div class="flex flex-wrap items-center gap-2">
+                  <input id="records-search-input" type="text" placeholder="搜尋代碼或名稱..." class="w-36 sm:w-44 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
                   <select id="records-filter-type" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
                     <option value="ALL">全部類型</option>
                     <option value="買入">買入</option>
@@ -1130,10 +1149,15 @@
                 <p class="text-xs text-slate-400 mt-0.5">即時抓取 Google 新聞 RSS，快速追蹤持股新聞與「反指標女神」巴逆逆最新社群話題</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button id="generate-ai-brief-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-sm">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>產生今日 AI 市場簡報</span>
+                </button>
                 <a href="https://www.facebook.com/search/top/?q=%E5%90%83%E5%9C%9F%E9%8B%81%E7%B9%A9-%E5%B7%B4%E9%80%86%E9%80%86" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-300 font-medium hover:underline">FB 吃土鋁繩-巴逆逆 ↗</a>
                 <a href="https://www.instagram.com/banini31/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-300 font-medium hover:underline">IG @banini31 ↗</a>
               </div>
             </div>
+            <div id="ai-daily-brief-box" class="hidden rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/60 p-4 text-xs leading-relaxed space-y-2"></div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <button type="button" data-news-q="台股" class="news-preset-btn px-3 py-1.5 rounded-lg bg-teal-600 text-white font-semibold">台股大盤焦點</button>
               <button type="button" data-news-q="巴逆逆" class="news-preset-btn px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">巴逆逆最新動態</button>
@@ -1248,18 +1272,65 @@
         <button type="button" data-close-modal="stock-chart-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4">
+        <!-- #3 市場信心溫度計 -->
+        <div id="scm-sentiment-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2"></div>
+
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
             <button type="button" data-scm-tab="ma" class="scm-tab-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm">日線均線</button>
             <button type="button" data-scm-tab="river" class="scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">價值河流圖</button>
             <button type="button" data-scm-tab="rev" class="scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">基本面／營收</button>
+            <button type="button" data-scm-tab="ai" class="scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">✨ AI 評估 / 問 AI</button>
           </div>
           <div id="scm-zone-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold"></div>
         </div>
+
         <div id="scm-ma-badges" class="flex flex-wrap gap-2 text-xs tabular-nums"></div>
-        <div class="relative h-72">
-          <canvas id="stock-kline-chart"></canvas>
+
+        <!-- 主圖區 -->
+        <div id="scm-chart-wrap" class="space-y-3">
+          <div class="relative h-64">
+            <canvas id="stock-kline-chart"></canvas>
+          </div>
+          <!-- #2 技術指標副圖切換列 -->
+          <div id="scm-subchart-wrap" class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-slate-500">技術指標副圖：</span>
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-sub-ind="kd" class="scm-sub-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">KD (9,3,3)</button>
+                <button type="button" data-sub-ind="macd" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">MACD</button>
+                <button type="button" data-sub-ind="rsi" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">RSI (14)</button>
+                <button type="button" data-sub-ind="off" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">隱藏</button>
+              </div>
+            </div>
+            <div id="scm-subchart-canvas-box" class="relative h-32">
+              <canvas id="stock-tech-subchart"></canvas>
+            </div>
+          </div>
         </div>
+
+        <!-- #1 個股 AI 評估 & 問 AI 對話框 -->
+        <div id="scm-ai-panel" class="hidden space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-slate-500">自動帶入你的持股成本、技術指標、本益比、營收 YoY 與法人籌碼給 Gemini 評估</span>
+            <button id="scm-ai-eval-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-sm">✨ 一鍵 AI 買賣評估</button>
+          </div>
+          <div id="scm-ai-eval-result" class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/60 p-3.5 leading-relaxed space-y-1.5">點上方按鈕即可產生「適合加碼 / 續抱 / 觀望」結論、買進區間、停損價與報酬風險比。</div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-semibold text-slate-600 dark:text-slate-300">快速提問：</span>
+              <button type="button" data-ai-q="以我目前的成本和技術面來看，現在適合加碼還是先觀望？" class="scm-ai-preset px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-slate-600 dark:text-slate-300">現在可以加碼嗎？</button>
+              <button type="button" data-ai-q="這檔的支撐壓力與停損價建議設在哪裡比較合理？" class="scm-ai-preset px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-slate-600 dark:text-slate-300">停損建議設多少？</button>
+              <button type="button" data-ai-q="請綜合評析目前法人籌碼、基本面營收與潛在風險。" class="scm-ai-preset px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-slate-600 dark:text-slate-300">籌碼與基本面怎麼看？</button>
+            </div>
+            <div id="scm-ai-chat-log" class="max-h-48 overflow-y-auto space-y-2 text-xs"></div>
+            <div class="flex gap-2">
+              <input id="scm-ai-chat-input" type="text" placeholder="針對這檔股票向 AI 追問任何問題..." class="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              <button id="scm-ai-chat-send" type="button" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold">送出</button>
+            </div>
+          </div>
+        </div>
+
         <div id="scm-trades-summary" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 text-xs space-y-1.5"></div>
       </div>
     </div>
@@ -1351,7 +1422,7 @@
     const STORAGE_KEY = 'alan_stock_notes_state_v2';
     // 若想直接寫死在程式碼中，可將您的 Supabase Project URL 與 anon key 填入下方引號內：
     const DEFAULT_SUPABASE_URL = 'https://twwnibfzuznfkfukxofy.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3d25pYmZ6dXpuZmtmdWt4b2Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI0NjQsImV4cCI6MjExMTEwODQ2NH0.SS8FiMnco8N6YONGguoXunG9JydfYsZGXBre1F0UE8Q';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
     let supabaseClient = null;
     let currentUser = null;
 
@@ -1397,6 +1468,10 @@
     let trendRange = '1M';
     let twrVisible = { twii: true, s0050: true, s00981A: true };
     let monthlyDivChart = null;
+    let stockTechSubChart = null;
+    let chipsTrendChart = null;
+    let scmSubInd = 'kd';
+    let scmAiChats = {};
     let futureDivChart = null;
     let liveEtfNavMap = {
       '0050': { symbol: '0050', nav: 194.2, marketPrice: 194.8, premiumPct: 0.31 },
@@ -3336,6 +3411,68 @@
         `;
       }).join('');
       document.getElementById('chips-tbody').innerHTML = rows || '<tr><td colspan="8" class="py-5 text-center text-slate-400">尚無查詢標的</td></tr>';
+
+      const trendSel = document.getElementById('chips-trend-symbol');
+      if (trendSel) {
+        const prev = trendSel.value;
+        trendSel.innerHTML = syms.map(s => `<option value="${s}" ${s === prev ? 'selected' : ''}>${s} ${TW_STOCK_NAMES[s] || ''}</option>`).join('');
+        if (syms.length > 0) loadChipsTrendChart(trendSel.value || syms[0]);
+      }
+    }
+
+    async function loadChipsTrendChart(sym) {
+      const ctxEl = document.getElementById('chips-trend-chart');
+      const badgesEl = document.getElementById('chips-streak-badges');
+      if (!ctxEl || !badgesEl || !sym) return;
+
+      let trend = null;
+      if (window.location.protocol.startsWith('http')) {
+        try {
+          const r = await fetch('/api/chips?trendSymbol=' + encodeURIComponent(sym));
+          if (r.ok) trend = await r.json();
+        } catch (_) {}
+      }
+      if (!trend || !Array.isArray(trend.series) || trend.series.length === 0) {
+        const base = liveChipsMap[sym]?.total || 800;
+        const today = new Date();
+        const series = [];
+        for (let i = 9; i >= 0; i--) {
+          const d = new Date(today.getTime() - i * 86400000);
+          const f = Math.round(base * (0.4 + Math.sin(i * 1.1) * 0.7));
+          const t = Math.round(base * (0.2 + Math.cos(i * 0.8) * 0.4));
+          series.push({ date: toLocalIso(d), foreign: f, trust: t, dealer: Math.round((f + t) * 0.1), total: f + t });
+        }
+        trend = { symbol: sym, series, foreignStreak: 2, trustStreak: 3, totalStreak: 2 };
+      }
+
+      const fmtStreak = (label, n) => {
+        if (!n) return `<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${label} 持平</span>`;
+        const isBuy = n > 0;
+        return `<span class="px-2 py-0.5 rounded font-semibold ${isBuy ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'}">${label}連${isBuy ? '買' : '賣'} ${Math.abs(n)} 日</span>`;
+      };
+      badgesEl.innerHTML = [
+        fmtStreak('外資', trend.foreignStreak),
+        fmtStreak('投信', trend.trustStreak),
+        fmtStreak('合計', trend.totalStreak)
+      ].join('');
+
+      if (chipsTrendChart) chipsTrendChart.destroy();
+      chipsTrendChart = new Chart(ctxEl.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: trend.series.map(s => s.date.slice(5)),
+          datasets: [
+            { label: '外資', data: trend.series.map(s => s.foreign), backgroundColor: '#3B82F6', borderRadius: 4 },
+            { label: '投信', data: trend.series.map(s => s.trust), backgroundColor: '#F59E0B', borderRadius: 4 },
+            { label: '自營商', data: trend.series.map(s => s.dealer), backgroundColor: '#8B5CF6', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(148,163,184,0.12)' } } }
+        }
+      });
     }
 
     async function fetchChipsData(silent = false) {
@@ -3376,6 +3513,113 @@
       }
     }
 
+    async function callGeminiText(promptText) {
+      if (!state.geminiApiKey) {
+        openModal('settings-modal');
+        showToast('請先於「設定」填入免費 Gemini API Key');
+        throw new Error('缺少 Gemini API Key');
+      }
+      const callModel = async (modelId) => {
+        const cleanId = modelId.replace(/^models\//, '');
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+        });
+        const data = await res.json();
+        return { ok: res.ok, status: res.status, data };
+      };
+
+      const r1 = await callModel('gemini-3.8-flash');
+      if (r1.ok && r1.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+        return r1.data.candidates[0].content.parts[0].text;
+      }
+      const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiApiKey)}`);
+      if (listRes.ok) {
+        const listJson = await listRes.json();
+        const candidates = (listJson.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => m.name)
+          .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.5|2\.0|1\.5|1\.0|lite/i.test(name))
+          .reverse();
+        for (const mName of candidates.slice(0, 2)) {
+          if (mName.includes('3.8-flash')) continue;
+          const r2 = await callModel(mName);
+          if (r2.ok && r2.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+            return r2.data.candidates[0].content.parts[0].text;
+          }
+        }
+      }
+      throw new Error(r1.data?.error?.message || `HTTP ${r1.status}`);
+    }
+
+    function escapeHtmlSimple(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+    }
+
+    function calcEmaSeries(values, period) {
+      const k = 2 / (period + 1);
+      const out = [];
+      let prev = null;
+      for (let i = 0; i < values.length; i++) {
+        const v = values[i];
+        if (prev === null) prev = v;
+        else prev = v * k + prev * (1 - k);
+        out.push(Number(prev.toFixed(2)));
+      }
+      return out;
+    }
+
+    function calcRsiSeries(closes, period = 14) {
+      const out = new Array(closes.length).fill(null);
+      if (closes.length <= period) return out;
+      let avgGain = 0, avgLoss = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) avgGain += diff;
+        else avgLoss += Math.abs(diff);
+      }
+      avgGain /= period;
+      avgLoss /= period;
+      out[period] = avgLoss === 0 ? 100 : Number((100 - 100 / (1 + avgGain / avgLoss)).toFixed(2));
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const g = diff >= 0 ? diff : 0;
+        const l = diff < 0 ? Math.abs(diff) : 0;
+        avgGain = (avgGain * (period - 1) + g) / period;
+        avgLoss = (avgLoss * (period - 1) + l) / period;
+        out[i] = avgLoss === 0 ? 100 : Number((100 - 100 / (1 + avgGain / avgLoss)).toFixed(2));
+      }
+      return out;
+    }
+
+    function calcKdSeries(closes, period = 9) {
+      const kArr = new Array(closes.length).fill(50);
+      const dArr = new Array(closes.length).fill(50);
+      let k = 50, d = 50;
+      for (let i = 0; i < closes.length; i++) {
+        const st = Math.max(0, i - period + 1);
+        const win = closes.slice(st, i + 1);
+        const lo = Math.min(...win);
+        const hi = Math.max(...win);
+        const rsv = hi > lo ? ((closes[i] - lo) / (hi - lo)) * 100 : 50;
+        k = (2 / 3) * k + (1 / 3) * rsv;
+        d = (2 / 3) * d + (1 / 3) * k;
+        kArr[i] = Number(k.toFixed(2));
+        dArr[i] = Number(d.toFixed(2));
+      }
+      return { kArr, dArr };
+    }
+
+    function calcMacdSeries(closes) {
+      const ema12 = calcEmaSeries(closes, 12);
+      const ema26 = calcEmaSeries(closes, 26);
+      const dif = ema12.map((v, i) => Number((v - ema26[i]).toFixed(2)));
+      const dea = calcEmaSeries(dif, 9);
+      const osc = dif.map((v, i) => Number((v - dea[i]).toFixed(2)));
+      return { dif, dea, osc };
+    }
+
     function calcSmaSeries(values, period) {
       return values.map((_, idx) => {
         if (idx < period - 1) return null;
@@ -3404,16 +3648,193 @@
       });
     }
 
+    function renderScmSentimentBox(sym, fullSeries) {
+      const box = document.getElementById('scm-sentiment-box');
+      if (!box || !fullSeries || fullSeries.length === 0) return;
+      const closes = fullSeries.map(d => d.close);
+      const rsiArr = calcRsiSeries(closes, 14);
+      const rsiNow = rsiArr[rsiArr.length - 1] ?? 50;
+      const ma20 = calcSmaSeries(closes, 20);
+      const ma20Now = ma20[ma20.length - 1] || closes[closes.length - 1];
+      const bias = ((closes[closes.length - 1] - ma20Now) / Math.max(1e-6, ma20Now)) * 100;
+
+      const chip = liveChipsMap[sym];
+      const instiScore = chip ? (chip.total > 1000 ? 15 : chip.total > 0 ? 7 : chip.total < -1000 ? -15 : -7) : 0;
+      const marginScore = chip && chip.marginDiff !== null ? (chip.marginDiff < 0 && bias > 0 ? 6 : chip.marginDiff > 500 && bias < 0 ? -8 : 0) : 0;
+      const rawScore = 50 + (rsiNow - 50) * 0.65 + bias * 1.4 + instiScore + marginScore;
+      const score = Math.max(5, Math.min(98, Math.round(rawScore)));
+
+      let level = '正常', badgeCls = 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', barCls = 'from-teal-500 to-amber-400';
+      if (score >= 80) { level = '過熱（留意追高）'; badgeCls = 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300'; barCls = 'from-amber-400 to-red-500'; }
+      else if (score >= 65) { level = '偏熱'; badgeCls = 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300'; barCls = 'from-teal-500 to-orange-500'; }
+      else if (score < 25) { level = '冷清（超跌觀察）'; badgeCls = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'; barCls = 'from-emerald-500 to-teal-500'; }
+      else if (score < 45) { level = '偏冷'; badgeCls = 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300'; barCls = 'from-emerald-500 to-teal-500'; }
+
+      const rsiLbl = rsiNow >= 70 ? '偏熱' : rsiNow <= 30 ? '偏冷' : '正常';
+      const chipLbl = !chip ? '未查詢' : (chip.total > 0 ? `偏熱 (+${Math.round(chip.total)}張)` : `偏冷 (${Math.round(chip.total)}張)`);
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="font-bold text-slate-800 dark:text-slate-100">🌡️ 市場信心溫度計：<span class="text-sm">${score}°</span></div>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${level}</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+          <div class="h-full rounded-full bg-gradient-to-r ${barCls} transition-all duration-300" style="width: ${score}%"></div>
+        </div>
+        <div class="flex flex-wrap gap-2 text-[11px] text-slate-500">
+          <span>RSI(14)：<strong>${rsiNow}</strong> (${rsiLbl})</span>
+          <span>·</span>
+          <span>月線乖離：<strong>${bias >= 0 ? '+' : ''}${bias.toFixed(1)}%</strong></span>
+          <span>·</span>
+          <span>三大法人：<strong>${chipLbl}</strong></span>
+        </div>
+      `;
+    }
+
+    function renderScmSubChart(viewSeries, viewOffset, fullSeries) {
+      const subWrap = document.getElementById('scm-subchart-wrap');
+      const canvasBox = document.getElementById('scm-subchart-canvas-box');
+      if (!subWrap || !canvasBox) return;
+      document.querySelectorAll('.scm-sub-btn').forEach(b => {
+        b.className = b.dataset.subInd === scmSubInd
+          ? 'scm-sub-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
+          : 'scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium';
+      });
+      if (scmActiveTab !== 'ma') {
+        subWrap.classList.add('hidden');
+        return;
+      }
+      subWrap.classList.remove('hidden');
+      if (scmSubInd === 'off') {
+        canvasBox.classList.add('hidden');
+        if (stockTechSubChart) { stockTechSubChart.destroy(); stockTechSubChart = null; }
+        return;
+      }
+      canvasBox.classList.remove('hidden');
+
+      const closes = fullSeries.map(d => d.close);
+      const labels = viewSeries.map(d => d.date.slice(2, 7));
+      const ctx = document.getElementById('stock-tech-subchart').getContext('2d');
+      if (stockTechSubChart) stockTechSubChart.destroy();
+
+      if (scmSubInd === 'kd') {
+        const { kArr, dArr } = calcKdSeries(closes, 9);
+        stockTechSubChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'K(9)', data: kArr.slice(viewOffset), borderColor: '#F59E0B', borderWidth: 1.6, pointRadius: 0, tension: 0.2 },
+              { label: 'D(9)', data: dArr.slice(viewOffset), borderColor: '#3B82F6', borderWidth: 1.6, pointRadius: 0, tension: 0.2 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.12)' } } }
+          }
+        });
+      } else if (scmSubInd === 'macd') {
+        const { dif, dea, osc } = calcMacdSeries(closes);
+        const oscView = osc.slice(viewOffset);
+        stockTechSubChart = new Chart(ctx, {
+          data: {
+            labels,
+            datasets: [
+              { type: 'bar', label: 'OSC 柱狀', data: oscView, backgroundColor: oscView.map(v => v >= 0 ? 'rgba(239,68,68,0.65)' : 'rgba(16,185,129,0.65)') },
+              { type: 'line', label: 'DIF', data: dif.slice(viewOffset), borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0 },
+              { type: 'line', label: 'MACD', data: dea.slice(viewOffset), borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { grid: { color: 'rgba(148,163,184,0.12)' } } }
+          }
+        });
+      } else {
+        const rsi = calcRsiSeries(closes, 14);
+        stockTechSubChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'RSI(14)', data: rsi.slice(viewOffset), borderColor: '#8B5CF6', borderWidth: 1.8, pointRadius: 0, tension: 0.2 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.12)' } } }
+          }
+        });
+      }
+    }
+
+    function renderScmAiChatLog(sym) {
+      const logEl = document.getElementById('scm-ai-chat-log');
+      if (!logEl) return;
+      const msgs = scmAiChats[sym] || [];
+      logEl.innerHTML = msgs.map(m => `
+        <div class="${m.role === 'user' ? 'text-right' : ''}">
+          <div class="inline-block max-w-[92%] rounded-xl px-3 py-2 text-left leading-relaxed ${m.role === 'user' ? 'bg-teal-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100'}">${escapeHtmlSimple(m.text)}</div>
+        </div>
+      `).join('') || '<div class="text-slate-400">輸入問題或點上方快速提問，AI 會帶入你的持股與最新指標回答。</div>';
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function buildStockAiContextText() {
+      const { sym, name, fullSeries, valuation, revenue } = scmCurrentContext;
+      const data = analyzePortfolio();
+      const holding = data.activeHoldings.find(h => h.symbol === sym);
+      const closes = fullSeries.map(d => d.close);
+      const lastClose = closes[closes.length - 1];
+      const ma5 = calcSmaSeries(closes, 5).slice(-1)[0];
+      const ma20 = calcSmaSeries(closes, 20).slice(-1)[0];
+      const ma60 = calcSmaSeries(closes, 60).slice(-1)[0];
+      const rsi14 = calcRsiSeries(closes, 14).slice(-1)[0];
+      const { kArr, dArr } = calcKdSeries(closes, 9);
+      const kNow = kArr[kArr.length - 1], dNow = dArr[dArr.length - 1];
+      const recent60 = closes.slice(-60);
+      const support = Math.min(...recent60), resistance = Math.max(...recent60);
+      const chip = liveChipsMap[sym];
+
+      return [
+        `標的：${sym} ${name}，現價 ${lastClose} 元`,
+        holding ? `使用者持有狀態：已持有 ${holding.shares} 股，均攤成本 ${holding.avgCost.toFixed(2)} 元，未實現損益 ${fmtMoney(holding.unrealized, true)}（佔組合 ${data.totalMarketValue > 0 ? ((holding.marketValue / data.totalMarketValue) * 100).toFixed(1) : 0}%）` : '使用者持有狀態：尚未持有（觀察中）',
+        `技術指標：MA5=${ma5}、MA20=${ma20}、MA60=${ma60}、RSI(14)=${rsi14}、K=${kNow}/D=${dNow}、近60日支撐=${support}、壓力=${resistance}`,
+        valuation ? `估值：PE=${valuation.pe ?? '--'}、PB=${valuation.pb ?? '--'}、殖利率=${valuation.yield ?? '--'}%` : '估值：無（或 ETF）',
+        revenue ? `最新月營收(${revenue.ym})：${revenue.monthRevYi}億，月營收YoY=${revenue.yoy}%，累計YoY=${revenue.cumYoy}%` : '',
+        chip ? `最新盤後籌碼：外資${chip.foreign}張、投信${chip.trust}張、自營${chip.dealer}張、三大法人合計${chip.total}張、融資增減${chip.marginDiff ?? '--'}張` : '籌碼：尚未查詢'
+      ].filter(Boolean).join('\n');
+    }
+
     function renderScmActiveChart() {
       if (!scmCurrentContext) return;
       const { sym, name, fullSeries, valuation, isReal, userTxs } = scmCurrentContext;
       const zoneBadge = document.getElementById('scm-zone-badge');
+      const chartWrap = document.getElementById('scm-chart-wrap');
+      const aiPanel = document.getElementById('scm-ai-panel');
+
+      renderScmSentimentBox(sym, fullSeries);
 
       document.querySelectorAll('.scm-tab-btn').forEach(b => {
         b.className = b.dataset.scmTab === scmActiveTab
           ? 'scm-tab-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm'
           : 'scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium';
       });
+
+      if (scmActiveTab === 'ai') {
+        chartWrap.classList.add('hidden');
+        aiPanel.classList.remove('hidden');
+        zoneBadge.classList.add('hidden');
+        document.getElementById('scm-ma-badges').innerHTML = '';
+        document.getElementById('scm-subtitle').textContent = 'AI 個股買賣評估與專屬對話（自動帶入真實成本、技術指標與籌碼）';
+        renderScmAiChatLog(sym);
+        return;
+      }
+      chartWrap.classList.remove('hidden');
+      aiPanel.classList.add('hidden');
 
       const closes = fullSeries.map(d => d.close);
       const ctx = document.getElementById('stock-kline-chart').getContext('2d');
@@ -3435,6 +3856,9 @@
 
         const viewSeries = fullSeries.slice(offset);
         const viewCloses = closes.slice(offset);
+        const recent60 = closes.slice(-60);
+        const support60 = Math.min(...recent60);
+        const resist60 = Math.max(...recent60);
         const ma5 = ma5All.slice(offset);
         const ma20 = ma20All.slice(offset);
         const ma60 = ma60All.slice(offset);
@@ -3456,6 +3880,7 @@
           ...(avgCost > 0 ? [{ key: 'avgCost', label: `成本 ${avgCost.toFixed(2)}`, activeCls: 'bg-yellow-50 dark:bg-yellow-950/60 border-yellow-400/70 text-yellow-700 dark:text-yellow-300' }] : []),
           { key: 'buys', label: '買入圓點', activeCls: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400/70 text-emerald-700 dark:text-emerald-300' }
         ];
+        document.getElementById('scm-subtitle').textContent = `近60日支撐 ${support60.toFixed(2)} · 壓力 ${resist60.toFixed(2)}（點擊下方按鈕可切換曲線）`;
 
         document.getElementById('scm-ma-badges').innerHTML = toggleItems.map(it => {
           const isOn = scmMaVisible[it.key];
@@ -3498,6 +3923,24 @@
 
         datasets.push(
           {
+            label: `支撐 (${support60.toFixed(2)})`,
+            data: viewSeries.map(() => support60),
+            borderColor: 'rgba(16, 185, 129, 0.7)',
+            borderWidth: 1.1,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: `壓力 (${resist60.toFixed(2)})`,
+            data: viewSeries.map(() => resist60),
+            borderColor: 'rgba(239, 68, 68, 0.7)',
+            borderWidth: 1.1,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false
+          },
+          {
             label: `現價 (${lastClose})`,
             data: curPriceLine,
             borderColor: '#2DD4BF',
@@ -3533,6 +3976,7 @@
           }
         );
 
+        renderScmSubChart(viewSeries, offset, fullSeries);
         stockKlineChart = new Chart(ctx, {
           type: 'line',
           data: {
@@ -3562,6 +4006,7 @@
           }
         });
       } else if (scmActiveTab === 'rev') {
+        renderScmSubChart([], 0, fullSeries);
         zoneBadge.classList.add('hidden');
         const rev = scmCurrentContext.revenue;
         const val = scmCurrentContext.valuation;
@@ -3605,6 +4050,7 @@
           }
         });
       } else {
+        renderScmSubChart([], 0, fullSeries);
         // 價值河流圖：個股用本益比(PE)河流圖，ETF/無PE標的用年線位階河流圖
         const step = fullSeries.length > 90 ? Math.max(1, Math.floor(fullSeries.length / 75)) : 1;
         const sampled = fullSeries.filter((_, i) => i % step === 0 || i === fullSeries.length - 1);
@@ -3919,11 +4365,16 @@
       document.getElementById('calc-fee-tax-chk').checked = state.calcFeeTax;
       document.getElementById('fee-discount-select').value = String(state.feeDiscount);
 
-      const list = getScopedTransactions()
-        .filter(t => state.filterTxType === 'ALL' || t.type === state.filterTxType)
+      const scoped = getScopedTransactions();
+      const searchQ = (document.getElementById('records-search-input')?.value || '').trim().toLowerCase();
+      const list = scoped
+        .filter(t => (state.filterTxType === 'ALL' || t.type === state.filterTxType)
+          && (!searchQ || String(t.symbol || '').toLowerCase().includes(searchQ) || String(t.name || '').toLowerCase().includes(searchQ)))
         .sort((a, b) => b.date.localeCompare(a.date));
 
-      document.getElementById('records-total-title').textContent = `交易紀錄（共 ${getScopedTransactions().length} 筆）`;
+      document.getElementById('records-total-title').textContent = (searchQ || state.filterTxType !== 'ALL')
+        ? `交易紀錄（符合 ${list.length} / 共 ${scoped.length} 筆）`
+        : `交易紀錄（共 ${scoped.length} 筆）`;
 
       const badgeMap = {
         '買入': 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300',
@@ -5559,6 +6010,134 @@
           renderHoldingsTab(analyzePortfolio());
           renderWatchlistTab();
         });
+      }
+
+      // #10 籌碼 10 日趨勢選股切換
+      const chipsTrendSel = document.getElementById('chips-trend-symbol');
+      if (chipsTrendSel) {
+        chipsTrendSel.addEventListener('change', () => loadChipsTrendChart(chipsTrendSel.value));
+      }
+
+      // #2 技術指標副圖切換
+      document.querySelectorAll('.scm-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          scmSubInd = btn.dataset.subInd;
+          renderScmActiveChart();
+        });
+      });
+
+      // #1 個股一鍵 AI 買賣評估
+      const scmEvalBtn = document.getElementById('scm-ai-eval-btn');
+      if (scmEvalBtn) {
+        scmEvalBtn.addEventListener('click', async () => {
+          if (!scmCurrentContext) return;
+          const out = document.getElementById('scm-ai-eval-result');
+          out.innerHTML = 'AI 正在結合你的成本、K線指標、估值與籌碼進行評估...';
+          try {
+            const ctxText = buildStockAiContextText();
+            const prompt = `你是嚴謹的台股投資顧問，不要只報喜，請務必同時點出風險。根據以下即時數據，用繁體中文條列回覆：\n1. 明確結論（依持有狀態給出「可分批加碼 / 續抱觀察 / 逢高減碼 / 等回檔再買 / 暫時觀望」之一）與建議週期（短線/波段/長線存股）\n2. 參考關鍵價位：建議買進區間、停損價、第一目標價，以及報酬/風險比（若低於1.5倍請提醒不划算）\n3. 支持理由與最大風險各 2 點\n\n${ctxText}`;
+            const reply = await callGeminiText(prompt);
+            out.innerHTML = escapeHtmlSimple(reply);
+          } catch (err) {
+            out.innerHTML = `<span class="text-red-500">評估失敗：${escapeHtmlSimple(err.message)}</span>`;
+          }
+        });
+      }
+
+      // #1 個股問 AI 對話框
+      async function sendScmAiQuestion(qText) {
+        if (!scmCurrentContext || !qText.trim()) return;
+        const sym = scmCurrentContext.sym;
+        if (!scmAiChats[sym]) scmAiChats[sym] = [];
+        scmAiChats[sym].push({ role: 'user', text: qText.trim() });
+        scmAiChats[sym].push({ role: 'ai', text: '思考中...' });
+        renderScmAiChatLog(sym);
+        try {
+          const ctxText = buildStockAiContextText();
+          const prompt = `你是專業台股顧問，請根據以下個股真實數據與使用者持股狀況，用簡潔精準的繁體中文回答問題（同時提醒風險）：\n${ctxText}\n\n使用者問題：${qText.trim()}`;
+          const reply = await callGeminiText(prompt);
+          scmAiChats[sym][scmAiChats[sym].length - 1] = { role: 'ai', text: reply };
+        } catch (err) {
+          scmAiChats[sym][scmAiChats[sym].length - 1] = { role: 'ai', text: '無法取得 AI 回覆：' + err.message };
+        }
+        renderScmAiChatLog(sym);
+      }
+
+      const scmChatSend = document.getElementById('scm-ai-chat-send');
+      const scmChatInput = document.getElementById('scm-ai-chat-input');
+      if (scmChatSend && scmChatInput) {
+        scmChatSend.addEventListener('click', () => {
+          const q = scmChatInput.value;
+          scmChatInput.value = '';
+          sendScmAiQuestion(q);
+        });
+        scmChatInput.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            const q = scmChatInput.value;
+            scmChatInput.value = '';
+            sendScmAiQuestion(q);
+          }
+        });
+      }
+      document.querySelectorAll('.scm-ai-preset').forEach(btn => {
+        btn.addEventListener('click', () => sendScmAiQuestion(btn.dataset.aiQ));
+      });
+
+      // #4 AI 全組合深度總評
+      const aiPortBtn = document.getElementById('run-ai-portfolio-btn');
+      if (aiPortBtn) {
+        aiPortBtn.addEventListener('click', async () => {
+          const out = document.getElementById('portfolio-analysis-output');
+          out.classList.remove('hidden');
+          out.innerHTML = '<p class="text-indigo-600 dark:text-indigo-300 font-medium">✨ AI 正在全面檢視你的持股比例、XIRR、YOC、籌碼與潛在風險...</p>';
+          try {
+            const data = analyzePortfolio();
+            const proj = computeProjectedDividends(data);
+            const mv = data.totalMarketValue || 1;
+            const summaryLines = data.activeHoldings.map(h => {
+              const pct = ((h.marketValue / mv) * 100).toFixed(1);
+              const c = liveChipsMap[h.symbol];
+              const p = DEMO_PERF[h.symbol];
+              return `- ${h.symbol} ${h.name}：佔比 ${pct}%，成本 ${h.avgCost.toFixed(1)}，現價 ${h.curPrice}，未實現 ${fmtMoney(h.unrealized, true)}${p ? `，近20日 ${fmtPct(p.d20)}` : ''}${c ? `，三大法人合計 ${c.total}張` : ''}`;
+            }).join('\n');
+            const prompt = `你是坦白直言的台股投資組合顧問，不要只說好話，請點出盲點與風險。請用繁體中文針對以下真實組合給出深度健檢（分成「組合優勢」、「三大潛在風險/盲點」、「具體加減碼或再平衡建議」三段）：\n總市值：${fmtMoney(mv)}，總 XIRR：${fmtPct(data.portfolioXirr)}，組合 YOC：${proj.portfolioYoc.toFixed(2)}%\n持股明細：\n${summaryLines}`;
+            const reply = await callGeminiText(prompt);
+            out.innerHTML = `<div class="text-xs leading-relaxed">${escapeHtmlSimple(reply)}</div>`;
+          } catch (err) {
+            out.innerHTML = `<p class="text-red-500 text-xs">AI 深度總評失敗：${escapeHtmlSimple(err.message)}</p>`;
+          }
+        });
+      }
+
+      // #9 一鍵產生今日 AI 市場簡報
+      const aiBriefBtn = document.getElementById('generate-ai-brief-btn');
+      if (aiBriefBtn) {
+        aiBriefBtn.addEventListener('click', async () => {
+          const box = document.getElementById('ai-daily-brief-box');
+          box.classList.remove('hidden');
+          box.innerHTML = '<span class="text-indigo-600 dark:text-indigo-300 font-medium">✨ AI 正在彙整美股期貨、你的持股漲跌與最新新聞產出今日簡報...</span>';
+          try {
+            const data = analyzePortfolio();
+            const idxText = (liveMarketData.indices || []).map(c => `${c.name} ${c.pct >= 0 ? '+' : ''}${c.pct.toFixed(2)}%`).join('、');
+            const futText = (liveMarketData.futures || []).map(c => `${c.name} ${c.pct >= 0 ? '+' : ''}${c.pct.toFixed(2)}%`).join('、');
+            const holdText = data.activeHoldings.map(h => {
+              const p = DEMO_PERF[h.symbol];
+              const c = liveChipsMap[h.symbol];
+              return `${h.symbol}${h.name}(近1日${p ? fmtPct(p.d1) : '--'}, 法人${c ? c.total + '張' : '--'})`;
+            }).join('；');
+            const newsTitles = Array.from(document.querySelectorAll('#news-list a')).slice(0, 6).map(a => a.textContent.trim()).join(' | ');
+            const prompt = `請幫投資人 Alan 撰寫一份精簡好讀的「今日台股 AI 市場簡報」（繁體中文，條列式）：\n1. 美股與台指期盤後風向：${idxText}；期貨：${futText}\n2. 我的持股今日表現與法人動向：${holdText}\n3. 最新新聞焦點：${newsTitles || '暫無'}\n4. 今日操作與風險觀察重點（2 點提醒）`;
+            const reply = await callGeminiText(prompt);
+            box.innerHTML = `<div class="font-bold text-indigo-700 dark:text-indigo-300">📰 今日 AI 市場簡報</div><div>${escapeHtmlSimple(reply)}</div>`;
+          } catch (err) {
+            box.innerHTML = `<span class="text-red-500">簡報產生失敗：${escapeHtmlSimple(err.message)}</span>`;
+          }
+        });
+      }
+
+      const recSearchEl = document.getElementById('records-search-input');
+      if (recSearchEl) {
+        recSearchEl.addEventListener('input', () => renderRecordsTab());
       }
 
       const fillBtn = document.getElementById('refresh-fill-stats-btn');
