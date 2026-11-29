@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Alan的存股筆記 — 台股損益追蹤器</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Alan存股筆記" />
+  <meta name="theme-color" content="#0F172A" />
+  <link id="pwa-manifest-link" rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Alan%E7%9A%84%E5%AD%98%E8%82%A1%E7%AD%86%E8%A8%98&quot;,&quot;short_name&quot;:&quot;Alan%E5%AD%98%E8%82%A1&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%230F172A&quot;,&quot;theme_color&quot;:&quot;%230D9488&quot;}" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js';document.head.appendChild(s);"></script>
@@ -647,6 +652,20 @@
           </div>
 
           <!-- Portfolio Smart Analysis Card (Indigo accent) -->
+          <!-- 多帳戶績效對比卡片 (#1) -->
+          <div id="account-compare-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">多帳戶績效對比</h2>
+                <p class="text-xs text-slate-400 mt-0.5">比較各券商帳戶市值佔比、未實現損益、XIRR 與累計領息（點擊可快速切換該帳戶）</p>
+              </div>
+              <button id="export-battle-card-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 dark:bg-teal-600 hover:bg-slate-700 text-white text-xs font-semibold transition-colors">
+                <span>📸 產生隱私戰報卡</span>
+              </button>
+            </div>
+            <div id="account-compare-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 p-5 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -703,6 +722,7 @@
                   <button type="button" data-updiv-mode="mine" class="updiv-mode-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">我的持股</button>
                   <button type="button" data-updiv-mode="all" class="updiv-mode-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">全市場預告</button>
                 </div>
+                <button id="export-div-ics-btn" type="button" class="px-2.5 py-1.5 rounded-lg border border-teal-200 dark:border-teal-800 text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40 font-medium">📅 加入日曆 (.ics)</button>
                 <button id="refresh-upcoming-div-btn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">重新整理</button>
               </div>
             </div>
@@ -748,6 +768,9 @@
               </table>
             </div>
           </div>
+
+          <!-- ±3% 持股異常漲跌提示 (#4) -->
+          <div id="holdings-abnormal-banner" class="hidden rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"></div>
 
           <!-- Current Holdings Table -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
@@ -1056,9 +1079,21 @@
                     </datalist>
                   </div>
                   <div>
-                    <label class="block text-xs text-slate-500 mb-1">備註（選填）</label>
-                    <input id="tx-note" type="text" placeholder="定期定額等" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                    <label class="block text-xs text-slate-500 mb-1">策略標籤（選填）</label>
+                    <select id="tx-strategy" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                      <option value="">不指定標籤</option>
+                      <option value="#定期定額">#定期定額</option>
+                      <option value="#左側抄底">#左側抄底</option>
+                      <option value="#長期存股">#長期存股</option>
+                      <option value="#除息前卡位">#除息前卡位</option>
+                      <option value="#波段停利">#波段停利</option>
+                      <option value="#再平衡">#再平衡</option>
+                    </select>
                   </div>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">備註（選填，含 #標籤 可自動列入勝率統計）</label>
+                  <input id="tx-note" type="text" placeholder="可自由輸入備註或 #策略標籤" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
                 </div>
 
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold transition-colors">新增紀錄</button>
@@ -1084,6 +1119,7 @@
                   </button>
                 </div>
               </div>
+              <div id="strategy-review-panel" class="mb-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3.5 space-y-2"></div>
               <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
                 <table class="w-full text-sm text-left">
                   <thead class="sticky top-0 bg-white dark:bg-slate-900">
@@ -1422,7 +1458,7 @@
     const STORAGE_KEY = 'alan_stock_notes_state_v2';
     // 若想直接寫死在程式碼中，可將您的 Supabase Project URL 與 anon key 填入下方引號內：
     const DEFAULT_SUPABASE_URL = 'https://twwnibfzuznfkfukxofy.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3d25pYmZ6dXpuZmtmdWt4b2Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI0NjQsImV4cCI6MjExMTEwODQ2NH0.SS8FiMnco8N6YONGguoXunG9JydfYsZGXBre1F0UE8Q';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
     let supabaseClient = null;
     let currentUser = null;
 
@@ -2599,6 +2635,40 @@
       });
     }
 
+    function renderAccountCompareCard() {
+      const grid = document.getElementById('account-compare-grid');
+      if (!grid) return;
+      const accounts = getAllAccountNames();
+      const prevAcct = state.selectedAccount;
+      const cards = accounts.map(acc => {
+        state.selectedAccount = acc;
+        const d = analyzePortfolio();
+        const top = [...d.activeHoldings].sort((a, b) => b.marketValue - a.marketValue)[0];
+        return { acc, d, top };
+      });
+      state.selectedAccount = prevAcct;
+
+      const totalAllMv = cards.reduce((s, c) => s + (c.d.totalMarketValue || 0), 0);
+      grid.innerHTML = cards.map(({ acc, d, top }) => {
+        const sharePct = totalAllMv > 0 ? ((d.totalMarketValue / totalAllMv) * 100).toFixed(1) : '0.0';
+        const isSel = state.selectedAccount === acc;
+        return `
+          <button type="button" data-jump-acct="${acc}" class="jump-acct-btn text-left rounded-xl p-3.5 border transition-colors ${isSel ? 'border-teal-500 bg-teal-50/50 dark:bg-teal-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-teal-400'} space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-slate-900 dark:text-white">${acc}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold">${sharePct}%</span>
+            </div>
+            <div class="text-xs text-slate-500">市值：<strong class="text-slate-800 dark:text-slate-100">${fmtMoney(d.totalMarketValue)}</strong> · ${d.activeHoldings.length} 檔</div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="${pnlColorClass(d.portfolioTotalPnl)} font-semibold">總損益 ${fmtMoney(d.portfolioTotalPnl, true)}</span>
+              <span class="${pnlColorClass(d.portfolioXirr)} font-bold">XIRR ${fmtPct(d.portfolioXirr)}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">累計領息 ${fmtMoney(d.totalDividend)}${top ? ` · 主力 ${top.symbol} ${top.name}` : ''}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
     function renderAssetsTab(data) {
       // KPIs
       const totalPnlEl = document.getElementById('kpi-total-pnl');
@@ -2689,6 +2759,7 @@
       renderBenchmarkChart(data);
       renderMonthlyDividendChart();
       renderFutureDividendForecast(data);
+      renderAccountCompareCard();
       renderTrendAndCalendar(data);
 
       // Annual Report
@@ -3552,13 +3623,19 @@
         }
       };
 
-      const r1 = await callModel('gemini-3.8-flash', 15000);
-      if (r1.ok && r1.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-        activeGeminiAbort = null;
-        return r1.data.candidates[0].content.parts[0].text;
+      const modelQueue = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+      let r1 = { ok: false, status: 503, data: {} };
+      for (let i = 0; i < modelQueue.length; i++) {
+        const mId = modelQueue[i];
+        if (i > 0 && onStatus) onStatus(`切換穩定備援模型 ${mId} 中...`);
+        r1 = await callModel(mId, i === 0 ? 10000 : 12000);
+        if (r1.ok && r1.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          activeGeminiAbort = null;
+          return r1.data.candidates[0].content.parts[0].text;
+        }
       }
 
-      if (onStatus) onStatus('主模型忙碌，切換備援 Flash 模型中...');
+      if (onStatus) onStatus('自動搜尋其他可用純文字 Flash 模型...');
       try {
         const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiApiKey)}`, { signal: userAbort.signal });
         if (listRes.ok) {
@@ -3566,7 +3643,8 @@
           const candidates = (listJson.models || [])
             .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
             .map(m => m.name)
-            .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.5|2\.0|1\.5|1\.0/i.test(name) && !name.includes('3.8-flash'))
+            .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.5|2\.0|1\.5|1\.0|tts|live|image|audio|robotics/i.test(name))
+            .filter(name => !modelQueue.some(q => name.includes(q)))
             .reverse();
           for (const mName of candidates.slice(0, 2)) {
             const r2 = await callModel(mName, 12000);
@@ -4306,6 +4384,19 @@
           ? `已載入股利紀錄，已自動扣除預估二代健保補充保費 ${fmtMoney(data.totalNhiPremium)}`
           : '配息紀錄都已入帳（目前無單筆超過 NT$20,000 之補充保費）';
 
+      const abBanner = document.getElementById('holdings-abnormal-banner');
+      if (abBanner) {
+        const movers = data.activeHoldings
+          .map(h => ({ ...h, d1: DEMO_PERF[h.symbol]?.d1 }))
+          .filter(h => typeof h.d1 === 'number' && Math.abs(h.d1) >= 3);
+        if (movers.length > 0) {
+          abBanner.classList.remove('hidden');
+          abBanner.innerHTML = `<div class="font-semibold text-amber-800 dark:text-amber-200">⚡ 今日持股異常波動（±3% 以上）：${movers.map(m => `<span class="ml-1.5 font-bold ${m.d1 > 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}">${m.symbol} ${m.name} (${fmtPct(m.d1)})</span>`).join('、')}</div>`;
+        } else {
+          abBanner.classList.add('hidden');
+        }
+      }
+
       const curTbody = document.getElementById('current-holdings-tbody');
       curTbody.innerHTML = data.activeHoldings.map(h => {
         const unrealPct = h.totalCost > 0 ? (h.unrealized / h.totalCost) * 100 : 0;
@@ -4325,7 +4416,7 @@
             <td class="py-3 pr-3">
               <button type="button" data-chart-sym="${h.symbol}" class="open-chart-btn text-left group">
                 <div class="font-bold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">${h.symbol}</div>
-                <div class="text-xs text-slate-500">${h.name} ${renderEtfPremiumBadge(h.symbol)}</div>
+                <div class="text-xs text-slate-500">${h.name} ${renderEtfPremiumBadge(h.symbol)} ${(() => { const d1 = DEMO_PERF[h.symbol]?.d1; if (typeof d1 !== 'number' || Math.abs(d1) < 3) return ''; return d1 >= 3 ? `<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300 text-[10px] font-bold">🔥 急漲 ${fmtPct(d1)}</span>` : `<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 text-[10px] font-bold">❄️ 急跌 ${fmtPct(d1)}</span>`; })()}</div>
               </button>
             </td>
             <td class="py-3 px-2 text-right">${h.shares.toLocaleString('zh-TW')}</td>
@@ -4409,6 +4500,32 @@
         .filter(t => (state.filterTxType === 'ALL' || t.type === state.filterTxType)
           && (!searchQ || String(t.symbol || '').toLowerCase().includes(searchQ) || String(t.name || '').toLowerCase().includes(searchQ)))
         .sort((a, b) => b.date.localeCompare(a.date));
+
+      const stratBox = document.getElementById('strategy-review-panel');
+      if (stratBox) {
+        const tagStats = {};
+        scoped.filter(t => t.type === '買入').forEach(t => {
+          const tags = String(t.note || '').match(/#[\u4e00-\u9fa5A-Za-z0-9_]+/g) || [];
+          tags.forEach(tag => {
+            if (!tagStats[tag]) tagStats[tag] = { tag, count: 0, cost: 0, curVal: 0, wins: 0 };
+            const cost = t.shares * t.price;
+            const curP = state.prices[t.symbol] || t.price;
+            const val = t.shares * curP;
+            tagStats[tag].count += 1;
+            tagStats[tag].cost += cost;
+            tagStats[tag].curVal += val;
+            if (val >= cost) tagStats[tag].wins += 1;
+          });
+        });
+        const tagList = Object.values(tagStats).sort((a, b) => b.count - a.count);
+        stratBox.innerHTML = tagList.length > 0
+          ? `<div class="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">🎯 買進策略標籤復盤統計（依單筆買入對照現價計算）</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${tagList.map(st => {
+              const retPct = st.cost > 0 ? ((st.curVal - st.cost) / st.cost) * 100 : 0;
+              const winPct = st.count > 0 ? (st.wins / st.count) * 100 : 0;
+              return `<div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs flex items-center justify-between gap-2"><div><strong class="text-teal-600 dark:text-teal-400">${st.tag}</strong> <span class="text-slate-400">(${st.count}筆)</span></div><div class="text-right"><div class="font-bold ${pnlColorClass(retPct)}">${fmtPct(retPct)}</div><div class="text-[10px] text-slate-400">勝率 ${winPct.toFixed(0)}%</div></div></div>`;
+            }).join('')}</div>`
+          : '<div class="text-xs text-slate-400">💡 新增買入時選取「策略標籤」（或在備註加上 <code class="px-1 rounded bg-slate-200 dark:bg-slate-700">#定期定額</code>、<code class="px-1 rounded bg-slate-200 dark:bg-slate-700">#左側抄底</code>），系統就會自動統計每種策略的勝率與報酬率！</div>';
+      }
 
       document.getElementById('records-total-title').textContent = (searchQ || state.filterTxType !== 'ALL')
         ? `交易紀錄（符合 ${list.length} / 共 ${scoped.length} 筆）`
@@ -5660,7 +5777,9 @@
         const shares = Number(document.getElementById('tx-shares').value);
         const price = Number(document.getElementById('tx-price').value);
         const account = document.getElementById('tx-account').value.trim() || '預設帳戶';
-        const note = document.getElementById('tx-note').value.trim();
+        const strat = (document.getElementById('tx-strategy')?.value || '').trim();
+        const rawNote = document.getElementById('tx-note').value.trim();
+        const note = strat ? (rawNote.includes(strat) ? rawNote : `${strat} ${rawNote}`.trim()) : rawNote;
 
         const newTx = {
           id: 't_' + Date.now(),
@@ -6186,6 +6305,115 @@
       const recSearchEl = document.getElementById('records-search-input');
       if (recSearchEl) {
         recSearchEl.addEventListener('input', () => renderRecordsTab());
+      }
+
+      const acctCompareGrid = document.getElementById('account-compare-grid');
+      if (acctCompareGrid) {
+        acctCompareGrid.addEventListener('click', e => {
+          const btn = e.target.closest('.jump-acct-btn');
+          if (!btn) return;
+          state.selectedAccount = btn.dataset.jumpAcct;
+          saveState();
+          renderAll();
+          showToast(`已切換至「${state.selectedAccount}」`);
+        });
+      }
+
+      const icsBtn = document.getElementById('export-div-ics-btn');
+      if (icsBtn) {
+        icsBtn.addEventListener('click', () => {
+          const d = analyzePortfolio();
+          const holdMap = {};
+          d.activeHoldings.forEach(h => { holdMap[h.symbol] = h.shares; });
+          const rows = (liveUpcomingDivs || []).filter(ev => upcomingDivMode === 'all' || (holdMap[ev.symbol] || 0) > 0);
+          if (rows.length === 0) {
+            showToast('目前沒有可匯出的除息預告資料');
+            return;
+          }
+          const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AlanStockNotes//TW//ZH'];
+          const addDayEv = (iso, summary, desc, uid) => {
+            const ymd = iso.replace(/-/g, '');
+            lines.push('BEGIN:VEVENT', `UID:${uid}@alan-stock-notes`, `DTSTART;VALUE=DATE:${ymd}`, `DTEND;VALUE=DATE:${ymd}`, `SUMMARY:${summary}`, `DESCRIPTION:${desc}`, 'END:VEVENT');
+          };
+          rows.forEach(ev => {
+            const sh = holdMap[ev.symbol] || 0;
+            const est = sh > 0 ? `（預估可領 NT$ ${Math.round(sh * ev.cashPerShare).toLocaleString('zh-TW')}）` : '';
+            if (ev.lastBuyDate) {
+              addDayEv(ev.lastBuyDate, `[最後買進日] ${ev.symbol} ${ev.name}`, `現金股利 ${ev.cashPerShare} 元/股${est}`, `lastbuy-${ev.symbol}-${ev.exDate}`);
+            }
+            addDayEv(ev.exDate, `[除權息] ${ev.symbol} ${ev.name} (${ev.cashPerShare}元)`, `每股現金股利 ${ev.cashPerShare} 元${est}`, `exdiv-${ev.symbol}-${ev.exDate}`);
+          });
+          lines.push('END:VCALENDAR');
+          const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'alan_ex_dividend_calendar.ics';
+          a.click();
+          showToast(`已匯出 ${rows.length} 檔除權息日曆 (.ics)`);
+        });
+      }
+
+      const battleBtn = document.getElementById('export-battle-card-btn');
+      if (battleBtn) {
+        battleBtn.addEventListener('click', () => {
+          const d = analyzePortfolio();
+          const proj = computeProjectedDividends(d);
+          const cv = document.createElement('canvas');
+          cv.width = 1080; cv.height = 680;
+          const c = cv.getContext('2d');
+          const bg = c.createLinearGradient(0, 0, 1080, 680);
+          bg.addColorStop(0, '#0F172A');
+          bg.addColorStop(1, '#1E293B');
+          c.fillStyle = bg;
+          c.fillRect(0, 0, 1080, 680);
+
+          c.fillStyle = '#14B8A6';
+          c.fillRect(0, 0, 1080, 10);
+
+          c.fillStyle = '#F8FAFC';
+          c.font = 'bold 38px Inter, Noto Sans TC, sans-serif';
+          c.fillText('Alan 的存股筆記 · 隱私戰報卡', 56, 78);
+          c.fillStyle = '#94A3B8';
+          c.font = '20px Inter, Noto Sans TC, sans-serif';
+          c.fillText(`統計日期：${toLocalIso(new Date())} · 帳戶：${state.selectedAccount} · 已隱私遮蔽金額`, 56, 114);
+
+          const drawKpi = (x, title, val, col) => {
+            c.fillStyle = 'rgba(255,255,255,0.06)';
+            c.beginPath(); c.roundRect(x, 148, 304, 132, 18); c.fill();
+            c.fillStyle = '#94A3B8'; c.font = '20px Inter, sans-serif'; c.fillText(title, x + 24, 190);
+            c.fillStyle = col; c.font = 'bold 42px Inter, sans-serif'; c.fillText(val, x + 24, 248);
+          };
+          drawKpi(56, '總報酬率 (含息)', fmtPct(d.portfolioTotalRetPct), d.portfolioTotalRetPct >= 0 ? '#F87171' : '#34D399');
+          drawKpi(388, '年化報酬率 (XIRR)', fmtPct(d.portfolioXirr), d.portfolioXirr >= 0 ? '#F87171' : '#34D399');
+          drawKpi(720, '組合成本殖利率 (YOC)', `${proj.portfolioYoc.toFixed(2)}%`, '#2DD4BF');
+
+          c.fillStyle = '#E2E8F0';
+          c.font = 'bold 24px Inter, sans-serif';
+          c.fillText('前五大核心持股配置比例（僅顯示佔比）', 56, 338);
+
+          const top5 = [...d.activeHoldings].sort((a, b) => b.marketValue - a.marketValue).slice(0, 5);
+          const mv = d.totalMarketValue || 1;
+          top5.forEach((h, idx) => {
+            const y = 376 + idx * 54;
+            const pct = (h.marketValue / mv) * 100;
+            c.fillStyle = '#CBD5E1'; c.font = 'bold 20px Inter, sans-serif';
+            c.fillText(`${h.symbol} ${h.name}`, 56, y + 22);
+            c.fillStyle = 'rgba(255,255,255,0.08)';
+            c.beginPath(); c.roundRect(340, y, 560, 26, 13); c.fill();
+            c.fillStyle = ['#14B8A6', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'][idx % 5];
+            c.beginPath(); c.roundRect(340, y, Math.max(20, 560 * Math.min(1, pct / 60)), 26, 13); c.fill();
+            c.fillStyle = '#F8FAFC'; c.font = 'bold 20px Inter, sans-serif';
+            c.fillText(`${pct.toFixed(1)}%`, 920, y + 21);
+          });
+
+          const dataUrl = cv.toDataURL('image/png');
+          document.getElementById('action-modal-title').textContent = '📸 隱私戰報卡（已隱藏所有台幣金額）';
+          document.getElementById('action-modal-body').innerHTML = `
+            <img src="${dataUrl}" alt="隱私戰報卡" class="w-full rounded-xl border border-slate-200 dark:border-slate-700" />
+            <a href="${dataUrl}" download="alan_portfolio_card.png" class="block w-full text-center py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold">下載戰報卡圖片 (.png)</a>
+          `;
+          openModal('action-modal');
+        });
       }
 
       const fillBtn = document.getElementById('refresh-fill-stats-btn');
