@@ -1422,7 +1422,7 @@
     const STORAGE_KEY = 'alan_stock_notes_state_v2';
     // 若想直接寫死在程式碼中，可將您的 Supabase Project URL 與 anon key 填入下方引號內：
     const DEFAULT_SUPABASE_URL = 'https://twwnibfzuznfkfukxofy.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3d25pYmZ6dXpuZmtmdWt4b2Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI0NjQsImV4cCI6MjExMTEwODQ2NH0.SS8FiMnco8N6YONGguoXunG9JydfYsZGXBre1F0UE8Q';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
     let supabaseClient = null;
     let currentUser = null;
 
@@ -3513,51 +3513,77 @@
       }
     }
 
-    async function callGeminiText(promptText) {
+    let activeGeminiAbort = null;
+
+    async function callGeminiText(promptText, onStatus) {
       if (!state.geminiApiKey) {
         openModal('settings-modal');
         showToast('請先於「設定」填入免費 Gemini API Key');
         throw new Error('缺少 Gemini API Key');
       }
-      const callModel = async (modelId) => {
+      if (activeGeminiAbort) {
+        try { activeGeminiAbort.abort(); } catch (_) {}
+      }
+      const userAbort = new AbortController();
+      activeGeminiAbort = userAbort;
+
+      const callModel = async (modelId, timeoutMs = 15000) => {
         const cleanId = modelId.replace(/^models\//, '');
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-        });
-        const data = await res.json();
-        return { ok: res.ok, status: res.status, data };
+        if (onStatus) onStatus(`連線 ${cleanId} 中...`);
+        const reqAbort = new AbortController();
+        const timer = setTimeout(() => reqAbort.abort(), timeoutMs);
+        const onUserAbort = () => reqAbort.abort();
+        userAbort.signal.addEventListener('abort', onUserAbort, { once: true });
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: reqAbort.signal,
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+          });
+          const data = await res.json();
+          return { ok: res.ok, status: res.status, data };
+        } catch (err) {
+          if (userAbort.signal.aborted) throw new Error('已取消分析');
+          return { ok: false, status: 408, data: { error: { message: '模型回應逾時 (15秒)' } } };
+        } finally {
+          clearTimeout(timer);
+          userAbort.signal.removeEventListener('abort', onUserAbort);
+        }
       };
 
-      const r1 = await callModel('gemini-3.8-flash');
+      const r1 = await callModel('gemini-3.8-flash', 15000);
       if (r1.ok && r1.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+        activeGeminiAbort = null;
         return r1.data.candidates[0].content.parts[0].text;
       }
 
-      // 若遇 503 尖峰忙碌，先短暫等待 1.2 秒並自動切換其他可用 Gemini Flash / Lite 模型重試
-      await new Promise(r => setTimeout(r, 1200));
+      if (onStatus) onStatus('主模型忙碌，切換備援 Flash 模型中...');
       try {
-        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiApiKey)}`);
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiApiKey)}`, { signal: userAbort.signal });
         if (listRes.ok) {
           const listJson = await listRes.json();
           const candidates = (listJson.models || [])
             .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
             .map(m => m.name)
-            .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.5|2\.0|1\.5|1\.0/i.test(name))
+            .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.5|2\.0|1\.5|1\.0/i.test(name) && !name.includes('3.8-flash'))
             .reverse();
-          for (const mName of candidates.slice(0, 4)) {
-            const r2 = await callModel(mName);
+          for (const mName of candidates.slice(0, 2)) {
+            const r2 = await callModel(mName, 12000);
             if (r2.ok && r2.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+              activeGeminiAbort = null;
               return r2.data.candidates[0].content.parts[0].text;
             }
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        if (userAbort.signal.aborted) throw new Error('已取消分析');
+      }
 
+      activeGeminiAbort = null;
       const rawMsg = r1.data?.error?.message || `HTTP ${r1.status}`;
-      if (/high demand|overloaded|unavailable|503/i.test(rawMsg)) {
-        throw new Error('Google AI 目前正值尖峰忙碌時段（已自動嘗試切換備援模型），請稍候 10～20 秒再點一次，或先使用左邊免額度的「一鍵分析持倉」。');
+      if (/high demand|overloaded|unavailable|503|408|逾時/i.test(rawMsg)) {
+        throw new Error('Google AI 目前尖峰忙碌或逾時（已自動切換備援模型），請稍後再試，或先使用左邊免等待的「一鍵分析持倉」。');
       }
       if (/quota|rate limit|429|resource_exhausted/i.test(rawMsg)) {
         throw new Error('免費 Gemini API 請求次數暫達上限，請稍候 1 分鐘或明天重置後再試。');
@@ -6101,7 +6127,15 @@
         aiPortBtn.addEventListener('click', async () => {
           const out = document.getElementById('portfolio-analysis-output');
           out.classList.remove('hidden');
-          out.innerHTML = '<p class="text-indigo-600 dark:text-indigo-300 font-medium">✨ AI 正在全面檢視你的持股比例、XIRR、YOC、籌碼與潛在風險...</p>';
+          let sec = 0;
+          let stepMsg = '準備分析資料...';
+          const renderWait = () => {
+            out.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-600 dark:text-indigo-300 font-medium"><span>✨ ${stepMsg}（已等待 ${sec} 秒）</span><button id="cancel-ai-port-btn" type="button" class="px-2.5 py-1 rounded-md border border-indigo-300 dark:border-indigo-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs">取消</button></div>`;
+            const cBtn = document.getElementById('cancel-ai-port-btn');
+            if (cBtn) cBtn.onclick = () => { if (activeGeminiAbort) activeGeminiAbort.abort(); };
+          };
+          renderWait();
+          const waitTimer = setInterval(() => { sec++; renderWait(); }, 1000);
           try {
             const data = analyzePortfolio();
             const proj = computeProjectedDividends(data);
@@ -6112,11 +6146,13 @@
               const p = DEMO_PERF[h.symbol];
               return `- ${h.symbol} ${h.name}：佔比 ${pct}%，成本 ${h.avgCost.toFixed(1)}，現價 ${h.curPrice}，未實現 ${fmtMoney(h.unrealized, true)}${p ? `，近20日 ${fmtPct(p.d20)}` : ''}${c ? `，三大法人合計 ${c.total}張` : ''}`;
             }).join('\n');
-            const prompt = `你是坦白直言的台股投資組合顧問，不要只說好話，請點出盲點與風險。請用繁體中文針對以下真實組合給出深度健檢（分成「組合優勢」、「三大潛在風險/盲點」、「具體加減碼或再平衡建議」三段）：\n總市值：${fmtMoney(mv)}，總 XIRR：${fmtPct(data.portfolioXirr)}，組合 YOC：${proj.portfolioYoc.toFixed(2)}%\n持股明細：\n${summaryLines}`;
-            const reply = await callGeminiText(prompt);
+            const prompt = `你是坦白直言的台股投資組合顧問，不要只說好話，請點出盲點與風險。請用繁體中文精簡條列針對以下真實組合給出深度健檢（分成「組合優勢」、「三大潛在風險/盲點」、「具體加減碼或再平衡建議」三段，每段 2~3 點）：\n總市值：${fmtMoney(mv)}，總 XIRR：${fmtPct(data.portfolioXirr)}，組合 YOC：${proj.portfolioYoc.toFixed(2)}%\n持股明細：\n${summaryLines}`;
+            const reply = await callGeminiText(prompt, m => { stepMsg = m; renderWait(); });
+            clearInterval(waitTimer);
             out.innerHTML = `<div class="text-xs leading-relaxed">${escapeHtmlSimple(reply)}</div>`;
           } catch (err) {
-            out.innerHTML = `<p class="text-red-500 text-xs">AI 深度總評失敗：${escapeHtmlSimple(err.message)}</p>`;
+            clearInterval(waitTimer);
+            out.innerHTML = `<p class="text-red-500 text-xs">AI 深度總評：${escapeHtmlSimple(err.message)}</p>`;
           }
         });
       }
