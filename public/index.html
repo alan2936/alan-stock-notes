@@ -6,7 +6,7 @@
   <title>Alan的存股筆記 — 台股損益追蹤器</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js';document.head.appendChild(s);"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -134,18 +134,18 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <button id="privacy-toggle-btn" type="button" class="p-1.5 sm:p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="切換隱藏金額模式">
-            <i data-lucide="eye" class="w-4 h-4"></i>
+          <button id="privacy-toggle-btn" type="button" class="p-1.5 sm:p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="切換隱藏金額模式" aria-label="切換隱藏金額模式">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
-          <button id="refresh-prices-btn" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shadow-sm">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i>
+          <button id="refresh-prices-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shadow-sm">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
             <span id="refresh-prices-label">更新股價</span>
           </button>
-          <button id="theme-toggle-btn" type="button" class="p-1.5 sm:p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="切換深淺色主題">
-            <i data-lucide="moon" class="w-4 h-4"></i>
+          <button id="theme-toggle-btn" type="button" class="p-1.5 sm:p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="切換深淺色主題" aria-label="切換深淺色主題">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           </button>
-          <button id="cloud-auth-btn" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition-colors">
-            <i data-lucide="cloud" class="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0"></i>
+          <button id="cloud-auth-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition-colors">
+            <svg class="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
             <span id="cloud-auth-label">雲端同步</span>
           </button>
           <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
@@ -1422,7 +1422,7 @@
     const STORAGE_KEY = 'alan_stock_notes_state_v2';
     // 若想直接寫死在程式碼中，可將您的 Supabase Project URL 與 anon key 填入下方引號內：
     const DEFAULT_SUPABASE_URL = 'https://twwnibfzuznfkfukxofy.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3d25pYmZ6dXpuZmtmdWt4b2Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI0NjQsImV4cCI6MjExMTEwODQ2NH0.SS8FiMnco8N6YONGguoXunG9JydfYsZGXBre1F0UE8Q';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
     let supabaseClient = null;
     let currentUser = null;
 
@@ -2147,7 +2147,7 @@
       renderWatchlistTab();
       renderRecordsTab();
       renderNewsTab();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function buildSparklineSvg(points, prevClose, isUp) {
@@ -3415,8 +3415,8 @@
       const trendSel = document.getElementById('chips-trend-symbol');
       if (trendSel) {
         const prev = trendSel.value;
-        trendSel.innerHTML = syms.map(s => `<option value="${s}" ${s === prev ? 'selected' : ''}>${s} ${TW_STOCK_NAMES[s] || ''}</option>`).join('');
-        if (syms.length > 0) loadChipsTrendChart(trendSel.value || syms[0]);
+        trendSel.innerHTML = baseSyms.map(s => `<option value="${s}" ${s === prev ? 'selected' : ''}>${s} ${TW_STOCK_NAMES[s] || ''}</option>`).join('');
+        if (baseSyms.length > 0) loadChipsTrendChart(trendSel.value || baseSyms[0]);
       }
     }
 
