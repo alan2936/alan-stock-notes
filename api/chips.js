@@ -1,4 +1,5 @@
 // Vercel Serverless Function: 抓取台股盤後三大法人買賣超 (TWSE T86 / TPEx) 與融資融券變化 (TWSE MI_MARGN)
+// 另支援 ?trendSymbol=2330 查詢近 10 個交易日三大法人買賣超趨勢與連買/連賣天數
 const TWSE_T86 = 'https://www.twse.com.tw/rwd/zh/fund/T86';
 const TWSE_MARGN = 'https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN';
 const TPEX_3INSTI = 'https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading';
@@ -18,7 +19,6 @@ function formatTaipeiYmd(d) {
 }
 
 async function fetchTwseWithFallback(baseUrl, selectType, dateParam = 'date') {
-  // 使用台灣時區 (UTC+8) 推算最近交易日，避免 Vercel UTC 伺服器跨日誤差
   const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
   for (let offset = 0; offset <= 5; offset++) {
     const d = new Date(taipeiNow.getTime() - offset * 86400000);
@@ -40,9 +40,86 @@ async function fetchTwseWithFallback(baseUrl, selectType, dateParam = 'date') {
   return null;
 }
 
+function calcStreak(arr) {
+  if (!arr || arr.length === 0) return 0;
+  const last = arr[arr.length - 1];
+  if (last === 0) return 0;
+  const sign = last > 0 ? 1 : -1;
+  let count = 0;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    if ((sign > 0 && arr[i] > 0) || (sign < 0 && arr[i] < 0)) count++;
+    else break;
+  }
+  return sign * count;
+}
+
+async function fetch10DayTrend(sym) {
+  const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
+  const candidateYmds = [];
+  for (let offset = 0; offset <= 20 && candidateYmds.length < 13; offset++) {
+    const d = new Date(taipeiNow.getTime() - offset * 86400000);
+    const dow = d.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    candidateYmds.push(formatTaipeiYmd(d));
+  }
+
+  const results = await Promise.all(
+    candidateYmds.map(async ymd => {
+      const url = `${TWSE_T86}?response=json&date=${ymd}&selectType=ALLBUT0999`;
+      try {
+        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
+        if (!r.ok) return null;
+        const json = await r.json();
+        if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) return null;
+        const fields = json.fields || [];
+        const idxCode = fields.findIndex(f => f.includes('證券代號'));
+        const idxForeign = fields.findIndex(f => f.includes('外陸資買賣超股數(不含外資自營商)'));
+        const idxTrust = fields.findIndex(f => f.includes('投信買賣超股數'));
+        const idxDealer = fields.findIndex(f => f.includes('自營商買賣超股數') && !f.includes('外資'));
+        const idxTotal = fields.findIndex(f => f.includes('三大法人買賣超股數'));
+        const row = json.data.find(rw => String(rw[idxCode >= 0 ? idxCode : 0] || '').trim() === sym);
+        if (!row) return null;
+        const foreign = Math.round(toNum(row[idxForeign >= 0 ? idxForeign : 4]) / 1000);
+        const trust = Math.round(toNum(row[idxTrust >= 0 ? idxTrust : 10]) / 1000);
+        const dealer = Math.round(toNum(row[idxDealer >= 0 ? idxDealer : 11]) / 1000);
+        const total = idxTotal >= 0 ? Math.round(toNum(row[idxTotal]) / 1000) : foreign + trust + dealer;
+        return {
+          date: `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`,
+          foreign,
+          trust,
+          dealer,
+          total
+        };
+      } catch (_) {
+        return null;
+      }
+    })
+  );
+
+  const series = results.filter(Boolean).slice(0, 10).reverse();
+  return {
+    symbol: sym,
+    series,
+    foreignStreak: calcStreak(series.map(s => s.foreign)),
+    trustStreak: calcStreak(series.map(s => s.trust)),
+    totalStreak: calcStreak(series.map(s => s.total))
+  };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const trendSym = String(req.query.trendSymbol || '').trim();
+  if (trendSym) {
+    try {
+      const trend = await fetch10DayTrend(trendSym);
+      res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+      return res.status(200).json(trend);
+    } catch (err) {
+      return res.status(502).json({ error: 'Failed to fetch chips trend', message: err.message });
+    }
   }
 
   const rawSymbols = String(req.query.symbols || '')
@@ -61,7 +138,6 @@ module.exports = async function handler(req, res) {
       fetch(TPEX_3INSTI, { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)).catch(() => null)
     ]);
 
-    // 0. 解析全市場三大法人買賣超金額 (BFI82U，單位：億元)
     let marketSummary = null;
     if (bfiRes && Array.isArray(bfiRes.json.data)) {
       let foreignAmt = 0, trustAmt = 0, dealerAmt = 0, totalAmt = 0;
@@ -83,7 +159,6 @@ module.exports = async function handler(req, res) {
       };
     }
 
-    // 1. 解析上市三大法人 T86 (單位為股 -> 除以 1000 轉成張)
     if (t86Res && Array.isArray(t86Res.json.data)) {
       dataDate = t86Res.ymd;
       const fields = t86Res.json.fields || [];
@@ -116,7 +191,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 2. 解析上市融資融券 MI_MARGN (tables[1] 為個股明細)
     if (margnRes && Array.isArray(margnRes.json.tables)) {
       if (!dataDate) dataDate = margnRes.ymd;
       const stockTable = margnRes.json.tables.find(t => Array.isArray(t.fields) && t.fields.some(f => f.includes('代號')));
@@ -124,7 +198,6 @@ module.exports = async function handler(req, res) {
         for (const row of stockTable.data) {
           const code = String(row[0] || '').trim();
           if (!code || (symbolSet.size > 0 && !symbolSet.has(code))) continue;
-          // 常見欄位順序: [0]代號 [1]名稱 [2]資買 [3]資賣 [4]資現償 [5]資前餘 [6]資今餘 [7]資限額 [8]券買 [9]券賣 [10]券現償 [11]券前餘 [12]券今餘
           const marginPrev = toNum(row[5]);
           const marginCurr = toNum(row[6]);
           const shortPrev = toNum(row[11]);
@@ -147,7 +220,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 3. 補齊上櫃三大法人 (TPEx OpenAPI)
     if (Array.isArray(tpexRes)) {
       for (const row of tpexRes) {
         const code = String(row.SecuritiesCompanyCode || '').trim();
