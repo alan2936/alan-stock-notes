@@ -835,6 +835,7 @@
               <span id="overlap-concentration-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">計算中</span>
             </div>
             <div id="etf-overlap-container" class="space-y-2.5"></div>
+            <p class="text-[11px] text-slate-400 pt-1">註：ETF 成分股權重為近期公開揭露快照，主動式 ETF（如 00981A、00982A）持股異動較頻繁，實際比例請以各投信官網公告為準。</p>
           </div>
 
           <!-- Stock Performance Table -->
@@ -4600,7 +4601,7 @@
         const amt = t.shares * t.price;
         return `
           <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-            <td class="py-2.5 pr-2 font-semibold">${escHtml(t.symbol)} <span class="text-xs font-normal text-slate-400">${escHtml(t.name || '')}</span></td>
+            <td class="py-2.5 pr-2 font-semibold">${escHtml(t.symbol)} <span class="text-xs font-normal text-slate-400">${escHtml(t.name || '')}</span> <span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400">${escHtml(inferAccount(t))}</span></td>
             <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badgeMap[t.type] || ''}">${t.type}</span></td>
             <td class="py-2.5 px-2 text-xs text-slate-500">${t.date}</td>
             <td class="py-2.5 px-2 text-right">${t.shares.toLocaleString('zh-TW')}</td>
