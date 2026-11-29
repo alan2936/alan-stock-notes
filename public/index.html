@@ -161,7 +161,15 @@
       </header>
 
       <!-- Main Content Area -->
-      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+      <main class="flex-1 p-4 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-6">
+        <!-- #2 示範資料偵測提示橫幅 -->
+        <div id="demo-data-banner" class="hidden rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="text-amber-800 dark:text-amber-200">
+            <strong>💡 目前為預設示範資料</strong>：你可以先點開各項圖表體驗，準備好記錄自己的持股時點右側一鍵清空。
+          </div>
+          <button id="clear-demo-start-btn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0 transition-colors">一鍵清空開始記帳</button>
+        </div>
+
         <!-- 多券商帳戶標籤篩選列 -->
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 px-4 py-2.5 shadow-sm">
           <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -177,7 +185,17 @@
         </div>
         <!-- TAB 1: 資產 (ASSETS) -->
         <section id="tab-assets" class="tab-panel space-y-6">
+          <!-- #1 資產頁快速跳轉膠囊列 -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-slate-400 mr-1">快速前往：</span>
+            <button type="button" data-jump-id="sec-assets-kpi" class="asset-jump-pill px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium transition-colors">損益總覽</button>
+            <button type="button" data-jump-id="sec-assets-forecast" class="asset-jump-pill px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium transition-colors">配息預測 & YOC</button>
+            <button type="button" data-jump-id="sec-assets-tax" class="asset-jump-pill px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium transition-colors">節稅與試算</button>
+            <button type="button" data-jump-id="sec-assets-trend" class="asset-jump-pill px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium transition-colors">走勢與月曆</button>
+            <button type="button" data-jump-id="account-compare-card" class="asset-jump-pill px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium transition-colors">多帳戶 & AI 診斷</button>
+          </div>
           <!-- Top 4 KPI Cards -->
+          <div id="sec-assets-kpi" class="scroll-mt-20"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
               <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -372,7 +390,7 @@
           </div>
 
           <!-- 未來 12 個月配息預測 & 成本殖利率 (YOC) -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div id="sec-assets-forecast" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-base font-bold text-slate-900 dark:text-white">未來 12 個月配息預測 × 成本殖利率 (YOC)</h2>
@@ -403,7 +421,7 @@
           </div>
 
           <!-- 二代健保補充保費 & 股利節稅試算 -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div id="sec-assets-tax" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
             <button type="button" data-collapse="div-tax-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
               <div>
                 <h2 class="text-base font-bold text-slate-900 dark:text-white">二代健保補充保費 & 股利節稅試算</h2>
@@ -526,7 +544,7 @@
           </div>
 
           <!-- 資產變化與走勢分析（資產走勢 / 累計損益＋日柱狀 / 投資報酬率對比） -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-6">
+          <div id="sec-assets-trend" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2">
                 <h2 class="text-base font-bold text-slate-900 dark:text-white">資產變化與走勢分析</h2>
@@ -1208,8 +1226,17 @@
         </section>
       </main>
 
+      <!-- #3 手機版固定底部 5 顆 Tab 導覽列 -->
+      <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 grid grid-cols-5 text-[11px] shadow-lg">
+        <button type="button" data-tab="assets" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-teal-600 dark:text-teal-400 font-bold"><span>📊</span><span>資產</span></button>
+        <button type="button" data-tab="holdings" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>💼</span><span>持倉</span></button>
+        <button type="button" data-tab="records" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>🧾</span><span>紀錄</span></button>
+        <button type="button" data-tab="watchlist" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⭐</span><span>自選</span></button>
+        <button type="button" data-tab="news" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>📰</span><span>新聞</span></button>
+      </nav>
+
       <!-- Footer -->
-      <footer class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+      <footer class="px-6 py-4 pb-20 lg:pb-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
         <span>股價與示範資料僅供試算參考，不構成任何投資建議｜台股手續費與二代健保規則依現行法規試算</span>
         <span>Alan的存股筆記 v1.1.3</span>
       </footer>
@@ -1258,9 +1285,14 @@
         </div>
         <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Gemini API Key（截圖 AI 辨識用）</label>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Gemini API Key（截圖辨識 / 問 AI / 深度總評用）</label>
             <input id="setting-gemini-key" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
-            <p class="text-[11px] text-slate-400 mt-1">可至 Google AI Studio 免費申請；金鑰僅儲存於您的瀏覽器本機。</p>
+            <div class="mt-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/60 p-2.5 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+              <div class="font-bold text-indigo-700 dark:text-indigo-300">✨ 3 步驟免費申請（免綁信用卡，僅存於你自己的瀏覽器）：</div>
+              <div>1. 點擊前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 underline font-semibold">Google AI Studio ↗</a> 並用 Google 帳號登入</div>
+              <div>2. 點擊 <strong>Create API key</strong> 產生一組 <code class="px-1 rounded bg-white/80 dark:bg-slate-800">AIza...</code> 金鑰</div>
+              <div>3. 複製貼回上方欄位並按「儲存 Gemini API Key」即可啟用全部 AI 功能</div>
+            </div>
           </div>
           <button id="save-gemini-key-btn" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">儲存 Gemini API Key</button>
         </div>
@@ -2197,6 +2229,11 @@
 
     function renderAll() {
       renderAccountFilterBar();
+      const demoBanner = document.getElementById('demo-data-banner');
+      if (demoBanner) {
+        const hasDemo = state.transactions.some(t => /^t([1-9]|1[01])$/.test(String(t.id || '')));
+        demoBanner.classList.toggle('hidden', !hasDemo);
+      }
       const data = analyzePortfolio();
       renderAssetsTab(data);
       renderHoldingsTab(data);
@@ -5124,25 +5161,58 @@
         renderTrendAndCalendar(analyzePortfolio());
       });
 
-      // Tab Switching
+      // Tab Switching (Desktop Sidebar + Mobile Bottom Nav)
       const tabTitles = { assets: '資產總覽', holdings: '持倉明細', records: '交易與配息紀錄', watchlist: '自選股觀察清單', news: '台股新聞搜尋' };
-      document.querySelectorAll('.nav-btn').forEach(btn => {
+      function activateMainTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        const target = document.getElementById(`tab-${tab}`);
+        if (target) target.classList.remove('hidden');
+        document.getElementById('page-title').textContent = tabTitles[tab] || 'Alan的存股筆記';
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          const isActive = b.dataset.tab === tab;
+          b.className = isActive
+            ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors border-l-4 border-teal-400 bg-slate-800/90 text-white'
+            : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors border-l-4 border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white';
+        });
+        document.querySelectorAll('.mob-nav-btn').forEach(b => {
+          const isActive = b.dataset.tab === tab;
+          b.className = isActive
+            ? 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-teal-600 dark:text-teal-400 font-bold'
+            : 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium';
+        });
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => activateMainTab(btn.dataset.tab));
+      });
+
+      // #1 資產頁快速跳轉膠囊
+      document.querySelectorAll('.asset-jump-pill').forEach(btn => {
         btn.addEventListener('click', () => {
-          const tab = btn.dataset.tab;
-          state.activeTab = tab;
-          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-          document.getElementById(`tab-${tab}`).classList.remove('hidden');
-          document.getElementById('page-title').textContent = tabTitles[tab] || 'Alan的存股筆記';
-          document.querySelectorAll('.nav-btn').forEach(b => {
-            const isActive = b.dataset.tab === tab;
-            b.className = isActive
-              ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors border-l-4 border-teal-400 bg-slate-800/90 text-white'
-              : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors border-l-4 border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white';
-          });
-          document.getElementById('sidebar').classList.add('-translate-x-full');
-          document.getElementById('sidebar-backdrop').classList.add('hidden');
+          const target = document.getElementById(btn.dataset.jumpId);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       });
+
+      // #2 一鍵清空示範資料（僅移除預設示範紀錄 t1~t11，完整保留使用者自己新增的交易）
+      const clearDemoBtn = document.getElementById('clear-demo-start-btn');
+      if (clearDemoBtn) {
+        clearDemoBtn.addEventListener('click', async () => {
+          const demoRe = /^t([1-9]|1[01])$/;
+          const demoIds = state.transactions.filter(t => demoRe.test(String(t.id || ''))).map(t => t.id);
+          state.transactions = state.transactions.filter(t => !demoRe.test(String(t.id || '')));
+          if (supabaseClient && currentUser && demoIds.length > 0) {
+            await supabaseClient.from('transactions').delete().in('id', demoIds);
+          }
+          saveState();
+          renderAll();
+          activateMainTab('records');
+          showToast('已清除預設示範資料（已保留您自行新增的紀錄）');
+        });
+      }
 
       // Mobile Sidebar
       document.getElementById('open-sidebar-btn').addEventListener('click', () => {
