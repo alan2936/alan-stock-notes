@@ -64,7 +64,7 @@
     <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/60 z-30 hidden lg:hidden"></div>
 
     <!-- Left Sidebar -->
-    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+    <aside id="sidebar" class="fixed lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
       <div>
         <!-- Brand -->
         <div class="px-5 py-5 border-b border-slate-800 flex items-center justify-between">
@@ -1458,7 +1458,7 @@
     const STORAGE_KEY = 'alan_stock_notes_state_v2';
     // 若想直接寫死在程式碼中，可將您的 Supabase Project URL 與 anon key 填入下方引號內：
     const DEFAULT_SUPABASE_URL = 'https://twwnibfzuznfkfukxofy.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3d25pYmZ6dXpuZmtmdWt4b2Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI0NjQsImV4cCI6MjExMTEwODQ2NH0.SS8FiMnco8N6YONGguoXunG9JydfYsZGXBre1F0UE8Q';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
     let supabaseClient = null;
     let currentUser = null;
 
@@ -1618,15 +1618,31 @@
     }
 
 
+    function escHtml(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let remoteSbConfig = null;
     function getSbCreds() {
       return {
-        url: (state.supabaseUrl || DEFAULT_SUPABASE_URL || '').trim(),
-        key: (state.supabaseKey || DEFAULT_SUPABASE_ANON_KEY || '').trim()
+        url: (state.supabaseUrl || remoteSbConfig?.supabaseUrl || DEFAULT_SUPABASE_URL || '').trim(),
+        key: (state.supabaseKey || remoteSbConfig?.supabaseAnonKey || DEFAULT_SUPABASE_ANON_KEY || '').trim()
       };
     }
 
     let hasPulledInitialCloud = false;
     async function initSupabase() {
+      if (!getSbCreds().key && window.location.protocol.startsWith('http')) {
+        try {
+          const cfgRes = await fetch('/api/config');
+          if (cfgRes.ok) remoteSbConfig = await cfgRes.json();
+        } catch (_) {}
+      }
       const { url, key } = getSbCreds();
       const lbl = document.getElementById('cloud-auth-label');
       if (!url || !key || !window.supabase) {
@@ -1721,8 +1737,12 @@
     }
 
     async function pushTransactionToCloud(tx) {
-      if (!supabaseClient || !currentUser) return;
-      const { error } = await supabaseClient.from('transactions').upsert({
+      return pushTransactionsBatchToCloud([tx]);
+    }
+
+    async function pushTransactionsBatchToCloud(txList) {
+      if (!supabaseClient || !currentUser || !Array.isArray(txList) || txList.length === 0) return;
+      const rows = txList.map(tx => ({
         id: tx.id,
         user_id: currentUser.id,
         symbol: tx.symbol,
@@ -1733,8 +1753,9 @@
         price: tx.price,
         account: tx.account || '',
         note: tx.note || ''
-      });
-      if (error) showToast('雲端寫入失敗：' + error.message);
+      }));
+      const { error } = await supabaseClient.from('transactions').upsert(rows);
+      if (error) showToast('雲端批次寫入失敗：' + error.message);
     }
 
     async function deleteTransactionFromCloud(txId) {
@@ -2135,7 +2156,7 @@
                 ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">已達買點！</span>'
                 : (diffPct !== null ? `<span class="text-xs text-slate-500">高出 +${diffPct.toFixed(1)}%</span>` : '--')}
             </td>
-            <td class="py-3 px-2 text-xs text-slate-500">${w.note || ''}</td>
+            <td class="py-3 px-2 text-xs text-slate-500">${escHtml(w.note || '')}</td>
             <td class="py-3 pl-2 text-right whitespace-nowrap space-x-1">
               <button type="button" data-wl-buy="${w.symbol}" class="wl-buy-btn px-2 py-1 rounded-md bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">轉買入</button>
               <button type="button" data-wl-del="${w.id}" class="wl-del-btn px-2 py-1 rounded-md text-slate-400 hover:text-rose-500 text-xs">×</button>
@@ -2655,7 +2676,7 @@
         return `
           <button type="button" data-jump-acct="${acc}" class="jump-acct-btn text-left rounded-xl p-3.5 border transition-colors ${isSel ? 'border-teal-500 bg-teal-50/50 dark:bg-teal-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-teal-400'} space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-sm text-slate-900 dark:text-white">${acc}</span>
+              <span class="font-bold text-sm text-slate-900 dark:text-white">${escHtml(acc)}</span>
               <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold">${sharePct}%</span>
             </div>
             <div class="text-xs text-slate-500">市值：<strong class="text-slate-800 dark:text-slate-100">${fmtMoney(d.totalMarketValue)}</strong> · ${d.activeHoldings.length} 檔</div>
@@ -4484,7 +4505,7 @@
         </tr>
         <tr id="detail-expand-${s.symbol}" class="hidden bg-slate-50/80 dark:bg-slate-800/40">
           <td colspan="7" class="px-4 py-3 text-xs space-y-1">
-            ${s.txList.map(t => `<div class="flex justify-between"><span>${t.date} · <strong>${t.type}</strong> ${t.shares.toLocaleString('zh-TW')} 股 @ ${t.price}</span><span class="text-slate-400">${t.note || ''}</span></div>`).join('')}
+            ${s.txList.map(t => `<div class="flex justify-between"><span>${escHtml(t.date)} · <strong>${escHtml(t.type)}</strong> ${t.shares.toLocaleString('zh-TW')} 股 @ ${t.price}</span><span class="text-slate-400">${escHtml(t.note || '')}</span></div>`).join('')}
           </td>
         </tr>
       `).join('');
@@ -4542,7 +4563,7 @@
         const amt = t.shares * t.price;
         return `
           <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-            <td class="py-2.5 pr-2 font-semibold">${t.symbol} <span class="text-xs font-normal text-slate-400">${t.name || ''}</span></td>
+            <td class="py-2.5 pr-2 font-semibold">${escHtml(t.symbol)} <span class="text-xs font-normal text-slate-400">${escHtml(t.name || '')}</span></td>
             <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badgeMap[t.type] || ''}">${t.type}</span></td>
             <td class="py-2.5 px-2 text-xs text-slate-500">${t.date}</td>
             <td class="py-2.5 px-2 text-right">${t.shares.toLocaleString('zh-TW')}</td>
@@ -4567,7 +4588,7 @@
               <span class="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-300 font-semibold">${n.source || '財經新聞'}</span>
               <span class="text-slate-400">${n.date || ''}</span>
             </div>
-            <h3 class="font-bold text-slate-900 dark:text-white leading-snug">${n.title}</h3>
+            <h3 class="font-bold text-slate-900 dark:text-white leading-snug">${escHtml(n.title)}</h3>
             <div class="text-xs text-teal-600 dark:text-teal-400">點擊閱讀原文 ↗</div>
           </a>
         `).join('');
@@ -4584,7 +4605,7 @@
             <span class="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-300 font-semibold">${n.symbol} · ${n.tag}</span>
             <span class="text-slate-400">${n.date}</span>
           </div>
-          <h3 class="font-bold text-slate-900 dark:text-white leading-snug">${n.title}</h3>
+          <h3 class="font-bold text-slate-900 dark:text-white leading-snug">${escHtml(n.title)}</h3>
           <div class="text-xs text-slate-500">來源：${n.source}</div>
         </article>
       `).join('') || '<div class="col-span-2 py-8 text-center text-sm text-slate-400">找不到符合關鍵字的新聞</div>';
@@ -5189,6 +5210,7 @@
         if (events.length > 0) liveDivEvents = events;
         if (json.fillStats) Object.assign(liveFillStats, json.fillStats);
         let added = 0;
+        const newlyAddedDivs = [];
 
         for (const ev of events) {
           let heldBefore = 0;
@@ -5211,10 +5233,11 @@
               note: '自動補齊除息股利'
             };
             state.transactions.push(divTx);
-            pushTransactionToCloud(divTx);
+            newlyAddedDivs.push(divTx);
             added++;
           }
         }
+        if (newlyAddedDivs.length > 0) pushTransactionsBatchToCloud(newlyAddedDivs);
 
         if (added > 0) {
           saveState();
@@ -5932,6 +5955,7 @@
           const fallbackAcct = (document.getElementById('csv-import-account')?.value || '').trim() || '預設帳戶';
 
           let count = 0;
+          const importedBatch = [];
           lines.slice(1).forEach((line, idx) => {
             const cols = parseCsvRowSmart(line);
             const symbol = (cols[idxSym >= 0 ? idxSym : 0] || '').replace(/[^0-9A-Za-z]/g, '');
@@ -5957,11 +5981,12 @@
                 note: note || ''
               };
               state.transactions.push(csvTx);
-              pushTransactionToCloud(csvTx);
+              importedBatch.push(csvTx);
               if (!state.prices[symbol] && price > 0) state.prices[symbol] = price;
               count++;
             }
           });
+          if (importedBatch.length > 0) pushTransactionsBatchToCloud(importedBatch);
           saveState();
           renderAll();
           showToast(`成功匯入 ${count} 筆交易紀錄`);
@@ -6000,6 +6025,7 @@
           await clearAllCloudTransactions();
         }
         const baseDate = document.getElementById('holdings-import-date').value || toLocalIso(new Date());
+        const holdBatch = [];
         items.forEach((it, idx) => {
           const tx = {
             id: `hold_${Date.now()}_${idx}`,
@@ -6013,9 +6039,10 @@
             note: '庫存成本匯入'
           };
           state.transactions.push(tx);
+          holdBatch.push(tx);
           if (!state.prices[it.symbol]) state.prices[it.symbol] = it.price;
-          pushTransactionToCloud(tx);
         });
+        if (holdBatch.length > 0) pushTransactionsBatchToCloud(holdBatch);
         saveState();
         renderAll();
         if (window.location.protocol.startsWith('http')) {
