@@ -1,3 +1,13 @@
+async function safeFetch(url, opts = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Vercel Serverless Function:
 // 查詢台股 ETF 即時預估淨值與折溢價 (TWSE MIS all_etf.txt) + 熱門台股 ETF 成分股權重
 const MIS_ETF_URL = 'https://mis.twse.com.tw/stock/data/all_etf.txt';
@@ -158,7 +168,7 @@ function toNum(v) {
 async function fetchMisEtfNavMap(symbolSet) {
   const navMap = {};
   try {
-    const r = await fetch(MIS_ETF_URL, {
+    const r = await safeFetch(MIS_ETF_URL, {
       headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json, text/plain' }
     });
     if (!r.ok) return navMap;
@@ -196,7 +206,7 @@ async function fetchYahooTopHoldings(sym) {
   }
   try {
     const url = `${YF_SUMMARY_BASE}${encodeURIComponent(sym + '.TW')}?modules=topHoldings`;
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
+    const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
     if (!r.ok) return [];
     const j = await r.json();
     const holdings = j?.quoteSummary?.result?.[0]?.topHoldings?.holdings || [];

@@ -1,3 +1,13 @@
+async function safeFetch(url, opts = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Vercel Serverless Function: 透過 Google News RSS 抓取台股個股新聞與「巴逆逆」最新動態
 function decodeXml(str) {
   return String(str || '')
@@ -48,7 +58,7 @@ module.exports = async function handler(req, res) {
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`;
 
   try {
-    const r = await fetch(rssUrl, {
+    const r = await safeFetch(rssUrl, {
       headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/rss+xml, text/xml' }
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);

@@ -1,3 +1,13 @@
+async function safeFetch(url, opts = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Vercel Serverless Function: 抓取台股盤後三大法人買賣超 (TWSE T86 / TPEx) 與融資融券變化 (TWSE MI_MARGN)
 // 另支援 ?trendSymbol=2330 查詢近 10 個交易日三大法人買賣超趨勢與連買/連賣天數
 const TWSE_T86 = 'https://www.twse.com.tw/rwd/zh/fund/T86';
@@ -27,7 +37,7 @@ async function fetchTwseWithFallback(baseUrl, selectType, dateParam = 'date') {
     const ymd = formatTaipeiYmd(d);
     const url = `${baseUrl}?response=json&${dateParam}=${ymd}${selectType ? `&selectType=${selectType}` : '&type=day'}`;
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
+      const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
       if (!r.ok) continue;
       const json = await r.json();
       if (json && json.stat === 'OK') {
@@ -63,11 +73,10 @@ async function fetch10DayTrend(sym) {
     candidateYmds.push(formatTaipeiYmd(d));
   }
 
-  const results = await Promise.all(
-    candidateYmds.map(async ymd => {
+  const fetchOneDay = async ymd => {
       const url = `${TWSE_T86}?response=json&date=${ymd}&selectType=ALLBUT0999`;
       try {
-        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
+        const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
         if (!r.ok) return null;
         const json = await r.json();
         if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) return null;
@@ -93,8 +102,15 @@ async function fetch10DayTrend(sym) {
       } catch (_) {
         return null;
       }
-    })
-  );
+  };
+  const results = [];
+  for (let i = 0; i < candidateYmds.length && results.length < 10; i += 4) {
+    const chunk = candidateYmds.slice(i, i + 4);
+    const chunkRes = await Promise.all(chunk.map(fetchOneDay));
+    for (const item of chunkRes) {
+      if (item) results.push(item);
+    }
+  }
 
   const series = results.filter(Boolean).slice(0, 10).reverse();
   return {
@@ -115,7 +131,7 @@ module.exports = async function handler(req, res) {
   if (trendSym) {
     try {
       const trend = await fetch10DayTrend(trendSym);
-      res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
       return res.status(200).json(trend);
     } catch (err) {
       return res.status(502).json({ error: 'Failed to fetch chips trend', message: err.message });
@@ -135,7 +151,7 @@ module.exports = async function handler(req, res) {
       fetchTwseWithFallback(TWSE_T86, 'ALLBUT0999'),
       fetchTwseWithFallback(TWSE_MARGN, 'ALL'),
       fetchTwseWithFallback(TWSE_BFI82U, '', 'dayDate'),
-      fetch(TPEX_3INSTI, { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      safeFetch(TPEX_3INSTI, { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)).catch(() => null)
     ]);
 
     let marketSummary = null;

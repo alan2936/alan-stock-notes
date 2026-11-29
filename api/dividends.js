@@ -1,3 +1,13 @@
+async function safeFetch(url, opts = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Vercel Serverless Function:
 // 1. 預設：查詢台股（上市/上櫃/ETF）歷史除息紀錄，並附帶歷史填息天數與填息率統計
 // 2. ?upcoming=1：查詢證交所官方除權除息預告表 (TWT48U_ALL)
@@ -32,7 +42,7 @@ function toNum(v) {
 }
 
 async function fetchUpcomingTwse(symbolSet, showAll) {
-  const r = await fetch(TWSE_UPCOMING_URL, { headers: { Accept: 'application/json' } });
+  const r = await safeFetch(TWSE_UPCOMING_URL, { headers: { Accept: 'application/json' } });
   if (!r.ok) return [];
   const rows = await r.json();
   if (!Array.isArray(rows)) return [];
@@ -64,7 +74,7 @@ async function fetchDividendsForSymbol(sym) {
   const yf = /^\d/.test(sym) ? `${sym}.TW` : sym;
   const fetchOne = async ticker => {
     const url = `${YF_BASE}${encodeURIComponent(ticker)}?range=5y&interval=1d&events=div`;
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
+    const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
     if (!r.ok) return null;
     const j = await r.json();
     return j?.chart?.result?.[0] || null;

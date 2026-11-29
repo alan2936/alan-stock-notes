@@ -1,3 +1,13 @@
+async function safeFetch(url, opts = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Vercel Serverless Function: 優先抓取證交所即時/當日最新成交價 (MIS)，失敗時退回 OpenAPI
 const MIS_URL = 'https://mis.twse.com.tw/stock/api/getStockInfo.jsp';
 const TWSE_URL = 'https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL';
@@ -33,7 +43,7 @@ module.exports = async function handler(req, res) {
     if (rawSymbols.length > 0) {
       const channels = rawSymbols.flatMap(s => [`tse_${s}.tw`, `otc_${s}.tw`]).join('|');
       const misUrl = `${MIS_URL}?json=1&delay=0&ex_ch=${encodeURIComponent(channels)}&_=${Date.now()}`;
-      const misRes = await fetch(misUrl, {
+      const misRes = await safeFetch(misUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' }
       });
 
@@ -61,8 +71,8 @@ module.exports = async function handler(req, res) {
     const missing = rawSymbols.filter(s => !prices[s]);
     if (rawSymbols.length === 0 || missing.length > 0) {
       const [twseRes, tpexRes] = await Promise.all([
-        fetch(TWSE_URL, { headers: { Accept: 'application/json' } }),
-        fetch(TPEX_URL, { headers: { Accept: 'application/json' } })
+        safeFetch(TWSE_URL, { headers: { Accept: 'application/json' } }),
+        safeFetch(TPEX_URL, { headers: { Accept: 'application/json' } })
       ]);
 
       if (twseRes.ok) {

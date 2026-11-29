@@ -1,3 +1,13 @@
+async function safeFetch(url, opts = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Vercel Serverless Function:
 // 1. 美股指數 / 期貨 / 台積電ADR 迷你走勢圖 + 個股/大盤區間報酬
 // 2. ?historySymbol=2330 -> 單檔近1年日線
@@ -32,7 +42,7 @@ async function fetchTaifexNightCard() {
   // 先查夜盤 (MarketType: "1")，若非夜盤時段或尚無成交則自動查日盤 (MarketType: "0")
   for (const marketType of ['1', '0']) {
     try {
-      const r = await fetch(quoteUrl, {
+      const r = await safeFetch(quoteUrl, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -67,7 +77,7 @@ async function fetchTaifexNightCard() {
       // 嘗試抓取 1 分鐘分時走勢點繪製迷你走勢圖
       let sparkline = [];
       try {
-        const cr = await fetch(chartUrl, {
+        const cr = await safeFetch(chartUrl, {
           method: 'POST',
           headers,
           body: JSON.stringify({ SymbolID: near.SymbolID })
@@ -113,7 +123,7 @@ async function fetchTaifexNightCard() {
 
 async function fetchChart(symbol, range = '1d', interval = '15m') {
   const url = `${YF_BASE}${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
   });
   if (!res.ok) return null;
@@ -143,7 +153,7 @@ async function fetchTwseCurrentMonth(sym) {
   const ym01 = `${taipeiNow.getUTCFullYear()}${String(taipeiNow.getUTCMonth() + 1).padStart(2, '0')}01`;
   const url = `https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?response=json&date=${ym01}&stockNo=${encodeURIComponent(sym)}`;
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
+    const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
     if (!r.ok) return [];
     const json = await r.json();
     if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) return [];
@@ -254,10 +264,10 @@ module.exports = async function handler(req, res) {
     if (historySymbol) {
       const [r, bwRes, revRes] = await Promise.all([
         fetchTwHistory(historySymbol, '3y'),
-        fetch('https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL', {
+        safeFetch('https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL', {
           headers: { Accept: 'application/json' }
         }).then(resp => (resp.ok ? resp.json() : null)).catch(() => null),
-        fetch('https://openapi.twse.com.tw/v1/opendata/t187ap05_L', {
+        safeFetch('https://openapi.twse.com.tw/v1/opendata/t187ap05_L', {
           headers: { Accept: 'application/json' }
         }).then(resp => (resp.ok ? resp.json() : null)).catch(() => null)
       ]);
