@@ -196,32 +196,32 @@
           </div>
           <!-- Top 4 KPI Cards -->
           <div id="sec-assets-kpi" class="scroll-mt-20"></div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
-              <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span>總損益（含息）</span>
-                <span id="kpi-total-return-pct" class="px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums">+0.00%</span>
+                <span id="kpi-total-return-pct" class="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold tabular-nums">+0.00%</span>
               </div>
-              <div id="kpi-total-pnl" class="mt-2 text-2xl font-bold tabular-nums">--</div>
-              <div class="mt-1 text-xs text-slate-400">未實現 + 已實現 + 股利 - 成本</div>
+              <div id="kpi-total-pnl" class="mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums">--</div>
+              <div class="mt-1 text-[10px] sm:text-xs text-slate-400 leading-tight">未實現 + 已實現 + 股利 - 成本</div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
-              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">未實現損益</div>
-              <div id="kpi-unrealized-pnl" class="mt-2 text-2xl font-bold tabular-nums">--</div>
-              <div id="kpi-unrealized-pct" class="mt-1 text-xs font-medium tabular-nums">--</div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm">
+              <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">未實現損益</div>
+              <div id="kpi-unrealized-pnl" class="mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums">--</div>
+              <div id="kpi-unrealized-pct" class="mt-1 text-[10px] sm:text-xs font-medium tabular-nums">--</div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
-              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">已實現損益（含股利）</div>
-              <div id="kpi-realized-pnl" class="mt-2 text-2xl font-bold tabular-nums">--</div>
-              <div id="kpi-dividend-total" class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">其中現金股利：--</div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm">
+              <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">已實現損益（含股利）</div>
+              <div id="kpi-realized-pnl" class="mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums">--</div>
+              <div id="kpi-dividend-total" class="mt-1 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">其中現金股利：--</div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
-              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">持倉市值</div>
-              <div id="kpi-market-value" class="mt-2 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">--</div>
-              <div id="kpi-cost-basis" class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">總成本：--</div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm">
+              <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">持倉市值</div>
+              <div id="kpi-market-value" class="mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold text-slate-900 dark:text-white tabular-nums">--</div>
+              <div id="kpi-cost-basis" class="mt-1 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">總成本：--</div>
             </div>
           </div>
 
@@ -237,29 +237,29 @@
               </div>
               <button id="refresh-market-btn" type="button" class="text-xs text-teal-600 dark:text-teal-400 hover:underline font-medium">重新整理市場看板</button>
             </div>
-            <div id="market-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
+            <div id="market-cards-grid" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5"></div>
           </div>
 
           <!-- Return Rate Dual Card -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
-              <div>
-                <div class="text-xs font-medium text-slate-500 dark:text-slate-400">總報酬率</div>
-                <div id="rate-total-return" class="mt-1 text-2xl font-bold tabular-nums">--</div>
-                <div id="rate-holding-days" class="mt-1 text-xs text-slate-500 dark:text-slate-400">持有約 0 天的實際報酬（未年化）</div>
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">總報酬率</div>
+                <div id="rate-total-return" class="mt-1 text-lg sm:text-2xl font-bold tabular-nums">--</div>
+                <div id="rate-holding-days" class="mt-1 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">持有約 0 天的實際報酬（未年化）</div>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+              <div class="hidden sm:flex w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 items-center justify-center shrink-0">
                 <i data-lucide="percent" class="w-5 h-5"></i>
               </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
-              <div>
-                <div class="text-xs font-medium text-slate-500 dark:text-slate-400">年化報酬率（XIRR）</div>
-                <div id="rate-xirr" class="mt-1 text-2xl font-bold tabular-nums">--</div>
-                <div id="rate-xirr-note" class="mt-1 text-xs text-slate-500 dark:text-slate-400">依每筆現金流時間精算內部報酬率</div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">年化報酬率（XIRR）</div>
+                <div id="rate-xirr" class="mt-1 text-lg sm:text-2xl font-bold tabular-nums">--</div>
+                <div id="rate-xirr-note" class="mt-1 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">依每筆現金流時間精算內部報酬率</div>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <div class="hidden sm:flex w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 items-center justify-center shrink-0">
                 <i data-lucide="activity" class="w-5 h-5"></i>
               </div>
             </div>
@@ -274,7 +274,7 @@
                 <span class="text-xs text-slate-400">依現值佔比</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center flex-1">
-                <div class="relative h-56">
+                <div class="relative h-44 sm:h-56">
                   <canvas id="allocation-chart"></canvas>
                 </div>
                 <div id="allocation-legend" class="space-y-2.5 max-h-56 overflow-y-auto pr-1 text-sm"></div>
@@ -2279,13 +2279,13 @@
         const colorCls = isUp ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400';
         const arrow = isUp ? '▲' : '▼';
         return `
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3.5 flex flex-col justify-between gap-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${c.name}</div>
-                <div class="mt-0.5 text-base font-bold tabular-nums ${colorCls}">${Number(c.price).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-2.5 sm:p-3.5 flex flex-col justify-between gap-1.5 sm:gap-2">
+            <div class="flex items-start justify-between gap-1">
+              <div class="min-w-0">
+                <div class="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${c.name}</div>
+                <div class="mt-0.5 text-sm sm:text-base font-bold tabular-nums ${colorCls}">${Number(c.price).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
               </div>
-              <div class="text-right text-xs font-semibold tabular-nums ${colorCls}">
+              <div class="text-right text-[10px] sm:text-xs font-semibold tabular-nums shrink-0 ${colorCls}">
                 <div>${arrow} ${Math.abs(c.change).toFixed(2)}</div>
                 <div>(${c.pct > 0 ? '+' : ''}${c.pct.toFixed(2)}%)</div>
               </div>
@@ -2732,7 +2732,7 @@
       // KPIs
       const totalPnlEl = document.getElementById('kpi-total-pnl');
       totalPnlEl.textContent = fmtMoney(data.portfolioTotalPnl, true);
-      totalPnlEl.className = `mt-2 text-2xl font-bold tabular-nums ${pnlColorClass(data.portfolioTotalPnl)}`;
+      totalPnlEl.className = `mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums ${pnlColorClass(data.portfolioTotalPnl)}`;
 
       const totalPctBadge = document.getElementById('kpi-total-return-pct');
       totalPctBadge.textContent = fmtPct(data.portfolioTotalRetPct);
@@ -2740,7 +2740,7 @@
 
       const unrealEl = document.getElementById('kpi-unrealized-pnl');
       unrealEl.textContent = fmtMoney(data.totalUnrealized, true);
-      unrealEl.className = `mt-2 text-2xl font-bold tabular-nums ${pnlColorClass(data.totalUnrealized)}`;
+      unrealEl.className = `mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums ${pnlColorClass(data.totalUnrealized)}`;
 
       const unrealPctEl = document.getElementById('kpi-unrealized-pct');
       unrealPctEl.textContent = `未實現報酬率 ${fmtPct(data.portfolioUnrealizedPct)}`;
@@ -2749,7 +2749,7 @@
       const realizedTotal = data.totalRealized + data.totalDividend;
       const realEl = document.getElementById('kpi-realized-pnl');
       realEl.textContent = fmtMoney(realizedTotal, true);
-      realEl.className = `mt-2 text-2xl font-bold tabular-nums ${pnlColorClass(realizedTotal)}`;
+      realEl.className = `mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums ${pnlColorClass(realizedTotal)}`;
       document.getElementById('kpi-dividend-total').textContent = `其中股利淨額：${fmtMoney(data.totalDividend)}`;
 
       document.getElementById('kpi-market-value').textContent = fmtMoney(data.totalMarketValue);
@@ -2758,12 +2758,12 @@
       // Return Rates
       const rateTotalEl = document.getElementById('rate-total-return');
       rateTotalEl.textContent = fmtPct(data.portfolioTotalRetPct);
-      rateTotalEl.className = `mt-1 text-2xl font-bold tabular-nums ${pnlColorClass(data.portfolioTotalRetPct)}`;
+      rateTotalEl.className = `mt-1 text-lg sm:text-2xl font-bold tabular-nums ${pnlColorClass(data.portfolioTotalRetPct)}`;
       document.getElementById('rate-holding-days').textContent = `持有約 ${data.holdingDays} 天的實際報酬（未年化）`;
 
       const xirrEl = document.getElementById('rate-xirr');
       xirrEl.textContent = fmtPct(data.portfolioXirr);
-      xirrEl.className = `mt-1 text-2xl font-bold tabular-nums ${pnlColorClass(data.portfolioXirr)}`;
+      xirrEl.className = `mt-1 text-lg sm:text-2xl font-bold tabular-nums ${pnlColorClass(data.portfolioXirr)}`;
 
       // Allocation Donut
       const palette = ['#0D9488', '#0284C7', '#8B5CF6', '#EC4899', '#F59E0B', '#22C55E', '#2563EB', '#EF4444', '#06B6D4', '#EAB308', '#D946EF', '#F97316'];
