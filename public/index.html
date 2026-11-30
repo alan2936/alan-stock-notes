@@ -265,6 +265,28 @@
             </div>
           </div>
 
+          <!-- #1 待機現金水位（持股 vs 現金比例） -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">總資產水位（股票 vs 待機現金）</h2>
+                <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">輸入交割戶待機加碼金，即時掌握持股與現金防禦比例</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <span class="text-slate-500">待機現金 NT$</span>
+                <input id="cash-reserve-input" type="number" min="0" step="10000" value="0" class="w-28 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums font-semibold" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+              <span id="cash-networth-summary" class="font-bold text-slate-800 dark:text-slate-100">總淨值：NT$ 0</span>
+              <span id="cash-ratio-summary" class="text-slate-500 dark:text-slate-400">股票 100.0% · 現金 0.0%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-emerald-500/30 dark:bg-emerald-900/50 overflow-hidden flex">
+              <div id="cash-stock-bar" class="h-full bg-teal-500 transition-all duration-300" style="width: 100%"></div>
+              <div id="cash-reserve-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
           <!-- Allocation & Benchmark Row -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Asset Allocation Donut -->
@@ -670,6 +692,113 @@
           </div>
 
           <!-- Portfolio Smart Analysis Card (Indigo accent) -->
+          <!-- #3 股票質押維持率 & 追繳防斷頭監控 + #4 FIRE 財務自由時間軸 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 股票質押維持率監控 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+              <button type="button" data-collapse="pledge-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">股票質押維持率 & 防斷頭監控</h2>
+                  <p class="text-xs text-slate-400 mt-0.5">連動目前持倉市值，即時試算整戶維持率與距離追繳線的安全跌幅</p>
+                </div>
+                <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1 shrink-0 ml-2">
+                  <span class="collapse-text">展開</span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+                </span>
+              </button>
+              <div id="pledge-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-slate-500 mb-1">擔保品市值（預設自動帶入持倉）</label>
+                    <input id="pledge-collateral-input" type="number" min="0" step="10000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">已質押借款金額（元）</label>
+                    <input id="pledge-loan-input" type="number" min="0" step="10000" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">借款年利率（%）</label>
+                    <input id="pledge-rate-input" type="number" min="0" max="15" step="0.05" value="2.5" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">券商追繳維持率門檻</label>
+                    <select id="pledge-line-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                      <option value="130" selected>130%（常見傳統追繳線）</option>
+                      <option value="120">120%（2026 新制最低門檻）</option>
+                      <option value="140">140%（保守自設警戒線）</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="pledge-result-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 space-y-1.5"></div>
+              </div>
+            </div>
+
+            <!-- FIRE 財務自由時間軸 & 4% 提領模擬 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+              <button type="button" data-collapse="fire-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">FIRE 財務自由時間軸 & 4% 提領模擬</h2>
+                  <p class="text-xs text-slate-400 mt-0.5">帶入目前總淨值，推算幾年後達成財務自由與安全月提領金額</p>
+                </div>
+                <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1 shrink-0 ml-2">
+                  <span class="collapse-text">展開</span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+                </span>
+              </button>
+              <div id="fire-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-slate-500 mb-1">每月持續投入（元）</label>
+                    <input id="fire-monthly-save" type="number" min="0" step="5000" value="30000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">退休後每月生活費（元）</label>
+                    <input id="fire-monthly-spend" type="number" min="10000" step="5000" value="50000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">預期年化報酬率（%）</label>
+                    <input id="fire-return-rate" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">安全提領率（%）</label>
+                    <input id="fire-swr-rate" type="number" min="2" max="8" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                </div>
+                <div id="fire-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1"></div>
+                <div class="relative h-44">
+                  <canvas id="fire-projection-chart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- #5 每月資產里程碑快照牆 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">每月資產里程碑快照牆</h2>
+                <p class="text-xs text-slate-400 mt-0.5">每月底一鍵拍下淨值快照，見證存股資產跨過每個百萬里程碑</p>
+              </div>
+              <button id="take-snapshot-btn" type="button" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors">📸 拍下本月快照</button>
+            </div>
+            <div id="milestone-badges-row" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead>
+                  <tr class="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <th class="py-2 pr-2">月份</th>
+                    <th class="py-2 px-2 text-right">股票市值</th>
+                    <th class="py-2 px-2 text-right">待機現金</th>
+                    <th class="py-2 px-2 text-right">總淨值</th>
+                    <th class="py-2 px-2 text-right">累計領息</th>
+                    <th class="py-2 pl-2 text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="snapshots-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- 多帳戶績效對比卡片 (#1) -->
           <div id="account-compare-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -954,8 +1083,15 @@
                     <option value="0.2">2 折</option>
                   </select>
                 </div>
+                <div class="flex items-center gap-2 text-sm">
+                  <span class="text-slate-500 dark:text-slate-400">最低手續費：</span>
+                  <select id="min-fee-select" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    <option value="20">20 元（一般整股）</option>
+                    <option value="1">1 元（定期定額／零股優惠）</option>
+                  </select>
+                </div>
               </div>
-              <p class="text-xs text-slate-400">規則：買賣手續費 0.1425% × 折扣（最低 20 元）；賣出證交稅一般股 0.3%、ETF 0.1%。切換後立即重算全站損益。</p>
+              <p class="text-xs text-slate-400">規則：買賣手續費 0.1425% × 折扣（依所選最低 1 元或 20 元）；賣出證交稅一般股 0.3%、ETF 0.1%。切換後立即重算全站損益。</p>
             </div>
 
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3">
@@ -1501,6 +1637,12 @@
       alerts: {},
       calcFeeTax: true,
       feeDiscount: 0.28,
+      minFee: 20,
+      cashReserve: 0,
+      pledgeLoan: 0,
+      pledgeRate: 2.5,
+      pledgeLine: 130,
+      snapshots: [],
       privacyMode: false,
       darkMode: false,
       activeTab: 'assets',
@@ -1537,6 +1679,7 @@
     let trendRange = '1M';
     let twrVisible = { twii: true, s0050: true, s00981A: true };
     let monthlyDivChart = null;
+    let fireProjectionChart = null;
     let stockTechSubChart = null;
     let chipsTrendChart = null;
     let scmSubInd = 'kd';
@@ -1635,6 +1778,12 @@
           alerts: state.alerts,
           calcFeeTax: state.calcFeeTax,
           feeDiscount: state.feeDiscount,
+          minFee: state.minFee,
+          cashReserve: state.cashReserve,
+          pledgeLoan: state.pledgeLoan,
+          pledgeRate: state.pledgeRate,
+          pledgeLine: state.pledgeLine,
+          snapshots: state.snapshots,
           privacyMode: state.privacyMode,
           darkMode: state.darkMode,
           supabaseUrl: state.supabaseUrl,
@@ -1920,7 +2069,8 @@
     function calcFee(amount) {
       if (!state.calcFeeTax || amount <= 0) return 0;
       const raw = Math.floor(amount * 0.001425 * state.feeDiscount);
-      return Math.max(20, raw);
+      const minF = Number(state.minFee) === 1 ? 1 : 20;
+      return Math.max(minF, raw);
     }
 
     function calcTax(amount, symbol) {
@@ -2694,6 +2844,163 @@
       });
     }
 
+    function renderCashAndTools(data) {
+      const stockMv = data.totalMarketValue || 0;
+      const cashVal = Math.max(0, Number(state.cashReserve) || 0);
+      const netWorth = stockMv + cashVal;
+      const stockPct = netWorth > 0 ? (stockMv / netWorth) * 100 : 100;
+      const cashPct = netWorth > 0 ? (cashVal / netWorth) * 100 : 0;
+
+      const cashIn = document.getElementById('cash-reserve-input');
+      if (cashIn && document.activeElement !== cashIn) cashIn.value = cashVal;
+      const nwEl = document.getElementById('cash-networth-summary');
+      const rtEl = document.getElementById('cash-ratio-summary');
+      const sbEl = document.getElementById('cash-stock-bar');
+      const cbEl = document.getElementById('cash-reserve-bar');
+      if (nwEl) nwEl.textContent = `總淨值：${fmtMoney(netWorth)}`;
+      if (rtEl) rtEl.textContent = `股票 ${stockPct.toFixed(1)}% · 現金 ${cashPct.toFixed(1)}%`;
+      if (sbEl) sbEl.style.width = `${stockPct.toFixed(1)}%`;
+      if (cbEl) cbEl.style.width = `${cashPct.toFixed(1)}%`;
+
+      // #3 Pledge Ratio Monitor
+      const colIn = document.getElementById('pledge-collateral-input');
+      const loanIn = document.getElementById('pledge-loan-input');
+      const rateIn = document.getElementById('pledge-rate-input');
+      const lineSel = document.getElementById('pledge-line-select');
+      if (colIn && !colIn.dataset.touched) colIn.value = Math.round(stockMv);
+      if (loanIn && document.activeElement !== loanIn) loanIn.value = state.pledgeLoan || 0;
+      if (rateIn && document.activeElement !== rateIn) rateIn.value = state.pledgeRate || 2.5;
+      if (lineSel) lineSel.value = String(state.pledgeLine || 130);
+      renderPledgeResult();
+
+      // #4 FIRE Projection
+      renderFireProjection(netWorth);
+
+      // #5 Milestone & Snapshots
+      renderSnapshotsWall(data, netWorth);
+    }
+
+    function renderPledgeResult() {
+      const box = document.getElementById('pledge-result-box');
+      if (!box) return;
+      const collateral = Math.max(0, Number(document.getElementById('pledge-collateral-input')?.value) || 0);
+      const loan = Math.max(0, Number(document.getElementById('pledge-loan-input')?.value) || 0);
+      const rate = Math.max(0, Number(document.getElementById('pledge-rate-input')?.value) || 2.5);
+      const line = Math.max(100, Number(document.getElementById('pledge-line-select')?.value) || 130);
+      const maxLoan = Math.round(collateral * 0.6);
+      const remainLoan = Math.max(0, maxLoan - loan);
+      const annualInterest = Math.round(loan * (rate / 100));
+
+      if (loan <= 0) {
+        box.innerHTML = `
+          <div class="font-bold text-teal-600 dark:text-teal-400">目前無質押借款（維持率 ∞ · 零斷頭風險）</div>
+          <div class="text-slate-500">以最高 6 成估算，目前擔保品最多約可借出 <strong>${fmtMoney(maxLoan)}</strong>。</div>
+        `;
+        return;
+      }
+      const ratio = (collateral / loan) * 100;
+      const callCollateral = loan * (line / 100);
+      const dropBufferPct = collateral > 0 ? ((collateral - callCollateral) / collateral) * 100 : 0;
+      let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold">安全區間</span>';
+      if (ratio < line) statusBadge = '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300 font-bold">🚨 已觸及追繳線！</span>';
+      else if (ratio < line + 25) statusBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300 font-bold">⚠️ 接近警戒線</span>';
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span>目前整戶維持率：<strong class="text-base ${ratio < line + 25 ? 'text-red-600 dark:text-red-400' : 'text-teal-600 dark:text-teal-400'}">${ratio.toFixed(1)}%</strong></span>
+          ${statusBadge}
+        </div>
+        <div class="text-slate-600 dark:text-slate-300">距離 ${line}% 追繳門檻還可承受下跌：<strong>${dropBufferPct > 0 ? dropBufferPct.toFixed(1) + '%' : '0%（需補擔保品）'}</strong></div>
+        <div class="text-slate-500">預估年利息：<strong>${fmtMoney(annualInterest)}</strong>（月約 ${fmtMoney(annualInterest / 12)}） · 6 成上限剩餘可借 <strong>${fmtMoney(remainLoan)}</strong></div>
+      `;
+    }
+
+    function renderFireProjection(currentNetWorth) {
+      const box = document.getElementById('fire-summary-box');
+      const canvasEl = document.getElementById('fire-projection-chart');
+      if (!box || !canvasEl) return;
+      const monthlySave = Math.max(0, Number(document.getElementById('fire-monthly-save')?.value) || 0);
+      const monthlySpend = Math.max(1000, Number(document.getElementById('fire-monthly-spend')?.value) || 50000);
+      const annualRet = Math.max(0, Number(document.getElementById('fire-return-rate')?.value) || 8) / 100;
+      const swr = Math.max(1, Number(document.getElementById('fire-swr-rate')?.value) || 4) / 100;
+
+      const fireTarget = Math.round((monthlySpend * 12) / swr);
+      const curMonthlySafe = Math.round((currentNetWorth * swr) / 12);
+      const progressPct = fireTarget > 0 ? Math.min(100, (currentNetWorth / fireTarget) * 100) : 0;
+
+      const labels = [];
+      const wealthSeries = [];
+      const targetSeries = [];
+      let bal = currentNetWorth;
+      let reachYear = bal >= fireTarget ? 0 : null;
+      const startYear = new Date().getFullYear();
+
+      for (let y = 0; y <= 25; y++) {
+        labels.push(`${startYear + y}`);
+        wealthSeries.push(Math.round(bal));
+        targetSeries.push(fireTarget);
+        if (reachYear === null && bal >= fireTarget) reachYear = y;
+        bal = bal * (1 + annualRet) + monthlySave * 12;
+      }
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <span>FIRE 目標資產：<strong>${fmtMoney(fireTarget)}</strong></span>
+          <span class="font-bold text-teal-600 dark:text-teal-400">達成率 ${progressPct.toFixed(1)}%</span>
+        </div>
+        <div class="text-slate-600 dark:text-slate-300">
+          ${reachYear === 0
+            ? '🎉 恭喜！依目前淨值與提領率已達財務自由門檻！'
+            : (reachYear !== null ? `預估約 <strong>${reachYear} 年後（${startYear + reachYear} 年）</strong>達成 FIRE 目標` : '依目前條件超過 25 年，建議提高月投入或調整生活費目標')}
+        </div>
+        <div class="text-slate-500">目前淨值按 ${(swr * 100).toFixed(1)}% 法則每月可安全提領：<strong>${fmtMoney(curMonthlySafe)}</strong></div>
+      `;
+
+      if (fireProjectionChart) fireProjectionChart.destroy();
+      fireProjectionChart = new Chart(canvasEl.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: '預估總淨值', data: wealthSeries, borderColor: '#14B8A6', backgroundColor: 'rgba(20,184,166,0.12)', fill: true, tension: 0.25, pointRadius: 0, borderWidth: 2 },
+            { label: 'FIRE 目標線', data: targetSeries, borderColor: '#F59E0B', borderDash: [5, 4], fill: false, pointRadius: 0, borderWidth: 1.5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+            y: { ticks: { callback: v => state.privacyMode ? '***' : `${(v / 10000).toFixed(0)}萬` }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
+    function renderSnapshotsWall(data, netWorth) {
+      const badgesEl = document.getElementById('milestone-badges-row');
+      const tbody = document.getElementById('snapshots-tbody');
+      if (!badgesEl || !tbody) return;
+      const milestones = [1000000, 2000000, 3000000, 5000000, 10000000];
+      badgesEl.innerHTML = milestones.map(m => {
+        const hit = netWorth >= m;
+        const label = `${m / 10000}萬`;
+        return `<span class="px-2.5 py-1 rounded-full font-semibold ${hit ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/60 dark:text-teal-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}">${hit ? '🏆' : '🔒'} ${label}</span>`;
+      }).join('');
+
+      const snaps = Array.isArray(state.snapshots) ? [...state.snapshots].sort((a, b) => b.ym.localeCompare(a.ym)) : [];
+      tbody.innerHTML = snaps.map(s => `
+        <tr>
+          <td class="py-2 pr-2 font-semibold">${escHtml(s.ym)}</td>
+          <td class="py-2 px-2 text-right">${fmtMoney(s.stockVal)}</td>
+          <td class="py-2 px-2 text-right">${fmtMoney(s.cashVal)}</td>
+          <td class="py-2 px-2 text-right font-bold text-teal-600 dark:text-teal-400">${fmtMoney(s.netWorth)}</td>
+          <td class="py-2 px-2 text-right">${fmtMoney(s.totalDiv)}</td>
+          <td class="py-2 pl-2 text-right"><button type="button" data-del-snap="${escHtml(s.ym)}" class="del-snap-btn text-slate-400 hover:text-rose-500 font-bold px-1">×</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="py-4 text-center text-slate-400">尚未拍下快照，點右上角「📸 拍下本月快照」開始記錄淨值成長！</td></tr>';
+    }
+
     function renderAccountCompareCard() {
       const grid = document.getElementById('account-compare-grid');
       if (!grid) return;
@@ -2818,6 +3125,7 @@
       renderBenchmarkChart(data);
       renderMonthlyDividendChart();
       renderFutureDividendForecast(data);
+      renderCashAndTools(data);
       renderAccountCompareCard();
       renderTrendAndCalendar(data);
 
@@ -4552,6 +4860,8 @@
     function renderRecordsTab() {
       document.getElementById('calc-fee-tax-chk').checked = state.calcFeeTax;
       document.getElementById('fee-discount-select').value = String(state.feeDiscount);
+      const minFeeEl = document.getElementById('min-fee-select');
+      if (minFeeEl) minFeeEl.value = String(state.minFee || 20);
 
       const scoped = getScopedTransactions();
       const searchQ = (document.getElementById('records-search-input')?.value || '').trim().toLowerCase();
@@ -5436,10 +5746,18 @@
       // Collapsibles
       document.querySelectorAll('.collapse-toggle').forEach(btn => {
         btn.addEventListener('click', () => {
-          const panel = document.getElementById(btn.dataset.collapse);
+          const targetId = btn.dataset.collapse;
+          const panel = document.getElementById(targetId);
           const isHidden = panel.classList.toggle('hidden');
           btn.querySelector('.collapse-text').textContent = isHidden ? '展開' : '收合';
-          btn.querySelector('i').classList.toggle('rotate-180', !isHidden);
+          const icon = btn.querySelector('i');
+          if (icon) icon.classList.toggle('rotate-180', !isHidden);
+          if (!isHidden && targetId === 'fire-panel') {
+            setTimeout(() => {
+              const d = analyzePortfolio();
+              renderFireProjection((d.totalMarketValue || 0) + (Number(state.cashReserve) || 0));
+            }, 50);
+          }
         });
       });
 
@@ -5839,6 +6157,86 @@
         saveState();
         renderAll();
       });
+      const minFeeSel = document.getElementById('min-fee-select');
+      if (minFeeSel) {
+        minFeeSel.addEventListener('change', e => {
+          state.minFee = Number(e.target.value) === 1 ? 1 : 20;
+          saveState();
+          renderAll();
+          showToast(`已切換最低手續費為 ${state.minFee} 元並重算損益`);
+        });
+      }
+
+      // #1 待機現金水位輸入
+      const cashIn = document.getElementById('cash-reserve-input');
+      if (cashIn) {
+        cashIn.addEventListener('input', e => {
+          state.cashReserve = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderCashAndTools(analyzePortfolio());
+        });
+      }
+
+      // #3 股票質押維持率即時重算
+      const colIn = document.getElementById('pledge-collateral-input');
+      if (colIn) {
+        colIn.addEventListener('input', () => { colIn.dataset.touched = '1'; renderPledgeResult(); });
+      }
+      const updatePledgeState = () => {
+        state.pledgeLoan = Math.max(0, Number(document.getElementById('pledge-loan-input').value) || 0);
+        state.pledgeRate = Math.max(0, Number(document.getElementById('pledge-rate-input').value) || 2.5);
+        state.pledgeLine = Number(document.getElementById('pledge-line-select').value) || 130;
+        saveState();
+        renderPledgeResult();
+      };
+      ['pledge-loan-input', 'pledge-rate-input', 'pledge-line-select'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', updatePledgeState);
+          el.addEventListener('change', updatePledgeState);
+        }
+      });
+
+      // #4 FIRE 模擬即時重算
+      ['fire-monthly-save', 'fire-monthly-spend', 'fire-return-rate', 'fire-swr-rate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', () => {
+            const d = analyzePortfolio();
+            renderFireProjection((d.totalMarketValue || 0) + (Number(state.cashReserve) || 0));
+          });
+        }
+      });
+
+      // #5 拍下 / 刪除每月資產快照
+      const snapBtn = document.getElementById('take-snapshot-btn');
+      if (snapBtn) {
+        snapBtn.addEventListener('click', () => {
+          const d = analyzePortfolio();
+          const ym = toLocalIso(new Date()).slice(0, 7);
+          const stockVal = Math.round(d.totalMarketValue || 0);
+          const cashVal = Math.round(Number(state.cashReserve) || 0);
+          const entry = { ym, stockVal, cashVal, netWorth: stockVal + cashVal, totalDiv: Math.round(d.totalDividend || 0), xirr: d.portfolioXirr || 0 };
+          if (!Array.isArray(state.snapshots)) state.snapshots = [];
+          const idx = state.snapshots.findIndex(s => s.ym === ym);
+          if (idx >= 0) state.snapshots[idx] = entry;
+          else state.snapshots.push(entry);
+          saveState();
+          renderSnapshotsWall(d, entry.netWorth);
+          showToast(`已儲存 ${ym} 資產快照！`);
+        });
+      }
+      const snapsTbody = document.getElementById('snapshots-tbody');
+      if (snapsTbody) {
+        snapsTbody.addEventListener('click', e => {
+          const btn = e.target.closest('.del-snap-btn');
+          if (!btn) return;
+          state.snapshots = (state.snapshots || []).filter(s => s.ym !== btn.dataset.delSnap);
+          saveState();
+          const d = analyzePortfolio();
+          renderSnapshotsWall(d, (d.totalMarketValue || 0) + (Number(state.cashReserve) || 0));
+        });
+      }
       document.getElementById('records-filter-type').addEventListener('change', e => {
         state.filterTxType = e.target.value;
         renderRecordsTab();
