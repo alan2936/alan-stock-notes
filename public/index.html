@@ -7038,7 +7038,10 @@
         const yrKeys = Object.keys(byYear).sort();
         for (let i = 0; i < yrKeys.length; i++) {
           const yr = yrKeys[i];
-          const baseVal = i > 0 ? byYear[yrKeys[i - 1]].end : byYear[yr].start;
+          // 若第一年僅為起算基準日單一點（例如 2025-12-31），略過不列為獨立年度柱狀，僅作為次年基期
+          if (i === 0 && yrKeys.length > 1 && byYear[yr].start === byYear[yr].end) continue;
+          const prevYr = i > 0 ? yrKeys[i - 1] : null;
+          const baseVal = prevYr ? byYear[prevYr].end : byYear[yr].start;
           annualReturns[yr] = baseVal > 0 ? (byYear[yr].end / baseVal - 1) * 100 : 0;
         }
         const yrVals = Object.values(annualReturns);
@@ -7093,14 +7096,18 @@
           }
         });
 
-        // 找出所有標的有交集的共同起迄日期
-        let commonStart = startDate;
+        // 找出所有標的有交集的共同起迄日期（若有 startDate 前一交易日收盤，納入作為 0% 起算基準以對齊 YTD）
+        let commonStart = '';
         const filteredMap = {};
         btSymbols.forEach(s => {
-          const arr = (activeSeriesMap[s] || []).filter(d => d.date >= startDate && d.date <= endDate);
-          if (arr.length > 0 && arr[0].date > commonStart) commonStart = arr[0].date;
+          const full = activeSeriesMap[s] || [];
+          const inRange = full.filter(d => d.date >= startDate && d.date <= endDate);
+          const prevPt = full.filter(d => d.date < startDate).slice(-1)[0];
+          const arr = (prevPt && inRange.length > 0) ? [prevPt, ...inRange] : inRange;
+          if (arr.length > 0 && (!commonStart || arr[0].date > commonStart)) commonStart = arr[0].date;
           filteredMap[s] = arr;
         });
+        if (!commonStart) commonStart = startDate;
 
         const metricsList = [];
         btSymbols.forEach((s, idx) => {
@@ -7244,6 +7251,7 @@
         const inp = document.getElementById('bt-symbol-input');
         addBtSymbolsFromString(inp.value);
         inp.value = '';
+        if (btHasRunOnce) runBacktestCompare();
       });
       document.getElementById('bt-symbol-input')?.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
@@ -7254,7 +7262,10 @@
         }
       });
       document.querySelectorAll('.bt-quick-btn').forEach(btn => {
-        btn.addEventListener('click', () => addBtSymbolsFromString(btn.dataset.btQuick));
+        btn.addEventListener('click', () => {
+          addBtSymbolsFromString(btn.dataset.btQuick);
+          if (btHasRunOnce) runBacktestCompare();
+        });
       });
       document.getElementById('bt-load-mine-btn')?.addEventListener('click', () => {
         const top3 = [...analyzePortfolio().activeHoldings].sort((a, b) => b.marketValue - a.marketValue).slice(0, 3).map(h => h.symbol);
@@ -7268,6 +7279,7 @@
         if (!rm) return;
         btSymbols = btSymbols.filter(s => s !== rm.dataset.btRm);
         renderBtChips();
+        if (btHasRunOnce && btSymbols.length > 0) runBacktestCompare();
       });
       document.getElementById('bt-run-btn')?.addEventListener('click', runBacktestCompare);
       document.getElementById('bt-reinvest-chk')?.addEventListener('change', runBacktestCompare);
