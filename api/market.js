@@ -177,7 +177,9 @@ async function fetchTaifexNightCard() {
 }
 
 async function fetchChart(symbol, range = '1d', interval = '15m') {
-  const url = `${YF_BASE}${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
+  const url = range === 'max_daily'
+    ? `${YF_BASE}${encodeURIComponent(symbol)}?period1=${Math.floor(new Date('2004-01-01T00:00:00Z').getTime() / 1000)}&period2=${Math.floor(Date.now() / 1000) + 86400}&interval=1d`
+    : `${YF_BASE}${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
   const res = await safeFetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
   });
@@ -395,10 +397,11 @@ module.exports = async function handler(req, res) {
     const backtestMode = String(req.query.backtest || '') === '1';
     if (backtestMode) {
       const targetSyms = rawSymbols.slice(0, 6);
-      const reqRange = ['1y', '3y', '5y', '10y', 'max'].includes(String(req.query.range || '')) ? String(req.query.range) : 'max';
+      const reqRange = ['1y', '3y', '5y', '10y'].includes(String(req.query.range || '')) ? String(req.query.range) : 'max_daily';
       const btResults = await Promise.all(
         targetSyms.map(async s => {
-          const r = await fetchTwHistory(s, reqRange);
+          let r = await fetchTwHistory(s, reqRange);
+          if (!r && reqRange === 'max_daily') r = await fetchTwHistory(s, '10y');
           return {
             symbol: s,
             name: r?.meta?.shortName || r?.meta?.longName || s,
