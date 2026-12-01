@@ -307,17 +307,28 @@ function extractDualDailySeries(result) {
   const timestamps = result.timestamp || [];
   const rawCloses = result.indicators?.quote?.[0]?.close || [];
   const adjCloses = result.indicators?.adjclose?.[0]?.adjclose || rawCloses;
-  const out = [];
+  const byDate = new Map();
   for (let i = 0; i < timestamps.length; i++) {
     const c = rawCloses[i];
     const ac = adjCloses[i];
     const closeVal = c != null ? Number(c) : (ac != null ? Number(ac) : null);
     const adjVal = ac != null ? Number(ac) : closeVal;
-    if (closeVal == null || adjVal == null || closeVal <= 0 || adjVal <= 0) continue;
+    if (closeVal == null || adjVal == null || closeVal <= 0 || adjVal <= 0 || !Number.isFinite(closeVal) || !Number.isFinite(adjVal)) continue;
     const d = new Date(timestamps[i] * 1000 + 8 * 3600 * 1000).toISOString().slice(0, 10);
-    out.push({ date: d, close: Number(closeVal.toFixed(4)), adjclose: Number(adjVal.toFixed(4)) });
+    byDate.set(d, { date: d, close: Number(closeVal.toFixed(4)), adjclose: Number(adjVal.toFixed(4)) });
   }
-  return out;
+  const sorted = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  // 修正 Yahoo Finance adjclose 偶發的除權息/分割異常斷層，避免單日假跳空拉爆波動率
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = sorted[i - 1];
+    const cur = sorted[i];
+    const rawRet = cur.close / prev.close;
+    const adjRet = cur.adjclose / prev.adjclose;
+    if (Math.abs(adjRet - 1) > 0.35 && Math.abs(rawRet - 1) <= 0.15) {
+      cur.adjclose = Number((prev.adjclose * rawRet).toFixed(4));
+    }
+  }
+  return sorted;
 }
 
 module.exports = async function handler(req, res) {
