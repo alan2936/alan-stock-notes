@@ -7015,17 +7015,19 @@
           }
         }
 
+        const avgGapDays = daysDiff / Math.max(1, series.length - 1);
+        const periodsPerYear = avgGapDays >= 20 ? 12 : (avgGapDays >= 5 ? 52 : 252);
         const n = Math.max(1, dailyRets.length);
         const mean = dailyRets.reduce((a, b) => a + b, 0) / n;
         const variance = dailyRets.reduce((a, r) => a + Math.pow(r - mean, 2), 0) / Math.max(1, n - 1);
-        const annVol = Math.sqrt(variance) * Math.sqrt(252) * 100;
+        const annVol = Math.sqrt(variance) * Math.sqrt(periodsPerYear) * 100;
 
-        const rfDaily = 0.015 / 252;
-        const sharpe = annVol > 0 ? ((mean - rfDaily) * 252) / (annVol / 100) : 0;
+        const rfPerPeriod = 0.015 / periodsPerYear;
+        const sharpe = annVol > 0 ? ((mean - rfPerPeriod) * periodsPerYear) / (annVol / 100) : 0;
 
-        const downSq = dailyRets.reduce((a, r) => a + (r < rfDaily ? Math.pow(r - rfDaily, 2) : 0), 0) / Math.max(1, n);
-        const downDev = Math.sqrt(downSq) * Math.sqrt(252);
-        const sortino = downDev > 0 ? ((mean - rfDaily) * 252) / downDev : 0;
+        const downSq = dailyRets.reduce((a, r) => a + (r < rfPerPeriod ? Math.pow(r - rfPerPeriod, 2) : 0), 0) / Math.max(1, n);
+        const downDev = Math.sqrt(downSq) * Math.sqrt(periodsPerYear);
+        const sortino = downDev > 0 ? ((mean - rfPerPeriod) * periodsPerYear) / downDev : 0;
 
         // 各年度報酬
         const byYear = {};
@@ -7069,7 +7071,7 @@
         const missing = btSymbols.filter(s => !btSeriesCache[s] || btSeriesCache[s].length < 5);
         if (missing.length > 0 && window.location.protocol.startsWith('http')) {
           try {
-            const res = await fetch(`/api/market?backtest=1&range=max&symbols=${encodeURIComponent(missing.join(','))}`);
+            const res = await fetch(`/api/market?backtest=1&v=2&symbols=${encodeURIComponent(missing.join(','))}`);
             if (res.ok) {
               const json = await res.json();
               if (json.seriesBySymbol) {
