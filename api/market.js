@@ -25,8 +25,63 @@ const MARKET_CARDS = {
     { symbol: 'YM=F', name: '小道瓊' },
     { symbol: 'ES=F', name: '小S&P500' },
     { symbol: 'NQ=F', name: '小那斯達克' }
+  ],
+  macro: [
+    { symbol: 'TSM', name: '台積電 ADR' },
+    { symbol: '^VIX', name: 'VIX 恐慌 (升偏空)' },
+    { symbol: 'TWD=X', name: '美元／台幣' },
+    { symbol: '^TNX', name: '美債10年% (升偏空)' }
   ]
 };
+
+async function fetchTwseSectorHeatmap() {
+  const TARGET_SECTORS = [
+    '半導體類指數', '電腦及週邊設備類指數', '電子零組件類指數', '光電類指數',
+    '通信網路類指數', '金融保險類指數', '航運類指數', '鋼鐵類指數',
+    '生技醫療類指數', '電機機械類指數', '塑膠類指數', '水泥類指數'
+  ];
+  const now = new Date(Date.now() + 8 * 3600 * 1000);
+  for (let offset = 0; offset < 7; offset++) {
+    const d = new Date(now.getTime() - offset * 86400000);
+    const day = d.getUTCDay();
+    if (day === 0 || day === 6) continue;
+    const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
+    try {
+      const url = offset === 0
+        ? 'https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?response=json&type=IND'
+        : `https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?response=json&type=IND&date=${ymd}`;
+      const r = await safeFetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+      });
+      if (!r.ok) continue;
+      const json = await r.json();
+      if (json?.stat && json.stat !== 'OK') continue;
+      const tables = Array.isArray(json?.tables) ? json.tables : [];
+      const rows = [];
+      for (const tb of tables) {
+        if (!Array.isArray(tb.data)) continue;
+        for (const row of tb.data) {
+          const rawName = String(row[0] || '').trim();
+          if (!TARGET_SECTORS.includes(rawName)) continue;
+          const close = Number(String(row[1] || '').replace(/,/g, '').trim()) || 0;
+          const signStr = String(row[2] || '');
+          const pctAbs = Math.abs(Number(String(row[4] || '').replace(/,/g, '').trim()) || 0);
+          const pct = signStr.includes('-') ? -pctAbs : pctAbs;
+          rows.push({
+            name: rawName.replace('類指數', '').replace('及週邊設備', '週邊'),
+            close: Number(close.toFixed(2)),
+            pct: Number(pct.toFixed(2))
+          });
+        }
+      }
+      if (rows.length > 0) {
+        const dataDate = String(json?.date || ymd);
+        return { sectors: rows, dataDate };
+      }
+    } catch (_) {}
+  }
+  return { sectors: [], dataDate: '' };
+}
 
 
 async function fetchTaifexNightCard() {
@@ -246,6 +301,25 @@ function computePerfFromHistory(result) {
   };
 }
 
+
+function extractDualDailySeries(result) {
+  if (!result) return [];
+  const timestamps = result.timestamp || [];
+  const rawCloses = result.indicators?.quote?.[0]?.close || [];
+  const adjCloses = result.indicators?.adjclose?.[0]?.adjclose || rawCloses;
+  const out = [];
+  for (let i = 0; i < timestamps.length; i++) {
+    const c = rawCloses[i];
+    const ac = adjCloses[i];
+    const closeVal = c != null ? Number(c) : (ac != null ? Number(ac) : null);
+    const adjVal = ac != null ? Number(ac) : closeVal;
+    if (closeVal == null || adjVal == null || closeVal <= 0 || adjVal <= 0) continue;
+    const d = new Date(timestamps[i] * 1000 + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    out.push({ date: d, close: Number(closeVal.toFixed(4)), adjclose: Number(adjVal.toFixed(4)) });
+  }
+  return out;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -307,6 +381,32 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ symbol: historySymbol, series, valuation, revenue });
     }
 
+    const backtestMode = String(req.query.backtest || '') === '1';
+    if (backtestMode) {
+      const targetSyms = rawSymbols.slice(0, 6);
+      const reqRange = ['1y', '3y', '5y', '10y', 'max'].includes(String(req.query.range || '')) ? String(req.query.range) : 'max';
+      const btResults = await Promise.all(
+        targetSyms.map(async s => {
+          const r = await fetchTwHistory(s, reqRange);
+          return {
+            symbol: s,
+            name: r?.meta?.shortName || r?.meta?.longName || s,
+            series: extractDualDailySeries(r)
+          };
+        })
+      );
+      const seriesBySymbol = {};
+      const namesBySymbol = {};
+      for (const item of btResults) {
+        if (item.series.length > 0) {
+          seriesBySymbol[item.symbol] = item.series;
+          namesBySymbol[item.symbol] = item.name;
+        }
+      }
+      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
+      return res.status(200).json({ seriesBySymbol, namesBySymbol });
+    }
+
     // 批次真實歷史日線 (Yahoo 3年歷史 + 疊加當月證交所官方 STOCK_DAY 收盤價，避免美股休市日漏資料)
     if (batchHistory) {
       const allSyms = Array.from(new Set([...rawSymbols, compareSym, '^TWII', '0050', '00981A'].filter(Boolean)));
@@ -335,18 +435,27 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ historyBySymbol });
     }
 
-    // 指數與期貨 4 格卡片 + 大盤與持股漲跌幅
-    const allCardMeta = [...MARKET_CARDS.indices, ...MARKET_CARDS.futures];
+    if (String(req.query.sectors || '') === '1') {
+      const { sectors, dataDate } = await fetchTwseSectorHeatmap();
+      res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+      return res.status(200).json({ sectors, count: sectors.length, dataDate });
+    }
+
+    // 指數與期貨、總經 4 格卡片 + 大盤與持股漲跌幅
+    const allCardMeta = [...MARKET_CARDS.indices, ...MARKET_CARDS.futures, ...MARKET_CARDS.macro];
     const cardResults = await Promise.all(
       allCardMeta.map(m => fetchChart(m.symbol, '1d', '15m').catch(() => null))
     );
 
     const taifexCard = await fetchTaifexNightCard();
+    const nIdx = MARKET_CARDS.indices.length;
+    const nFut = MARKET_CARDS.futures.length;
     const indices = MARKET_CARDS.indices.map((m, i) => parseIntradayCard(m, cardResults[i]));
     const futures = [
-      ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, cardResults[MARKET_CARDS.indices.length + i])),
+      ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, cardResults[nIdx + i])),
       taifexCard || { symbol: 'TXF-M', name: '台指期盤後', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
     ];
+    const macro = MARKET_CARDS.macro.map((m, i) => parseIntradayCard(m, cardResults[nIdx + nFut + i]));
 
     const perfTargets = ['^TWII', '^GSPC', ...rawSymbols];
     const perfResults = await Promise.all(
@@ -365,6 +474,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       indices,
       futures,
+      macro,
       perfMap,
       fetchedAt: new Date().toISOString()
     });

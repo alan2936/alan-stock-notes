@@ -14,6 +14,10 @@ const TWSE_T86 = 'https://www.twse.com.tw/rwd/zh/fund/T86';
 const TWSE_MARGN = 'https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN';
 const TPEX_3INSTI = 'https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading';
 const TWSE_BFI82U = 'https://www.twse.com.tw/rwd/zh/fund/BFI82U';
+const TWSE_NOTICE = 'https://openapi.twse.com.tw/v1/announcement/notice';
+const TWSE_PUNISH = 'https://openapi.twse.com.tw/v1/announcement/punish';
+const TAIFEX_PC_RATIO = 'https://openapi.taifex.com.tw/v1/PutCallRatio';
+const TAIFEX_INSTI_FUT = 'https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate';
 
 function toNum(v) {
   if (v === null || v === undefined) return 0;
@@ -147,11 +151,16 @@ module.exports = async function handler(req, res) {
   let dataDate = '';
 
   try {
-    const [t86Res, margnRes, bfiRes, tpexRes] = await Promise.all([
+    const fetchJsonSafe = url => safeFetch(url, { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const [t86Res, margnRes, bfiRes, tpexRes, noticeRes, punishRes, pcRes, futInstiRes] = await Promise.all([
       fetchTwseWithFallback(TWSE_T86, 'ALLBUT0999'),
       fetchTwseWithFallback(TWSE_MARGN, 'ALL'),
       fetchTwseWithFallback(TWSE_BFI82U, '', 'dayDate'),
-      safeFetch(TPEX_3INSTI, { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      fetchJsonSafe(TPEX_3INSTI),
+      fetchJsonSafe(TWSE_NOTICE),
+      fetchJsonSafe(TWSE_PUNISH),
+      fetchJsonSafe(TAIFEX_PC_RATIO),
+      fetchJsonSafe(TAIFEX_INSTI_FUT)
     ]);
 
     let marketSummary = null;
@@ -259,10 +268,66 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    // 4. 解析注意股與處置股 (TWSE OpenAPI)
+    const noticeList = [];
+    const punishList = [];
+    if (Array.isArray(noticeRes)) {
+      for (const row of noticeRes) {
+        const code = String(row.Code || row['證券代號'] || '').trim();
+        if (!code) continue;
+        noticeList.push({
+          symbol: code,
+          name: String(row.Name || row['證券名稱'] || '').trim(),
+          reason: String(row.TradingInfoForAttention || row['注意交易資訊'] || '注意交易資訊').trim().slice(0, 60)
+        });
+      }
+    }
+    if (Array.isArray(punishRes)) {
+      for (const row of punishRes) {
+        const code = String(row.Code || row['證券代號'] || '').trim();
+        if (!code) continue;
+        punishList.push({
+          symbol: code,
+          name: String(row.Name || row['證券名稱'] || '').trim(),
+          period: String(row.DispositionPeriod || row['處置起迄時間'] || '').trim(),
+          measure: String(row.DispositionMeasures || row['處置措施'] || '分盤集合競價').trim().slice(0, 60)
+        });
+      }
+    }
+
+    // 5. 解析期交所外資台指期淨未平倉 & 選擇權 Put/Call Ratio
+    let futuresInsti = null;
+    try {
+      let pcRatio = null;
+      if (Array.isArray(pcRes) && pcRes.length > 0) {
+        const latestPc = pcRes[pcRes.length - 1];
+        const rawPc = latestPc['Put/CallRatio'] || latestPc['PutCallRatio'] || latestPc['買賣權未平倉量比率%'] || Object.values(latestPc).find(v => /^\d+(\.\d+)?$/.test(String(v || '').trim()) && Number(v) > 30 && Number(v) < 300);
+        if (rawPc !== undefined) pcRatio = Number(Number(rawPc).toFixed(2));
+      }
+      let foreignNetOi = null;
+      if (Array.isArray(futInstiRes) && futInstiRes.length > 0) {
+        const txRows = futInstiRes.filter(r => {
+          const vals = Object.values(r).join(' ');
+          return vals.includes('臺股期貨') && (vals.includes('外資') || vals.includes('Foreign'));
+        });
+        const latestTx = txRows[txRows.length - 1];
+        if (latestTx) {
+          const netKey = Object.keys(latestTx).find(k => /NetOpenInterest.*Lots|未平倉.*淨.*口數|OpenInterestNetLots/i.test(k));
+          if (netKey) foreignNetOi = Math.round(toNum(latestTx[netKey]));
+        }
+      }
+      if (pcRatio !== null || foreignNetOi !== null) {
+        futuresInsti = { pcRatio, foreignNetOi };
+      }
+    } catch (_) {}
+
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({
       chips,
       marketSummary,
+      futuresInsti,
+      noticeList,
+      punishList,
       dataDate,
       count: Object.keys(chips).length
     });

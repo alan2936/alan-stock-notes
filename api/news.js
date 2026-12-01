@@ -8,7 +8,7 @@ async function safeFetch(url, opts = {}, timeoutMs = 5000) {
   }
 }
 
-// Vercel Serverless Function: 透過 Google News RSS 抓取台股個股新聞與「巴逆逆」最新動態
+// Vercel Serverless Function: 透過 Google News RSS 與 PTT Stock 抓取台股新聞與股板熱度
 function decodeXml(str) {
   return String(str || '')
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -18,6 +18,10 @@ function decodeXml(str) {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .trim();
+}
+
+function stripTags(str) {
+  return decodeXml(String(str || '').replace(/<[^>]+>/g, ''));
 }
 
 function parseRssItems(xml) {
@@ -49,9 +53,230 @@ function parseRssItems(xml) {
   return items;
 }
 
+const PTT_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36',
+  Cookie: 'over18=1',
+  Accept: 'text/html'
+};
+
+function parsePttIndex(html) {
+  const posts = [];
+  const entBlocks = html.split('<div class="r-ent">').slice(1);
+  for (const blk of entBlocks) {
+    const nrecRaw = stripTags((blk.match(/<div class="nrec">([\s\S]*?)<\/div>/) || [])[1] || '');
+    const titleMatch = blk.match(/<div class="title">[\s\S]*?<a href="([^"]+)">([\s\S]*?)<\/a>/);
+    if (!titleMatch) continue;
+    const href = titleMatch[1].trim();
+    const title = decodeXml(stripTags(titleMatch[2]));
+    const date = stripTags((blk.match(/<div class="date">([\s\S]*?)<\/div>/) || [])[1] || '').trim();
+    const nrecNum = nrecRaw === '爆' ? 100 : (nrecRaw.startsWith('X') ? -10 : (Number(nrecRaw) || 0));
+    posts.push({
+      title,
+      link: href.startsWith('http') ? href : `https://www.ptt.cc${href}`,
+      nrec: nrecRaw || '0',
+      nrecNum,
+      date
+    });
+  }
+  const prevMatch = html.match(/href="([^"]+)"[^>]*>&lsaquo;\s*上頁<\/a>/);
+  const prevUrl = prevMatch ? `https://www.ptt.cc${prevMatch[1]}` : null;
+  return { posts, prevUrl };
+}
+
+const PTT_KEYWORDS = [
+  { label: '老蘇／哲哲', type: 'topic', re: /老蘇|哲哲|折折|分析師/ },
+  { label: '噴／起飛', type: 'bull', re: /噴|起飛|噴出|大漲|創高|好爽|數錢|嘎爆/ },
+  { label: '崩／崩盤', type: 'bear', re: /崩|崩盤|大跌|跳水|綠油油|殺盤|瀑布/ },
+  { label: '多蛙／多軍', type: 'bull', re: /多蛙|多軍|做多|買爆|歐印|all\s*in/i },
+  { label: '空蛙／空軍', type: 'bear', re: /空蛙|空軍|做空|空爆|放空/ },
+  { label: '外資／小兒', type: 'topic', re: /外資|小兒|投信|大媽/ },
+  { label: '夜盤／期貨', type: 'topic', re: /夜盤|期貨|台指|台指期|小台/ },
+  { label: '反彈／V轉', type: 'bull', re: /反彈|V轉|v轉|止跌|翻紅|抄底/ },
+  { label: 'AI／輝達', type: 'topic', re: /\bAI\b|ai|輝達|老黃|算力|伺服器/ },
+  { label: '丸子／完了', type: 'bear', re: /丸子|完了|下去|畢業|睡公園|吃土/ },
+  { label: '漲停', type: 'bull', re: /漲停|鎖死|亮燈/ },
+  { label: '倒貨／出貨', type: 'bear', re: /倒貨|出貨|套牢|住套房|割韭菜/ },
+  { label: '995／救命', type: 'bear', re: /995|救命|好慘|虧慘|賠慘/ },
+  { label: '匯率／台幣', type: 'topic', re: /匯率|台幣|美金|美元|升值|貶值/ },
+  { label: '國安／糖漿', type: 'topic', re: /國安|糖漿|護盤|八大/ }
+];
+
+const STOCK_MENTION_DICT = [
+  { symbol: 'NVDA', name: '輝達', market: 'US', re: /\bNVDA\b|輝達|老黃|皮衣/i },
+  { symbol: 'TSM', name: '台積ADR', market: 'US', re: /\bTSM\b|台積ADR|台積電ADR/i },
+  { symbol: '2330', name: '台積電', market: 'TW', re: /\b2330\b|台積電(?!ADR)|台積(?!電?ADR)|護國神山|\bGG\b/ },
+  { symbol: '00631L', name: '元大台灣50正2', market: 'TW', re: /\b00631L\b|正二|正2/i },
+  { symbol: '0050', name: '元大台灣50', market: 'TW', re: /\b0050\b/ },
+  { symbol: '0056', name: '元大高股息', market: 'TW', re: /\b0056\b/ },
+  { symbol: '00878', name: '國泰永續高股息', market: 'TW', re: /\b00878\b/ },
+  { symbol: '00919', name: '群益台灣精選高息', market: 'TW', re: /\b00919\b/ },
+  { symbol: '00713', name: '元大台灣高息低波', market: 'TW', re: /\b00713\b/ },
+  { symbol: '00850', name: '元大臺灣ESG永續', market: 'TW', re: /\b00850\b/ },
+  { symbol: '00981A', name: '主動統一台股增長', market: 'TW', re: /\b00981A\b/i },
+  { symbol: '2317', name: '鴻海', market: 'TW', re: /\b2317\b|鴻海|海公公/ },
+  { symbol: '2454', name: '聯發科', market: 'TW', re: /\b2454\b|聯發科|發哥/ },
+  { symbol: '2382', name: '廣達', market: 'TW', re: /\b2382\b|廣達/ },
+  { symbol: '3231', name: '緯創', market: 'TW', re: /\b3231\b|緯創/ },
+  { symbol: '2376', name: '技嘉', market: 'TW', re: /\b2376\b|技嘉/ },
+  { symbol: '2327', name: '國巨', market: 'TW', re: /\b2327\b|國巨/ },
+  { symbol: '2383', name: '台光電', market: 'TW', re: /\b2383\b|台光電/ },
+  { symbol: '1815', name: '富喬', market: 'TW', re: /\b1815\b|富喬/ },
+  { symbol: '3017', name: '奇鋐', market: 'TW', re: /\b3017\b|奇鋐/ },
+  { symbol: '2303', name: '聯電', market: 'TW', re: /\b2303\b|聯電|二哥/ },
+  { symbol: '2603', name: '長榮', market: 'TW', re: /\b2603\b|長榮|阿榮/ },
+  { symbol: '2609', name: '陽明', market: 'TW', re: /\b2609\b|陽明/ },
+  { symbol: '2881', name: '富邦金', market: 'TW', re: /\b2881\b|富邦金/ },
+  { symbol: '2882', name: '國泰金', market: 'TW', re: /\b2882\b|國泰金/ },
+  { symbol: '2891', name: '中信金', market: 'TW', re: /\b2891\b|中信金/ },
+  { symbol: '2308', name: '台達電', market: 'TW', re: /\b2308\b|台達電/ },
+  { symbol: 'TSLA', name: '特斯拉', market: 'US', re: /\bTSLA\b|特斯拉/i },
+  { symbol: 'ORCL', name: '甲骨文', market: 'US', re: /\bORCL\b|甲骨文/i },
+  { symbol: 'AAPL', name: '蘋果', market: 'US', re: /\bAAPL\b|蘋果/i },
+  { symbol: 'AMD', name: '超微', market: 'US', re: /\bAMD\b/i },
+  { symbol: 'MU', name: '美光', market: 'US', re: /\bMU\b|美光/i }
+];
+
+async function fetchPttStockPulse() {
+  const [r0, rSearch] = await Promise.all([
+    safeFetch('https://www.ptt.cc/bbs/Stock/index.html', { headers: PTT_HEADERS }),
+    safeFetch('https://www.ptt.cc/bbs/Stock/search?q=' + encodeURIComponent('閒聊'), { headers: PTT_HEADERS }).catch(() => null)
+  ]);
+  if (!r0.ok) throw new Error('PTT HTTP ' + r0.status);
+  const html0 = await r0.text();
+  const page0 = parsePttIndex(html0);
+  let allPosts = [...page0.posts];
+
+  if (page0.prevUrl) {
+    try {
+      const r1 = await safeFetch(page0.prevUrl, { headers: PTT_HEADERS });
+      if (r1.ok) {
+        const page1 = parsePttIndex(await r1.text());
+        allPosts = [...page1.posts, ...allPosts];
+      }
+    } catch (_) {}
+  }
+
+  // 最新爆文（優先「爆」，其次推文數 >= 50）
+  const seenLink = new Set();
+  const hotPosts = allPosts
+    .filter(p => {
+      if (!p.link || seenLink.has(p.link)) return false;
+      seenLink.add(p.link);
+      return p.nrec === '爆' || p.nrecNum >= 50;
+    })
+    .sort((a, b) => b.nrecNum - a.nrecNum)
+    .slice(0, 6);
+
+  // 透過搜尋頁精準定位最新盤後／盤中閒聊（不怕被新聞洗版），找不到再退回首頁清單
+  let searchPosts = [];
+  if (rSearch && rSearch.ok) {
+    try {
+      searchPosts = parsePttIndex(await rSearch.text()).posts;
+    } catch (_) {}
+  }
+  const chatFromSearch = searchPosts.filter(p => p.title.includes('[閒聊]') && (p.title.includes('盤後閒聊') || p.title.includes('盤中閒聊')));
+  const chatFromIndex = allPosts.filter(p => p.title.includes('[閒聊]') && (p.title.includes('盤後閒聊') || p.title.includes('盤中閒聊'))).reverse();
+  const chatCandidates = chatFromSearch.length > 0 ? chatFromSearch : chatFromIndex;
+  const targetChat = chatCandidates[0] || null;
+
+  let chatStats = null;
+  let stockRanking = [];
+
+  if (targetChat) {
+    const rChat = await safeFetch(targetChat.link, { headers: PTT_HEADERS });
+    if (rChat.ok) {
+      const chatHtml = await rChat.text();
+      const pushBlocks = chatHtml.split('<div class="push">').slice(1);
+      const pushes = [];
+      for (const pb of pushBlocks) {
+        const contentRaw = (pb.match(/<span class="[^"]*push-content[^"]*">([\s\S]*?)<\/span>/) || [])[1] || '';
+        const text = decodeXml(stripTags(contentRaw)).replace(/^:\s*/, '').trim();
+        if (text) pushes.push(text);
+      }
+
+      const kwCounts = PTT_KEYWORDS.map(k => ({ label: k.label, type: k.type, count: 0 }));
+      let bullCount = 0;
+      let bearCount = 0;
+      const stockHits = {};
+
+      for (const text of pushes) {
+        PTT_KEYWORDS.forEach((k, idx) => {
+          if (k.re.test(text)) {
+            kwCounts[idx].count += 1;
+            if (k.type === 'bull') bullCount += 1;
+            if (k.type === 'bear') bearCount += 1;
+          }
+        });
+
+        const hitInPush = new Set();
+        for (const item of STOCK_MENTION_DICT) {
+          if (item.re.test(text)) {
+            hitInPush.add(item.symbol);
+            if (!stockHits[item.symbol]) {
+              stockHits[item.symbol] = { symbol: item.symbol, name: item.name, market: item.market, count: 0, comments: [] };
+            }
+            stockHits[item.symbol].count += 1;
+            if (stockHits[item.symbol].comments.length < 15) {
+              stockHits[item.symbol].comments.push(text.slice(0, 90));
+            }
+          }
+        }
+        // 自動掃描字典外 4~6 碼台股／ETF 代號
+        const codeMatches = text.match(/\b(00\d{2,4}[A-Z]?|[1-9]\d{3})\b/gi) || [];
+        for (const rawCode of codeMatches) {
+          const code = rawCode.toUpperCase();
+          if (hitInPush.has(code)) continue;
+          if (/^(199\d|20[0-3]\d|1000|2000|3000|4000|5000|9999)$/.test(code)) continue;
+          hitInPush.add(code);
+          if (!stockHits[code]) {
+            stockHits[code] = { symbol: code, name: code, market: 'TW', count: 0, comments: [] };
+          }
+          stockHits[code].count += 1;
+          if (stockHits[code].comments.length < 15) {
+            stockHits[code].comments.push(text.slice(0, 90));
+          }
+        }
+      }
+
+      const totalSent = bullCount + bearCount;
+      chatStats = {
+        title: targetChat.title,
+        link: targetChat.link,
+        totalPushes: pushes.length,
+        bullCount,
+        bearCount,
+        bullPct: totalSent > 0 ? Math.round((bullCount / totalSent) * 100) : 50,
+        bearPct: totalSent > 0 ? Math.round((bearCount / totalSent) * 100) : 50,
+        keywords: kwCounts.filter(k => k.count > 0).sort((a, b) => b.count - a.count).slice(0, 12)
+      };
+
+      stockRanking = Object.values(stockHits)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+    }
+  }
+
+  return {
+    hotPosts,
+    chatStats,
+    stockRanking,
+    fetchedAt: new Date().toISOString()
+  };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (String(req.query.ptt || '') === '1') {
+    try {
+      const pttData = await fetchPttStockPulse();
+      res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+      return res.status(200).json(pttData);
+    } catch (err) {
+      return res.status(502).json({ error: 'Failed to fetch PTT Stock', message: err.message });
+    }
   }
 
   const q = String(req.query.q || '台股').trim();
