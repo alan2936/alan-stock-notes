@@ -7118,7 +7118,12 @@
         } else {
           fsBtn.textContent = '⤢ 橫向全螢幕';
         }
-        setTimeout(() => { if (stockKlineChart) stockKlineChart.resize(); }, 60);
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (scmCurrentContext) renderScmActiveChart();
+            else if (stockKlineChart) stockKlineChart.resize();
+          }, 80);
+        });
       };
       document.getElementById('scm-fs-btn')?.addEventListener('click', () => {
         const stage = document.getElementById('scm-chart-stage');
