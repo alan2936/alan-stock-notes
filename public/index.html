@@ -92,6 +92,10 @@
             <i data-lucide="briefcase" class="w-4 h-4 text-slate-400"></i>
             <span>持倉</span>
           </button>
+          <button type="button" data-tab="pulse" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors border-l-4 border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <i data-lucide="zap" class="w-4 h-4 text-slate-400"></i>
+            <span>動向</span>
+          </button>
           <button type="button" data-tab="records" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors border-l-4 border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white">
             <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
             <span>紀錄</span>
@@ -1116,6 +1120,28 @@
           </div>
         </section>
 
+        <!-- TAB PULSE: 庫存動向 (PORTFOLIO PULSE) -->
+        <section id="tab-pulse" class="tab-panel hidden space-y-5">
+          <!-- 今日帳戶總結卡 -->
+          <div id="pulse-hero-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4"></div>
+
+          <!-- 動向分類膠囊列 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2 shadow-sm flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" data-psub="all" class="psub-btn px-3.5 py-1.5 rounded-full bg-teal-600 text-white font-semibold shadow-sm">總覽</button>
+            <button type="button" data-psub="alerts" class="psub-btn px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">提醒＆事件</button>
+            <button type="button" data-psub="movers" class="psub-btn px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">漲跌來源</button>
+            <button type="button" data-psub="recent" class="psub-btn px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">最近常看</button>
+            <button type="button" data-psub="rev" class="psub-btn px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">持股營收</button>
+            <button type="button" data-psub="div" class="psub-btn px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">股利進帳</button>
+          </div>
+
+          <div id="pulse-card-alerts" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
+          <div id="pulse-card-movers" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
+          <div id="pulse-card-recent" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
+          <div id="pulse-card-rev" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
+          <div id="pulse-card-div" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
+        </section>
+
         <!-- TAB 3: 紀錄 (RECORDS) -->
         <section id="tab-records" class="tab-panel hidden space-y-6">
           <!-- Fee & Tax Settings + CSV Import -->
@@ -1669,9 +1695,10 @@
       </main>
 
       <!-- #3 手機版固定底部 5 顆 Tab 導覽列 -->
-      <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 grid grid-cols-6 text-[10px] shadow-lg">
+      <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-0.5 py-1.5 grid grid-cols-7 text-[10px] shadow-lg">
         <button type="button" data-tab="assets" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-teal-600 dark:text-teal-400 font-bold"><span>📊</span><span>資產</span></button>
         <button type="button" data-tab="holdings" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>💼</span><span>持倉</span></button>
+        <button type="button" data-tab="pulse" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚡</span><span>動向</span></button>
         <button type="button" data-tab="records" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>🧾</span><span>紀錄</span></button>
         <button type="button" data-tab="watchlist" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⭐</span><span>自選</span></button>
         <button type="button" data-tab="backtest" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚖️</span><span>回測</span></button>
@@ -2048,6 +2075,7 @@
       supabaseUrl: DEFAULT_SUPABASE_URL,
       supabaseKey: DEFAULT_SUPABASE_ANON_KEY,
       geminiApiKey: '',
+      recentViews: {},
       monthlyDivGoal: 20000,
       accountFilter: 'ALL',
       watchlist: [
@@ -2072,6 +2100,9 @@
     let scmRadarChart = null;
     let newsSentimentChart = null;
     let scmPkContext = null;
+    let pulseActiveFilter = 'all';
+    let pulseRevCache = {};
+    let pulseSelectedRevSym = '';
     let realHistoryMap = {};
     let trendRange = '1M';
     let twrVisible = { twii: true, s0050: true, s00981A: true };
@@ -2800,6 +2831,270 @@
       sumEl.textContent = `目標佔比合計：${totalTgt.toFixed(1)}%`;
     }
 
+    async function fetchPulseRevenue(sym) {
+      if (!sym || pulseRevCache[sym] || !window.location.protocol.startsWith('http')) return;
+      try {
+        const res = await fetch('/api/market?historySymbol=' + encodeURIComponent(sym));
+        if (res.ok) {
+          const json = await res.json();
+          pulseRevCache[sym] = json.revenue || { empty: true };
+          renderPulseTab(analyzePortfolio());
+        }
+      } catch (_) {}
+    }
+
+    function renderPulseTab(data) {
+      const heroEl = document.getElementById('pulse-hero-card');
+      const alertsEl = document.getElementById('pulse-card-alerts');
+      const moversEl = document.getElementById('pulse-card-movers');
+      const recentEl = document.getElementById('pulse-card-recent');
+      const revEl = document.getElementById('pulse-card-rev');
+      const divEl = document.getElementById('pulse-card-div');
+      if (!heroEl) return;
+
+      const holdings = data.activeHoldings || [];
+      const contribs = holdings.map(h => {
+        const d1 = typeof DEMO_PERF[h.symbol]?.d1 === 'number' ? DEMO_PERF[h.symbol].d1 : 0;
+        const estPnl = d1 !== 0 ? (h.marketValue * (d1 / (100 + d1))) : 0;
+        const weight = data.totalMarketValue > 0 ? (h.marketValue / data.totalMarketValue) * 100 : 0;
+        return { ...h, d1, estPnl, weight };
+      }).sort((a, b) => b.estPnl - a.estPnl);
+
+      const todayTotalPnl = contribs.reduce((s, c) => s + c.estPnl, 0);
+      const prevMv = Math.max(1, data.totalMarketValue - todayTotalPnl);
+      const todayPct = data.totalMarketValue > 0 ? (todayTotalPnl / prevMv) * 100 : 0;
+      const twiiD1 = typeof DEMO_PERF['^TWII']?.d1 === 'number' ? DEMO_PERF['^TWII'].d1 : 0;
+      const diffTwii = todayPct - twiiD1;
+      const upCnt = contribs.filter(c => c.d1 > 0).length;
+      const downCnt = contribs.filter(c => c.d1 < 0).length;
+      const upRatio = contribs.length > 0 ? Math.round((upCnt / contribs.length) * 100) : 0;
+      const best = contribs[0];
+      const worst = contribs[contribs.length - 1];
+
+      let summaryLine = '目前尚無持倉資料，新增買入紀錄後即可自動產生每日庫存動向日報。';
+      if (contribs.length > 0) {
+        const dirText = todayTotalPnl >= 0 ? '上漲' : '拉回';
+        const leadText = best && best.estPnl > 0 ? `主要受 ${escHtml(best.name)} (${fmtPct(best.d1)}) 撐盤` : '';
+        const dragText = worst && worst.estPnl < 0 ? `${leadText ? '，' : '主要受 '}${escHtml(worst.name)} (${fmtPct(worst.d1)}) 拖累` : '';
+        summaryLine = `今天帳戶整體${dirText} ${fmtPct(todayPct)}（${fmtMoney(todayTotalPnl, true)}），${leadText}${dragText}。`;
+      }
+
+      heroEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">⚡ 今日庫存動向日報</h2>
+            <p class="text-xs text-slate-400 mt-0.5">${summaryLine}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${diffTwii >= 0 ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'}">${diffTwii >= 0 ? `領先大盤 +${diffTwii.toFixed(2)}%` : `落後大盤 ${diffTwii.toFixed(2)}%`}</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-3">
+            <div class="text-slate-500 dark:text-slate-400">持倉總市值</div>
+            <div class="mt-1 text-base font-bold text-slate-900 dark:text-white">${fmtMoney(data.totalMarketValue)}</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-3">
+            <div class="text-slate-500 dark:text-slate-400">今日預估損益</div>
+            <div class="mt-1 text-base font-bold ${pnlColorClass(todayTotalPnl)}">${fmtMoney(todayTotalPnl, true)}</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-3">
+            <div class="text-slate-500 dark:text-slate-400">上漲／下跌檔數</div>
+            <div class="mt-1 text-base font-bold"><span class="text-red-600 dark:text-red-400">${upCnt}紅</span> / <span class="text-emerald-600 dark:text-emerald-400">${downCnt}綠</span> <span class="text-[11px] font-normal text-slate-400">(${upRatio}%漲)</span></div>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-3">
+            <div class="text-slate-500 dark:text-slate-400">大盤加權今日</div>
+            <div class="mt-1 text-base font-bold ${pnlColorClass(twiiD1)}">${fmtPct(twiiD1)}</div>
+          </div>
+        </div>
+      `;
+
+      const mapShow = {
+        all: ['alerts', 'movers', 'recent', 'rev', 'div'],
+        alerts: ['alerts'],
+        movers: ['movers'],
+        recent: ['recent'],
+        rev: ['rev'],
+        div: ['div']
+      };
+      const showSet = new Set(mapShow[pulseActiveFilter] || mapShow.all);
+      document.querySelectorAll('.psub-btn').forEach(b => {
+        b.className = b.dataset.psub === pulseActiveFilter
+          ? 'psub-btn px-3.5 py-1.5 rounded-full bg-teal-600 text-white font-semibold shadow-sm'
+          : 'psub-btn px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium';
+      });
+      if (alertsEl) alertsEl.classList.toggle('hidden', !showSet.has('alerts'));
+      if (moversEl) moversEl.classList.toggle('hidden', !showSet.has('movers'));
+      if (recentEl) recentEl.classList.toggle('hidden', !showSet.has('recent'));
+      if (revEl) revEl.classList.toggle('hidden', !showSet.has('rev'));
+      if (divEl) divEl.classList.toggle('hidden', !showSet.has('div'));
+
+      if (alertsEl) {
+        const alertRows = [];
+        holdings.forEach(h => {
+          const al = state.alerts[h.symbol];
+          if (al && ((al.high && h.curPrice >= al.high) || (al.low && h.curPrice <= al.low))) {
+            alertRows.push({ tag: '價格達標', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200', text: `${h.symbol} ${h.name} 現價 ${h.curPrice} 已觸發你設定的警示價！` });
+          }
+          const d1 = DEMO_PERF[h.symbol]?.d1;
+          if (typeof d1 === 'number' && Math.abs(d1) >= 3) {
+            alertRows.push({ tag: '異常波動', cls: d1 > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', text: `${h.symbol} ${h.name} 今日波動達 ${fmtPct(d1)}` });
+          }
+          if ((livePunishList || []).some(x => x.symbol === h.symbol)) {
+            alertRows.push({ tag: '處置股', cls: 'bg-red-600 text-white', text: `${h.symbol} ${h.name} 目前列為處置股，請留意撮合時間` });
+          } else if ((liveNoticeList || []).some(x => x.symbol === h.symbol)) {
+            alertRows.push({ tag: '注意股', cls: 'bg-amber-100 text-amber-800', text: `${h.symbol} ${h.name} 目前列為上市注意股` });
+          }
+        });
+        (state.watchlist || []).forEach(w => {
+          const cp = state.prices[w.symbol] || 0;
+          if (cp > 0 && w.targetPrice > 0 && cp <= w.targetPrice) {
+            alertRows.push({ tag: '自選買點', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300', text: `自選股 ${w.symbol} ${w.name || ''} 現價 ${cp} 已低於目標價 ${w.targetPrice}` });
+          }
+        });
+        const holdSymSet = new Set(holdings.map(h => h.symbol));
+        const upcomingMine = (liveUpcomingDivs || []).filter(ev => holdSymSet.has(ev.symbol));
+        upcomingMine.slice(0, 5).forEach(ev => {
+          alertRows.push({ tag: '即將除息', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/60 dark:text-teal-300', text: `${ev.exDate} ${ev.symbol} ${ev.name} 除息 ${ev.cashPerShare} 元（最後買進 ${ev.lastBuyDate || '--'}）` });
+        });
+        alertsEl.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">🔔 今日提醒與重要事件</h3>
+            <span class="text-xs text-slate-400">${alertRows.length} 項提醒</span>
+          </div>
+          <div class="space-y-2 text-xs">
+            ${alertRows.length > 0 ? alertRows.map(r => `
+              <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                <span class="shrink-0 px-2 py-0.5 rounded font-semibold text-[11px] ${r.cls}">${r.tag}</span>
+                <span class="text-slate-700 dark:text-slate-200 leading-relaxed">${escHtml(r.text)}</span>
+              </div>
+            `).join('') : '<div class="text-slate-400 py-2">今日持股無異常波動、處置警示或待觸發價格提醒，盤勢平穩。</div>'}
+          </div>
+        `;
+      }
+
+      if (moversEl) {
+        const maxAbs = Math.max(1, ...contribs.map(c => Math.abs(c.estPnl)));
+        moversEl.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">📊 今日損益來源排行</h3>
+            <span class="text-xs text-slate-400">依持股現值 × 今日漲跌幅估算</span>
+          </div>
+          <div class="space-y-2 text-xs tabular-nums">
+            ${contribs.length > 0 ? contribs.map(c => {
+              const pctW = Math.max(4, Math.round((Math.abs(c.estPnl) / maxAbs) * 100));
+              const isPos = c.estPnl >= 0;
+              return `
+                <div class="grid grid-cols-[90px_1fr_80px] sm:grid-cols-[120px_1fr_95px] items-center gap-2.5">
+                  <button type="button" data-pulse-chart="${escHtml(c.symbol)}" class="pulse-chart-btn text-left font-semibold text-slate-800 dark:text-slate-100 hover:text-teal-600 truncate">${escHtml(c.name)} <span class="text-[10px] text-slate-400">${fmtPct(c.d1)}</span></button>
+                  <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div style="width:${pctW}%" class="h-full rounded-full ${isPos ? 'bg-red-500' : 'bg-emerald-500'}"></div>
+                  </div>
+                  <div class="text-right font-bold ${pnlColorClass(c.estPnl)}">${fmtMoney(c.estPnl, true)}</div>
+                </div>
+              `;
+            }).join('') : '<div class="text-slate-400 py-2">尚無持倉</div>'}
+          </div>
+        `;
+      }
+
+      if (recentEl) {
+        const holdSet = new Set(holdings.map(h => h.symbol));
+        const recentList = Object.entries(state.recentViews || {})
+          .filter(([sym]) => !holdSet.has(sym))
+          .map(([sym, info]) => ({ sym, count: info.count || 1, lastAt: info.lastAt || '' }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 6);
+        recentEl.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">👀 你最近常看的股票（尚未持有）</h3>
+            <span class="text-xs text-slate-400">依點擊 K 線次數統計</span>
+          </div>
+          <div class="space-y-2 text-xs">
+            ${recentList.length > 0 ? recentList.map(r => {
+              const d1 = DEMO_PERF[r.sym]?.d1;
+              return `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                  <button type="button" data-pulse-chart="${escHtml(r.sym)}" class="pulse-chart-btn font-bold text-slate-800 dark:text-slate-100 hover:text-teal-600 text-left">${escHtml(r.sym)} ${escHtml(TW_STOCK_NAMES[r.sym] || '')}</button>
+                  <div class="flex items-center gap-3 tabular-nums">
+                    <span class="${typeof d1 === 'number' ? pnlColorClass(d1) : 'text-slate-400'} font-semibold">${typeof d1 === 'number' ? fmtPct(d1) : '--'}</span>
+                    <span class="text-slate-400">看過 ${r.count} 次</span>
+                  </div>
+                </div>
+              `;
+            }).join('') : '<div class="text-slate-400 py-2">點選自選股或選股器裡的個股看 K 線後，系統會自動幫你追蹤常看但未持有的口袋名單。</div>'}
+          </div>
+        `;
+      }
+
+      if (revEl) {
+        if (!pulseSelectedRevSym && holdings.length > 0) pulseSelectedRevSym = holdings[0].symbol;
+        const revData = pulseSelectedRevSym ? pulseRevCache[pulseSelectedRevSym] : null;
+        if (pulseSelectedRevSym && !revData && window.location.protocol.startsWith('http')) {
+          fetchPulseRevenue(pulseSelectedRevSym);
+        }
+        const pills = holdings.slice(0, 8).map(h => `
+          <button type="button" data-pulse-rev="${escHtml(h.symbol)}" class="pulse-rev-btn px-2.5 py-1 rounded-full text-xs font-semibold ${h.symbol === pulseSelectedRevSym ? 'bg-teal-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${escHtml(h.name)}</button>
+        `).join('');
+        let revBody = '<div class="text-xs text-slate-400 py-2">請先新增持股或點選上方股票查看最新單月營收</div>';
+        if (revData && !revData.empty) {
+          revBody = `
+            <div class="grid grid-cols-3 gap-2.5 text-xs tabular-nums pt-1">
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+                <div class="text-slate-500">單月營收 (${escHtml(revData.ym || '--')})</div>
+                <div class="mt-1 text-base font-bold text-slate-900 dark:text-white">${revData.monthRevYi} 億</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+                <div class="text-slate-500">月營收年增 (YoY)</div>
+                <div class="mt-1 text-base font-bold ${pnlColorClass(revData.yoy || 0)}">${revData.yoy !== null ? fmtPct(revData.yoy) : '--'}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+                <div class="text-slate-500">累計營收 YoY</div>
+                <div class="mt-1 text-base font-bold ${pnlColorClass(revData.cumYoy || 0)}">${revData.cumYoy !== null ? fmtPct(revData.cumYoy) : '--'}</div>
+              </div>
+            </div>
+          `;
+        } else if (revData && revData.empty) {
+          revBody = `<div class="text-xs text-slate-400 py-2">${escHtml(pulseSelectedRevSym)} 為 ETF 或證交所暫無月營收申報資料。</div>`;
+        }
+        revEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">🏭 持股月營收快覽</h3>
+            <div class="flex flex-wrap gap-1.5">${pills}</div>
+          </div>
+          ${revBody}
+        `;
+      }
+
+      if (divEl) {
+        const forecastTotal = (data.future12mDiv || []).reduce((s, v) => s + v, 0);
+        const avgMonthly = forecastTotal / 12;
+        const yoc = data.totalCost > 0 ? (forecastTotal / data.totalCost) * 100 : 0;
+        divEl.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">💰 股利進帳與未來 12 個月預估</h3>
+            <span class="text-xs text-slate-400">已領與預估現金流</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+              <div class="text-slate-500">累積已領股利淨額</div>
+              <div class="mt-1 text-base font-bold text-red-600 dark:text-red-400">${fmtMoney(data.totalDividend)}</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+              <div class="text-slate-500">未來 12 個月預估</div>
+              <div class="mt-1 text-base font-bold text-teal-600 dark:text-teal-400">${fmtMoney(forecastTotal)}</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+              <div class="text-slate-500">平均每月加薪</div>
+              <div class="mt-1 text-base font-bold text-slate-900 dark:text-white">${fmtMoney(avgMonthly)}</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+              <div class="text-slate-500">預估成本殖利率 (YOC)</div>
+              <div class="mt-1 text-base font-bold text-amber-600 dark:text-amber-400">${yoc.toFixed(2)}%</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
     function renderAll() {
       renderAccountFilterBar();
       const demoBanner = document.getElementById('demo-data-banner');
@@ -2810,6 +3105,7 @@
       const data = analyzePortfolio();
       renderAssetsTab(data);
       renderHoldingsTab(data);
+      renderPulseTab(data);
       renderRebalancePanel(data);
       renderWatchlistTab();
       renderRecordsTab();
@@ -5488,6 +5784,12 @@
     }
 
     async function openStockChartModal(sym) {
+      if (sym) {
+        if (!state.recentViews || typeof state.recentViews !== 'object') state.recentViews = {};
+        const prev = state.recentViews[sym] || { count: 0, lastAt: '' };
+        state.recentViews[sym] = { count: (prev.count || 0) + 1, lastAt: toLocalIso(new Date()) };
+        saveState();
+      }
       const data = analyzePortfolio();
       const stock = data.stocks.find(x => x.symbol === sym);
       const name = stock?.name || TW_STOCK_NAMES[sym] || sym;
@@ -6598,7 +6900,7 @@
                 <div class="shrink-0"><strong>${acc}</strong> <span class="text-slate-400">(${cnt} 筆)</span></div>
                 <div class="flex items-center gap-1.5">
                   <input type="text" list="broker-presets" value="${acc.replace(/"/g, '&quot;')}" data-old-acc="${acc.replace(/"/g, '&quot;')}" class="rename-acc-input w-32 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
-                  ${cnt === 0 ? `<button type="button" data-del-acc="${acc.replace(/"/g, '&quot;')}" class="del-empty-acc-btn text-slate-400 hover:text-rose-500 font-bold px-1" title="移除空帳戶">×</button>` : ''}
+                  <button type="button" data-del-acc="${acc.replace(/"/g, '&quot;')}" data-del-cnt="${cnt}" class="del-acc-btn text-slate-400 hover:text-rose-500 font-bold px-1.5 py-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs" title="刪除此帳戶">🗑</button>
                 </div>
               </div>
             `).join('')}
@@ -6619,13 +6921,27 @@
           renderManageAccountsModal();
         };
 
-        document.querySelectorAll('.del-empty-acc-btn').forEach(btn => {
-          btn.onclick = () => {
+        document.querySelectorAll('.del-acc-btn').forEach(btn => {
+          btn.onclick = async () => {
             const target = btn.dataset.delAcc;
+            const cnt = Number(btn.dataset.delCnt || 0);
+            if (cnt > 0) {
+              const ok = window.confirm(`確定要刪除「${target}」及其底下的 ${cnt} 筆交易紀錄嗎？\n（提示：若只是想把紀錄併入國泰證券，把左邊名稱直接改成國泰證券再按儲存即可，不用刪除）`);
+              if (!ok) return;
+              const delIds = state.transactions.filter(t => inferAccount(t) === target).map(t => t.id);
+              state.transactions = state.transactions.filter(t => inferAccount(t) !== target);
+              if (supabaseClient && currentUser && delIds.length > 0) {
+                try {
+                  await supabaseClient.from('transactions').delete().eq('user_id', currentUser.id).in('id', delIds);
+                } catch (_) {}
+              }
+            }
             state.customAccounts = (state.customAccounts || []).filter(a => a !== target);
+            if (state.accountFilter === target) state.accountFilter = 'all';
             saveState();
             renderAll();
             renderManageAccountsModal();
+            showToast(`已刪除帳戶「${target}」`);
           };
         });
 
@@ -6849,6 +7165,25 @@
         renderScmRadarAndPk();
       });
 
+      document.querySelectorAll('.psub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pulseActiveFilter = btn.dataset.psub;
+          renderPulseTab(analyzePortfolio());
+        });
+      });
+      document.getElementById('tab-pulse')?.addEventListener('click', e => {
+        const revBtn = e.target.closest('.pulse-rev-btn');
+        if (revBtn) {
+          pulseSelectedRevSym = revBtn.dataset.pulseRev;
+          renderPulseTab(analyzePortfolio());
+          return;
+        }
+        const chBtn = e.target.closest('.pulse-chart-btn');
+        if (chBtn) {
+          openStockChartModal(chBtn.dataset.pulseChart);
+        }
+      });
+
       document.getElementById('refresh-watchlist-btn').addEventListener('click', () => syncLivePrices(false));
 
       document.getElementById('watchlist-tbody').addEventListener('click', e => {
@@ -6930,7 +7265,7 @@
       });
 
       // Tab Switching (Desktop Sidebar + Mobile Bottom Nav)
-      const tabTitles = { assets: '資產總覽', holdings: '持倉明細', records: '交易與配息紀錄', watchlist: '自選股觀察清單', backtest: '多檔績效回測對決', news: '台股新聞搜尋' };
+      const tabTitles = { assets: '資產總覽', holdings: '持倉明細', pulse: '今日庫存動向', records: '交易與配息紀錄', watchlist: '自選股觀察清單', backtest: '多檔績效回測對決', news: '台股新聞搜尋' };
       function activateMainTab(tab) {
         state.activeTab = tab;
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
