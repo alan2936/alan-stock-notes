@@ -1167,7 +1167,7 @@
                   <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium cursor-pointer transition-colors">
                     <i data-lucide="upload" class="w-4 h-4 text-teal-600"></i>
                     <span>選擇交易 / 集保 CSV 匯入</span>
-                    <input id="csv-import-input" type="file" accept=".csv" class="hidden" />
+                    <input id="csv-import-input" type="file" accept=".csv,text/csv,text/comma-separated-values,*/*" class="hidden" />
                   </label>
                   <button id="download-sample-csv-btn" type="button" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">下載 CSV 範本</button>
                 </div>
@@ -1906,7 +1906,9 @@
   <script>
     // Known Taiwan Stock Dictionary
     const TW_STOCK_NAMES = {
-      '2330': '台積電', '0050': '元大台灣50', '00878': '國泰永續高股息', '0056': '元大高股息',
+      '2330': '台積電', '00663L': '群益臺灣加權正2',
+      '00631L': '元大台灣50正2',
+      '0050': '元大台灣50', '00878': '國泰永續高股息', '0056': '元大高股息',
       '00919': '群益台灣精選高息', '2317': '鴻海', '2454': '聯發科', '2881': '富邦金',
       '2882': '國泰金', '2891': '中信金', '2308': '台達電', '2412': '中華電', '006208': '富邦台50', '00850': '元大臺灣ESG永續', '00981A': '主動統一台股增長', '00982A': '主動群益台灣強棒', '00685L': '群益臺灣加權正2'
     };
@@ -2256,7 +2258,7 @@
       supabaseClient.auth.onAuthStateChange(async (event, session) => {
         currentUser = session?.user || null;
         updateCloudUI();
-        if (currentUser && (event === 'SIGNED_IN' || (event === 'INITIAL_SESSION' && !hasPulledInitialCloud))) {
+        if (currentUser && !hasPulledInitialCloud && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
           hasPulledInitialCloud = true;
           await pullTransactionsFromCloud();
         }
@@ -8211,18 +8213,33 @@
         return '';
       }
 
+      function resolveSymbolFromName(rawName) {
+        const norm = s => String(s || '').replace(/臺/g, '台').replace(/[\s*＊]/g, '').trim();
+        const target = norm(rawName);
+        if (!target) return '';
+        for (const [k, v] of Object.entries(TW_STOCK_NAMES)) {
+          if (norm(v) === target) return k;
+        }
+        for (const [k, v] of Object.entries(TW_STOCK_NAMES)) {
+          const nv = norm(v);
+          if (nv && (nv.includes(target) || target.includes(nv))) return k;
+        }
+        return '';
+      }
+
       document.getElementById('csv-import-input').addEventListener('change', e => {
         const file = e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const text = ev.target.result.replace(/^\uFEFF/, '');
+        const parseAndImportCsvText = async (rawText) => {
+          const text = String(rawText || '').replace(/^\uFEFF/, '');
           const lines = text.split(/\r?\n/).filter(Boolean);
           if (lines.length < 2) return showToast('CSV 內容為空');
           const headers = parseCsvRowSmart(lines[0]).map(h => h.replace(/"/g, '').trim());
           const idxSym = headers.findIndex(h => /代碼|代號|股號|證券代號|商品代碼|symbol|code/i.test(h));
           const idxName = headers.findIndex(h => /名稱|股名|證券名稱|商品名稱|name/i.test(h));
           const idxType = headers.findIndex(h => /類型|買賣別|交易類別|異動別|方向|type|side/i.test(h));
+          const idxNetPay = headers.findIndex(h => /淨收付|應收付|交割金額|淨金額/i.test(h));
+          const idxTax = headers.findIndex(h => /交易稅|證交稅/i.test(h));
           const idxDate = headers.findIndex(h => /日期|成交日期|異動日期|交割日期|date/i.test(h));
           const idxShares = headers.findIndex(h => /股數|成交股數|異動股數|數量|shares|qty/i.test(h));
           const idxPrice = headers.findIndex(h => /價格|成交價|成交單價|單價|price/i.test(h));
@@ -8230,14 +8247,32 @@
           const idxNote = headers.findIndex(h => /備註|說明|note/i.test(h));
           const fallbackAcct = (document.getElementById('csv-import-account')?.value || '').trim() || '預設帳戶';
 
+          if (idxSym < 0 && idxName >= 0 && window.location.protocol.startsWith('http') && liveScreenerItems === DEMO_SCREENER_ITEMS) {
+            try {
+              const sRes = await fetch('/api/market?screener=1');
+              if (sRes.ok) {
+                const sJson = await sRes.json();
+                if (Array.isArray(sJson.items)) {
+                  sJson.items.forEach(it => { if (it.symbol && it.name) TW_STOCK_NAMES[it.symbol] = it.name; });
+                }
+              }
+            } catch (_) {}
+          }
+
           let count = 0;
           const importedBatch = [];
           lines.slice(1).forEach((line, idx) => {
             const cols = parseCsvRowSmart(line);
-            const symbol = (cols[idxSym >= 0 ? idxSym : 0] || '').replace(/[^0-9A-Za-z]/g, '');
             const name = idxName >= 0 ? cols[idxName] : (idxSym < 0 ? cols[1] : '');
-            const rawType = cols[idxType >= 0 ? idxType : 2];
-            const type = normalizeCsvType(rawType);
+            let symbol = idxSym >= 0 ? (cols[idxSym] || '').replace(/[^0-9A-Za-z]/g, '') : '';
+            if (!symbol && name) symbol = resolveSymbolFromName(name) || name.trim();
+            let type = idxType >= 0 ? normalizeCsvType(cols[idxType]) : (idxSym >= 0 && idxNetPay < 0 ? normalizeCsvType(cols[2]) : '');
+            if (!type && idxNetPay >= 0) {
+              const netPay = Number((cols[idxNetPay] || '').replace(/,/g, '')) || 0;
+              const taxVal = idxTax >= 0 ? (Number((cols[idxTax] || '').replace(/,/g, '')) || 0) : 0;
+              if (netPay < 0) type = '買入';
+              else if (netPay > 0 || taxVal > 0) type = '賣出';
+            }
             const date = normalizeCsvDate(cols[idxDate >= 0 ? idxDate : 3]);
             const shares = Number((cols[idxShares >= 0 ? idxShares : 4] || '').replace(/,/g, '')) || 0;
             const price = Number((cols[idxPrice >= 0 ? idxPrice : 5] || '').replace(/,/g, '')) || 0;
@@ -8262,12 +8297,23 @@
               count++;
             }
           });
-          if (importedBatch.length > 0) pushTransactionsBatchToCloud(importedBatch);
+          if (importedBatch.length > 0) await pushTransactionsBatchToCloud(importedBatch);
           saveState();
           renderAll();
-          showToast(`成功匯入 ${count} 筆交易紀錄`);
+          showToast(count > 0 ? `成功匯入 ${count} 筆交易紀錄` : '未偵測到可匯入的交易明細，請確認 CSV 欄位格式');
         };
-        reader.readAsText(file);
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const txt = ev.target.result || '';
+          if (txt.includes('\uFFFD')) {
+            const r2 = new FileReader();
+            r2.onload = ev2 => parseAndImportCsvText(ev2.target.result || '');
+            r2.readAsText(file, 'big5');
+          } else {
+            parseAndImportCsvText(txt);
+          }
+        };
+        reader.readAsText(file, 'utf-8');
         e.target.value = '';
       });
 
