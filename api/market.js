@@ -215,13 +215,33 @@ async function fetchTwseCurrentMonth(sym) {
     const json = await r.json();
     if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) return [];
     const fields = json.fields || [];
+    const idxVol = fields.findIndex(f => f.includes('成交股數'));
+    const idxOpen = fields.findIndex(f => f.includes('開盤價'));
+    const idxHigh = fields.findIndex(f => f.includes('最高價'));
+    const idxLow = fields.findIndex(f => f.includes('最低價'));
     const idxClose = fields.findIndex(f => f.includes('收盤價'));
+    const parseN = v => Number(String(v || '').replace(/,/g, '').trim());
     const out = [];
     for (const row of json.data) {
       const date = rocSlashToIso(row[0]);
-      const close = Number(String(row[idxClose >= 0 ? idxClose : 6] || '').replace(/,/g, '').trim());
+      const close = parseN(row[idxClose >= 0 ? idxClose : 6]);
       if (date && !Number.isNaN(close) && close > 0) {
-        out.push({ date, close: Number(close.toFixed(2)), adjclose: Number(close.toFixed(2)) });
+        const openRaw = parseN(row[idxOpen >= 0 ? idxOpen : 3]);
+        const highRaw = parseN(row[idxHigh >= 0 ? idxHigh : 4]);
+        const lowRaw = parseN(row[idxLow >= 0 ? idxLow : 5]);
+        const volRaw = parseN(row[idxVol >= 0 ? idxVol : 1]);
+        const open = !Number.isNaN(openRaw) && openRaw > 0 ? openRaw : close;
+        const high = !Number.isNaN(highRaw) && highRaw > 0 ? highRaw : Math.max(open, close);
+        const low = !Number.isNaN(lowRaw) && lowRaw > 0 ? lowRaw : Math.min(open, close);
+        out.push({
+          date,
+          open: Number(open.toFixed(2)),
+          high: Number(high.toFixed(2)),
+          low: Number(low.toFixed(2)),
+          close: Number(close.toFixed(2)),
+          adjclose: Number(close.toFixed(2)),
+          volume: !Number.isNaN(volRaw) && volRaw >= 0 ? Math.round(volRaw) : 0
+        });
       }
     }
     return out;
@@ -237,7 +257,14 @@ function mergeTwseMonthIntoSeries(yfSeries, twseMonth) {
   for (const pt of twseMonth) {
     // 若 Yahoo 已有該日且 adjclose 明顯不同（含息還原），保留 adjclose 比例，否則直接用證交所官方收盤價補齊
     if (byDate[pt.date]) {
-      byDate[pt.date] = { ...byDate[pt.date], close: pt.close };
+      byDate[pt.date] = {
+        ...byDate[pt.date],
+        open: pt.open || byDate[pt.date].open || pt.close,
+        high: pt.high || byDate[pt.date].high || pt.close,
+        low: pt.low || byDate[pt.date].low || pt.close,
+        close: pt.close,
+        volume: pt.volume > 0 ? pt.volume : (byDate[pt.date].volume || 0)
+      };
     } else {
       byDate[pt.date] = pt;
     }
@@ -247,19 +274,32 @@ function mergeTwseMonthIntoSeries(yfSeries, twseMonth) {
 
 function extractDailySeries(result) {
   const ts = result?.timestamp || [];
-  const closes = result?.indicators?.quote?.[0]?.close || [];
+  const q = result?.indicators?.quote?.[0] || {};
+  const opens = q.open || [];
+  const highs = q.high || [];
+  const lows = q.low || [];
+  const closes = q.close || [];
+  const volumes = q.volume || [];
   const adj = result?.indicators?.adjclose?.[0]?.adjclose || closes;
   const out = [];
   for (let i = 0; i < ts.length; i++) {
     const c = closes[i];
     if (typeof c === 'number' && !Number.isNaN(c) && c > 0) {
+      const o = typeof opens[i] === 'number' && !Number.isNaN(opens[i]) && opens[i] > 0 ? opens[i] : c;
+      const h = typeof highs[i] === 'number' && !Number.isNaN(highs[i]) && highs[i] > 0 ? highs[i] : Math.max(o, c);
+      const l = typeof lows[i] === 'number' && !Number.isNaN(lows[i]) && lows[i] > 0 ? lows[i] : Math.min(o, c);
+      const v = typeof volumes[i] === 'number' && !Number.isNaN(volumes[i]) && volumes[i] >= 0 ? volumes[i] : 0;
       const a = typeof adj[i] === 'number' && !Number.isNaN(adj[i]) && adj[i] > 0 ? adj[i] : c;
       // Convert UTC timestamp to Taipei local date (UTC+8)
       const d = new Date(ts[i] * 1000 + 8 * 3600 * 1000);
       out.push({
         date: d.toISOString().slice(0, 10),
+        open: Number(o.toFixed(2)),
+        high: Number(h.toFixed(2)),
+        low: Number(l.toFixed(2)),
         close: Number(c.toFixed(2)),
-        adjclose: Number(a.toFixed(4))
+        adjclose: Number(a.toFixed(4)),
+        volume: Math.round(v)
       });
     }
   }
