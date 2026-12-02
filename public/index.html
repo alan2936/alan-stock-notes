@@ -1141,6 +1141,14 @@
           <div id="pulse-card-recent" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
           <div id="pulse-card-rev" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
           <div id="pulse-card-div" class="pulse-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="document.querySelector('.nav-btn[data-tab=news]')?.click()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-teal-500 flex items-center justify-between shadow-sm">
+              <span>📰 持股新聞 ＆ PTT 熱度</span><span class="text-teal-600">→</span>
+            </button>
+            <button type="button" onclick="document.querySelector('.nav-btn[data-tab=backtest]')?.click()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-teal-500 flex items-center justify-between shadow-sm">
+              <span>⚖️ 組合績效回測</span><span class="text-teal-600">→</span>
+            </button>
+          </div>
         </section>
 
         <!-- TAB 3: 紀錄 (RECORDS) -->
@@ -1372,8 +1380,8 @@
                     <tr class="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                       <th class="py-2.5 pr-1.5 w-6"><input id="records-select-all" type="checkbox" class="w-3.5 h-3.5 rounded text-teal-600" title="全選目前篩選結果" /></th>
                       <th class="py-2.5 pr-2">代碼</th>
-                      <th class="py-2.5 px-2">類型</th>
-                      <th class="py-2.5 px-2">日期</th>
+                      <th class="py-2.5 px-1.5">類型<span class="sm:hidden">／日期</span></th>
+                      <th class="hidden sm:table-cell py-2.5 px-2">日期</th>
                       <th class="py-2.5 px-2 text-right">股數</th>
                       <th class="py-2.5 px-2 text-right">價格</th>
                       <th class="py-2.5 px-2 text-right">金額</th>
@@ -2397,6 +2405,19 @@
       if (error) showToast('雲端刪除失敗：' + error.message);
     }
 
+    async function deleteTransactionsBatchFromCloud(txIds) {
+      if (!supabaseClient || !currentUser || !Array.isArray(txIds) || txIds.length === 0) return;
+      const chunkSize = 100;
+      for (let i = 0; i < txIds.length; i += chunkSize) {
+        const chunk = txIds.slice(i, i + chunkSize);
+        const { error } = await supabaseClient.from('transactions').delete().in('id', chunk);
+        if (error) {
+          showToast('雲端批次刪除失敗：' + error.message);
+          return;
+        }
+      }
+    }
+
     async function clearAllCloudTransactions() {
       if (!supabaseClient || !currentUser) return;
       const { error } = await supabaseClient.from('transactions').delete().eq('user_id', currentUser.id);
@@ -2918,7 +2939,7 @@
           </div>
           <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-3">
             <div class="text-slate-500 dark:text-slate-400">上漲／下跌檔數</div>
-            <div class="mt-1 text-base font-bold"><span class="text-red-600 dark:text-red-400">${upCnt}紅</span> / <span class="text-emerald-600 dark:text-emerald-400">${downCnt}綠</span> <span class="text-[11px] font-normal text-slate-400">(${upRatio}%漲)</span></div>
+            <div class="mt-1 text-base font-bold"><span class="text-red-600 dark:text-red-400">${upCnt}紅</span> / <span class="text-emerald-600 dark:text-emerald-400">${downCnt}綠</span> <span class="text-[11px] font-normal text-slate-400">${(upCnt === 0 && downCnt === 0 && contribs.length > 0) ? '盤前／尚無成交' : `(${upRatio}%漲)`}</span></div>
           </div>
           <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-3">
             <div class="text-slate-500 dark:text-slate-400">大盤加權今日</div>
@@ -6156,8 +6177,11 @@
           <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
             <td class="py-2.5 pr-1.5"><input type="checkbox" data-sel-tx="${escHtml(t.id)}" class="sel-tx-chk w-3.5 h-3.5 rounded text-teal-600" ${checked} /></td>
             <td class="py-2.5 pr-2 font-semibold">${escHtml(t.symbol)} <span class="text-xs font-normal text-slate-400">${escHtml(t.name || '')}</span> <span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400">${escHtml(inferAccount(t))}</span></td>
-            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badgeMap[t.type] || ''}">${escHtml(t.type)}</span></td>
-            <td class="py-2.5 px-2 text-xs text-slate-500">${escHtml(t.date)}</td>
+            <td class="py-2.5 px-1.5">
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeMap[t.type] || ''}">${escHtml(t.type)}</span>
+              <div class="sm:hidden text-[10px] text-slate-400 mt-0.5">${escHtml(t.date.slice(5))}</div>
+            </td>
+            <td class="hidden sm:table-cell py-2.5 px-2 text-xs text-slate-500">${escHtml(t.date)}</td>
             <td class="py-2.5 px-2 text-right">${t.shares.toLocaleString('zh-TW')}</td>
             <td class="py-2.5 px-2 text-right">${t.price}</td>
             <td class="py-2.5 px-2 text-right font-medium">${fmtMoney(amt)}</td>
@@ -7946,90 +7970,66 @@
           }
         }
       };
-      document.getElementById('current-holdings-mobile')?.addEventListener('change', bindHoldingsPriceChange);
-      document.getElementById('current-holdings-mobile')?.addEventListener('click', e => {
-        const btn = e.target.closest('.open-chart-btn, .open-alert-btn, .open-split-btn');
-        if (!btn) return;
-        if (btn.classList.contains('open-chart-btn')) {
-          openStockChartModal(btn.dataset.chartSym);
-        } else if (btn.classList.contains('open-alert-btn')) {
-          const fake = document.querySelector(`#current-holdings-tbody .open-alert-btn[data-alert-sym="${btn.dataset.alertSym}"]`);
-          if (fake) fake.click();
-        } else if (btn.classList.contains('open-split-btn')) {
-          const fake = document.querySelector(`#current-holdings-tbody .open-split-btn[data-split-sym="${btn.dataset.splitSym}"]`);
-          if (fake) fake.click();
-        }
-      });
-      document.getElementById('current-holdings-tbody').addEventListener('change', e => {
-        if (e.target.classList.contains('inline-price-input')) {
-          const sym = e.target.dataset.priceSym;
-          const val = Number(e.target.value);
-          if (val > 0) {
-            state.prices[sym] = val;
-            saveState();
-            renderAll();
-            showToast(`已更新 ${sym} 現價為 ${val}`);
-          }
-        }
-      });
+      function openAlertModal(sym) {
+        const cur = state.alerts[sym] || {};
+        document.getElementById('action-modal-title').textContent = `設定 ${sym} 價格警示`;
+        document.getElementById('action-modal-body').innerHTML = `
+          <div><label class="block text-xs text-slate-500 mb-1">目標停利價（高於觸發）</label><input id="modal-alert-high" type="number" step="0.1" value="${cur.high || ''}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+          <div><label class="block text-xs text-slate-500 mb-1">停損警示價（低於觸發）</label><input id="modal-alert-low" type="number" step="0.1" value="${cur.low || ''}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+          <button id="save-alert-modal-btn" type="button" class="w-full py-2 rounded-xl bg-teal-600 text-white font-semibold">儲存警示</button>
+        `;
+        openModal('action-modal');
+        document.getElementById('save-alert-modal-btn').onclick = () => {
+          state.alerts[sym] = {
+            high: Number(document.getElementById('modal-alert-high').value) || null,
+            low: Number(document.getElementById('modal-alert-low').value) || null
+          };
+          saveState();
+          closeModal('action-modal');
+          renderAll();
+          showToast(`已儲存 ${sym} 價格警示`);
+        };
+      }
 
-      document.getElementById('current-holdings-tbody').addEventListener('click', e => {
-        const chartBtn = e.target.closest('.open-chart-btn');
-        if (chartBtn) {
-          openStockChartModal(chartBtn.dataset.chartSym);
-          return;
-        }
-        const alertBtn = e.target.closest('.open-alert-btn');
-        if (alertBtn) {
-          const sym = alertBtn.dataset.alertSym;
-          const cur = state.alerts[sym] || {};
-          document.getElementById('action-modal-title').textContent = `設定 ${sym} 價格警示`;
-          document.getElementById('action-modal-body').innerHTML = `
-            <div><label class="block text-xs text-slate-500 mb-1">目標停利價（高於觸發）</label><input id="modal-alert-high" type="number" step="0.1" value="${cur.high || ''}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
-            <div><label class="block text-xs text-slate-500 mb-1">停損警示價（低於觸發）</label><input id="modal-alert-low" type="number" step="0.1" value="${cur.low || ''}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
-            <button id="save-alert-modal-btn" type="button" class="w-full py-2 rounded-xl bg-teal-600 text-white font-semibold">儲存警示</button>
-          `;
-          openModal('action-modal');
-          document.getElementById('save-alert-modal-btn').onclick = () => {
-            state.alerts[sym] = {
-              high: Number(document.getElementById('modal-alert-high').value) || null,
-              low: Number(document.getElementById('modal-alert-low').value) || null
-            };
+      function openSplitModal(sym) {
+        document.getElementById('action-modal-title').textContent = `${sym} 股票分割／減資調整`;
+        document.getElementById('action-modal-body').innerHTML = `
+          <p class="text-xs text-slate-500">輸入股數乘數（例如 1 拆 2 輸入 2；減資 20% 輸入 0.8），將同步調整該股歷史股數與價格。</p>
+          <div><label class="block text-xs text-slate-500 mb-1">調整倍率</label><input id="modal-split-ratio" type="number" step="0.1" value="2" min="0.1" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+          <button id="apply-split-modal-btn" type="button" class="w-full py-2 rounded-xl bg-teal-600 text-white font-semibold">套用調整</button>
+        `;
+        openModal('action-modal');
+        document.getElementById('apply-split-modal-btn').onclick = () => {
+          const ratio = Number(document.getElementById('modal-split-ratio').value);
+          if (ratio > 0) {
+            state.transactions.forEach(t => {
+              if (t.symbol === sym && (t.type === '買入' || t.type === '賣出' || t.type === '配股')) {
+                t.shares = Math.round(t.shares * ratio);
+                t.price = Number((t.price / ratio).toFixed(2));
+              }
+            });
+            if (state.prices[sym]) state.prices[sym] = Number((state.prices[sym] / ratio).toFixed(2));
             saveState();
             closeModal('action-modal');
             renderAll();
-            showToast(`已儲存 ${sym} 價格警示`);
-          };
-          return;
-        }
+            showToast(`已完成 ${sym} 分割倍率調整`);
+          }
+        };
+      }
+
+      const handleHoldingsClick = e => {
+        const chartBtn = e.target.closest('.open-chart-btn');
+        if (chartBtn) { openStockChartModal(chartBtn.dataset.chartSym); return; }
+        const alertBtn = e.target.closest('.open-alert-btn');
+        if (alertBtn) { openAlertModal(alertBtn.dataset.alertSym); return; }
         const splitBtn = e.target.closest('.open-split-btn');
-        if (splitBtn) {
-          const sym = splitBtn.dataset.splitSym;
-          document.getElementById('action-modal-title').textContent = `${sym} 股票分割／減資調整`;
-          document.getElementById('action-modal-body').innerHTML = `
-            <p class="text-xs text-slate-500">輸入股數乘數（例如 1 拆 2 輸入 2；減資 20% 輸入 0.8），將同步調整該股歷史股數與價格。</p>
-            <div><label class="block text-xs text-slate-500 mb-1">調整倍率</label><input id="modal-split-ratio" type="number" step="0.1" value="2" min="0.1" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
-            <button id="apply-split-modal-btn" type="button" class="w-full py-2 rounded-xl bg-teal-600 text-white font-semibold">套用調整</button>
-          `;
-          openModal('action-modal');
-          document.getElementById('apply-split-modal-btn').onclick = () => {
-            const ratio = Number(document.getElementById('modal-split-ratio').value);
-            if (ratio > 0) {
-              state.transactions.forEach(t => {
-                if (t.symbol === sym && (t.type === '買入' || t.type === '賣出' || t.type === '配股')) {
-                  t.shares = Math.round(t.shares * ratio);
-                  t.price = Number((t.price / ratio).toFixed(2));
-                }
-              });
-              if (state.prices[sym]) state.prices[sym] = Number((state.prices[sym] / ratio).toFixed(2));
-              saveState();
-              closeModal('action-modal');
-              renderAll();
-              showToast(`已完成 ${sym} 分割倍率調整`);
-            }
-          };
-        }
-      });
+        if (splitBtn) { openSplitModal(splitBtn.dataset.splitSym); }
+      };
+
+      document.getElementById('current-holdings-mobile')?.addEventListener('change', bindHoldingsPriceChange);
+      document.getElementById('current-holdings-mobile')?.addEventListener('click', handleHoldingsClick);
+      document.getElementById('current-holdings-tbody').addEventListener('change', bindHoldingsPriceChange);
+      document.getElementById('current-holdings-tbody').addEventListener('click', handleHoldingsClick);
 
       document.getElementById('stock-pnl-detail-tbody').addEventListener('click', e => {
         const row = e.target.closest('.detail-row-toggle');
@@ -8631,20 +8631,21 @@
         saveState();
         renderAll();
         await pushTransactionsBatchToCloud(changed);
-        showToast(`已將 ${changed.length} 筆紀錄代碼改為 ${newSym} 並同步`);
+        syncLivePrices(true);
+        showToast(`已將 ${changed.length} 筆紀錄代碼改為 ${newSym} 並自動更新報價`);
       });
 
-      document.getElementById('batch-delete-tx-btn')?.addEventListener('click', () => {
+      document.getElementById('batch-delete-tx-btn')?.addEventListener('click', async () => {
         if (selectedRecordIds.size === 0) return;
         const cnt = selectedRecordIds.size;
         if (!confirm(`確定要刪除已選取的 ${cnt} 筆交易紀錄嗎？此動作無法復原。`)) return;
         const ids = Array.from(selectedRecordIds);
         state.transactions = state.transactions.filter(t => !selectedRecordIds.has(t.id));
         selectedRecordIds.clear();
-        ids.forEach(id => deleteTransactionFromCloud(id));
         saveState();
         renderAll();
-        showToast(`已刪除 ${cnt} 筆交易紀錄`);
+        await deleteTransactionsBatchFromCloud(ids);
+        showToast(`已批次刪除 ${cnt} 筆交易紀錄並同步`);
       });
 
       document.getElementById('records-tbody').addEventListener('click', e => {
@@ -8672,7 +8673,8 @@
           openModal('action-modal');
           document.getElementById('save-edit-tx-btn').onclick = () => {
             const newSym = document.getElementById('edit-tx-symbol').value.trim().toUpperCase();
-            if (newSym && newSym !== tx.symbol) {
+            const symChanged = Boolean(newSym && newSym !== tx.symbol);
+            if (symChanged) {
               tx.symbol = newSym;
               if (TW_STOCK_NAMES[newSym]) tx.name = TW_STOCK_NAMES[newSym];
             }
@@ -8686,6 +8688,7 @@
             saveState();
             closeModal('action-modal');
             renderAll();
+            if (symChanged) syncLivePrices(true);
             showToast('已更新交易紀錄並同步至雲端');
           };
           return;
