@@ -779,12 +779,12 @@
               </div>
             </div>
 
-            <!-- FIRE 財務自由時間軸 & 4% 提領模擬 -->
+            <!-- FIRE 財務自由時間軸 & 退休提領蒙地卡羅模擬 -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
               <button type="button" data-collapse="fire-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                 <div>
-                  <h2 class="text-base font-bold text-slate-900 dark:text-white">FIRE 財務自由時間軸 & 4% 提領模擬</h2>
-                  <p class="text-xs text-slate-400 mt-0.5">帶入目前總淨值，推算幾年後達成財務自由與安全月提領金額</p>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">FIRE 財務自由 ＆ 退休提領模擬</h2>
+                  <p class="text-xs text-slate-400 mt-0.5">累積期時間軸 ＋ 1,000 次蒙地卡羅提領成功率、通膨與上下限模擬</p>
                 </div>
                 <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1 shrink-0 ml-2">
                   <span class="collapse-text">展開</span>
@@ -792,27 +792,104 @@
                 </span>
               </button>
               <div id="fire-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5 text-xs">
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-slate-500 mb-1">每月持續投入（元）</label>
-                    <input id="fire-monthly-save" type="number" min="0" step="5000" value="30000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
+                  <button type="button" data-fire-tab="accum" class="fire-sub-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm">📈 累積期時間軸</button>
+                  <button type="button" data-fire-tab="retire" class="fire-sub-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">🎲 退休提領＆蒙地卡羅</button>
+                </div>
+
+                <!-- Subtab 1: 累積期 -->
+                <div id="fire-tab-accum" class="space-y-3.5">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-slate-500 mb-1">每月持續投入（元）</label>
+                      <input id="fire-monthly-save" type="number" min="0" step="1000" value="30000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">退休後每月生活費（元）</label>
+                      <input id="fire-monthly-spend" type="number" min="10000" step="5000" value="50000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">預期年化報酬率（%）</label>
+                      <input id="fire-return-rate" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">安全提領率（%）</label>
+                      <input id="fire-swr-rate" type="number" min="2" max="8" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
                   </div>
-                  <div>
-                    <label class="block text-slate-500 mb-1">退休後每月生活費（元）</label>
-                    <input id="fire-monthly-spend" type="number" min="10000" step="5000" value="50000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                  </div>
-                  <div>
-                    <label class="block text-slate-500 mb-1">預期年化報酬率（%）</label>
-                    <input id="fire-return-rate" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                  </div>
-                  <div>
-                    <label class="block text-slate-500 mb-1">安全提領率（%）</label>
-                    <input id="fire-swr-rate" type="number" min="2" max="8" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  <div id="fire-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1"></div>
+                  <div class="relative h-44">
+                    <canvas id="fire-projection-chart"></canvas>
                   </div>
                 </div>
-                <div id="fire-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1"></div>
-                <div class="relative h-44">
-                  <canvas id="fire-projection-chart"></canvas>
+
+                <!-- Subtab 2: 退休提領 & 蒙地卡羅模擬 (YP-Finance 風格) -->
+                <div id="fire-tab-retire" class="hidden space-y-3.5">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <label class="text-slate-500">初始退休資金（萬元）</label>
+                        <button id="mc-use-networth-btn" type="button" class="text-[10px] text-teal-600 dark:text-teal-400 font-semibold hover:underline">帶入目前淨值</button>
+                      </div>
+                      <input id="mc-init-wan" type="number" min="50" step="50" value="1000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">退休提領年數（年）</label>
+                      <input id="mc-years" type="number" min="5" max="50" step="5" value="30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div class="col-span-2">
+                      <label class="block text-slate-500 mb-1">提領策略</label>
+                      <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
+                          <input type="radio" name="mc-strategy" value="pct" checked class="text-teal-600" />
+                          <span>百分比提領（依當年資產%）</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
+                          <input type="radio" name="mc-strategy" value="fixed" class="text-teal-600" />
+                          <span>固定金額提領（隨通膨調升）</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">年提領率（%）</label>
+                      <input id="mc-swr" type="number" min="1" max="15" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">年通膨率（%）</label>
+                      <input id="mc-inflation" type="number" min="0" max="10" step="0.5" value="2.5" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">預期年化報酬（%）</label>
+                      <input id="mc-ret" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">市場年化波動率（%）</label>
+                      <input id="mc-vol" type="number" min="3" max="35" step="1" value="16" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">每年最小提領（萬元，0=不限）</label>
+                      <input id="mc-min-wan" type="number" min="0" step="5" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">每年最大提領（萬元，0=不限）</label>
+                      <input id="mc-max-wan" type="number" min="0" step="5" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px]">
+                      <button type="button" data-mc-view="balance" class="mc-view-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">資產終值曲線</button>
+                      <button type="button" data-mc-view="withdraw" class="mc-view-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">每年提領金額</button>
+                    </div>
+                    <button id="mc-run-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm">🎲 執行 1,000 次模擬</button>
+                  </div>
+                  <div id="mc-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-2"></div>
+                  <div class="relative h-52">
+                    <canvas id="mc-retire-chart"></canvas>
+                  </div>
+                  <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60 p-2.5 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+                    <div><strong>百分比提領</strong>：每年依當年剩餘資產比例提領，遇股災自動縮減花費、較不易提早破產；可搭配最小／最大提領上下限做護欄。</div>
+                    <div><strong>固定金額提領</strong>：首年依提領率決定生活費，之後每年按通膨率調升，不受股市漲跌影響（類似經典 4% 法則）。</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2183,6 +2260,9 @@
     let twrVisible = { twii: true, s0050: true, s00981A: true };
     let monthlyDivChart = null;
     let fireProjectionChart = null;
+    let mcRetireChart = null;
+    let mcViewMode = 'balance';
+    let mcLastResult = null;
     let btCumChart = null;
     let btAnnualChart = null;
     let btSymbols = ['0050', '00850', '00878'];
@@ -3902,12 +3982,17 @@
       let reachYear = bal >= fireTarget ? 0 : null;
       const startYear = new Date().getFullYear();
 
+      let reachExact = bal >= fireTarget ? 0 : null;
       for (let y = 0; y <= 25; y++) {
         labels.push(`${startYear + y}`);
         wealthSeries.push(Math.round(bal));
         targetSeries.push(fireTarget);
         if (reachYear === null && bal >= fireTarget) reachYear = y;
-        bal = bal * (1 + annualRet) + monthlySave * 12;
+        const nextBal = bal * (1 + annualRet) + monthlySave * 12;
+        if (reachExact === null && bal < fireTarget && nextBal >= fireTarget) {
+          reachExact = y + (fireTarget - bal) / Math.max(1, nextBal - bal);
+        }
+        bal = nextBal;
       }
 
       box.innerHTML = `
@@ -3916,9 +4001,9 @@
           <span class="font-bold text-teal-600 dark:text-teal-400">達成率 ${progressPct.toFixed(1)}%</span>
         </div>
         <div class="text-slate-600 dark:text-slate-300">
-          ${reachYear === 0
+          ${reachExact === 0
             ? '🎉 恭喜！依目前淨值與提領率已達財務自由門檻！'
-            : (reachYear !== null ? `預估約 <strong>${reachYear} 年後（${startYear + reachYear} 年）</strong>達成 FIRE 目標` : '依目前條件超過 25 年，建議提高月投入或調整生活費目標')}
+            : (reachExact !== null ? `預估約 <strong>${reachExact.toFixed(1)} 年後（${startYear + Math.ceil(reachExact)} 年）</strong>達成 FIRE 目標` : '依目前條件超過 25 年，建議提高月投入或調整生活費目標')}
         </div>
         <div class="text-slate-500">目前淨值按 ${(swr * 100).toFixed(1)}% 法則每月可安全提領：<strong>${fmtMoney(curMonthlySafe)}</strong></div>
       `;
@@ -8470,6 +8555,205 @@
           el.addEventListener('input', updatePledgeState);
           el.addEventListener('change', updatePledgeState);
         }
+      });
+
+      function runMonteCarloRetirement(seed = 20261202) {
+        const box = document.getElementById('mc-summary-box');
+        const canvasEl = document.getElementById('mc-retire-chart');
+        if (!box || !canvasEl) return;
+
+        const initWan = Math.max(10, Number(document.getElementById('mc-init-wan')?.value) || 1000);
+        const initAmt = initWan * 10000;
+        const years = Math.max(5, Math.min(50, Math.round(Number(document.getElementById('mc-years')?.value) || 30)));
+        const strategy = document.querySelector('input[name="mc-strategy"]:checked')?.value || 'pct';
+        const swr = Math.max(0.5, Math.min(20, Number(document.getElementById('mc-swr')?.value) || 4)) / 100;
+        const inf = Math.max(0, Math.min(15, Number(document.getElementById('mc-inflation')?.value) || 0)) / 100;
+        const meanRet = Math.max(-10, Math.min(25, Number(document.getElementById('mc-ret')?.value) || 8)) / 100;
+        const vol = Math.max(1, Math.min(45, Number(document.getElementById('mc-vol')?.value) || 16)) / 100;
+        const minWan = Math.max(0, Number(document.getElementById('mc-min-wan')?.value) || 0);
+        const maxWan = Math.max(0, Number(document.getElementById('mc-max-wan')?.value) || 0);
+        const minAmt = minWan * 10000;
+        const maxAmt = maxWan > 0 && (minAmt === 0 || maxWan >= minWan) ? maxWan * 10000 : 0;
+
+        // Mulberry32 deterministic PRNG + Box-Muller normal distribution (1,000 paths)
+        let a = seed >>> 0;
+        const rand = () => {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const randn = () => {
+          const u1 = Math.max(1e-7, rand());
+          const u2 = rand();
+          return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        };
+
+        const SIMS = 1000;
+        const balByYear = Array.from({ length: years + 1 }, () => new Float64Array(SIMS));
+        const wdByYear = Array.from({ length: years + 1 }, () => new Float64Array(SIMS));
+        let successCnt = 0;
+
+        for (let sIdx = 0; sIdx < SIMS; sIdx++) {
+          let bal = initAmt;
+          let baseWd = initAmt * swr;
+          let survived = true;
+          balByYear[0][sIdx] = bal;
+          wdByYear[0][sIdx] = 0;
+
+          for (let y = 1; y <= years; y++) {
+            const infFactor = Math.pow(1 + inf, y - 1);
+            let wd = strategy === 'fixed' ? baseWd * infFactor : bal * swr;
+            const adjMin = minAmt > 0 ? minAmt * infFactor : 0;
+            const adjMax = maxAmt > 0 ? maxAmt * infFactor : 0;
+            if (adjMin > 0 && wd < adjMin) wd = adjMin;
+            if (adjMax > 0 && wd > adjMax) wd = adjMax;
+
+            const actualWd = Math.min(Math.max(0, bal), wd);
+            bal -= actualWd;
+            if (bal <= 1 && actualWd < wd * 0.98) {
+              bal = 0;
+              survived = false;
+            }
+            if (bal > 0) {
+              const r = Math.max(-0.65, meanRet + vol * randn());
+              bal = Math.max(0, bal * (1 + r));
+            }
+            balByYear[y][sIdx] = bal;
+            wdByYear[y][sIdx] = actualWd;
+          }
+          if (survived && bal > 0) successCnt++;
+        }
+
+        const pctAt = (arr, q) => {
+          const sorted = Array.from(arr).sort((x, y) => x - y);
+          return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * q)))];
+        };
+
+        const startYear = new Date().getFullYear();
+        const labels = Array.from({ length: years + 1 }, (_, i) => `${startYear + i}`);
+        const p10Bal = balByYear.map(a => Math.round(pctAt(a, 0.10)));
+        const p50Bal = balByYear.map(a => Math.round(pctAt(a, 0.50)));
+        const p90Bal = balByYear.map(a => Math.round(pctAt(a, 0.90)));
+        const p10Wd = wdByYear.map(a => Math.round(pctAt(a, 0.10)));
+        const p50Wd = wdByYear.map(a => Math.round(pctAt(a, 0.50)));
+        const p90Wd = wdByYear.map(a => Math.round(pctAt(a, 0.90)));
+
+        const successRate = (successCnt / SIMS) * 100;
+        const rateCls = successRate >= 85
+          ? 'text-teal-600 dark:text-teal-400'
+          : successRate >= 70
+            ? 'text-amber-500'
+            : 'text-red-500';
+        const fmtWan = v => `${(v / 10000).toFixed(0)} 萬`;
+
+        box.innerHTML = `
+          <div class="grid grid-cols-3 gap-2 tabular-nums text-center">
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/60 p-2">
+              <div class="text-[10px] text-slate-400">${years} 年提領成功率</div>
+              <div class="mt-0.5 text-lg font-extrabold ${rateCls}">${successRate.toFixed(1)}%</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/60 p-2">
+              <div class="text-[10px] text-slate-400">中位數期末資產</div>
+              <div class="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">${fmtWan(p50Bal[years])}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/60 p-2">
+              <div class="text-[10px] text-slate-400">悲觀(後10%)期末</div>
+              <div class="mt-0.5 text-sm font-bold ${p10Bal[years] > 0 ? 'text-slate-800 dark:text-slate-100' : 'text-red-500'}">${fmtWan(p10Bal[years])}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <span>首年提領：<strong>${fmtWan(p50Wd[1])}</strong>（約 ${fmtMoney(p50Wd[1] / 12)}／月）</span>
+            <span>第 ${years} 年中位提領：<strong>${fmtWan(p50Wd[years])}</strong></span>
+          </div>
+        `;
+
+        mcLastResult = { labels, p10Bal, p50Bal, p90Bal, p10Wd, p50Wd, p90Wd };
+        renderMcChart();
+      }
+
+      function renderMcChart() {
+        const canvasEl = document.getElementById('mc-retire-chart');
+        if (!canvasEl || !mcLastResult) return;
+        const { labels, p10Bal, p50Bal, p90Bal, p10Wd, p50Wd, p90Wd } = mcLastResult;
+        const isBal = mcViewMode === 'balance';
+        const d90 = isBal ? p90Bal : p90Wd.slice(1);
+        const d50 = isBal ? p50Bal : p50Wd.slice(1);
+        const d10 = isBal ? p10Bal : p10Wd.slice(1);
+        const lbls = isBal ? labels : labels.slice(1);
+
+        if (mcRetireChart) mcRetireChart.destroy();
+        mcRetireChart = new Chart(canvasEl.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: lbls,
+            datasets: [
+              { label: '樂觀 (前10%)', data: d90, borderColor: '#3B82F6', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, tension: 0.25 },
+              { label: '中位數 (50%)', data: d50, borderColor: '#14B8A6', backgroundColor: 'rgba(20, 184, 166, 0.14)', fill: true, borderWidth: 2.4, pointRadius: 0, tension: 0.25 },
+              { label: '悲觀 (後10%)', data: d10, borderColor: '#EF4444', borderWidth: 1.8, pointRadius: 0, tension: 0.25 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              tooltip: { callbacks: { label: c => `${c.dataset.label}：${(c.raw / 10000).toFixed(0)} 萬元` } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 10 } } },
+              y: {
+                grid: { color: 'rgba(148,163,184,0.12)' },
+                ticks: { callback: v => `${Math.round(v / 10000)}萬`, font: { size: 10 } }
+              }
+            }
+          }
+        });
+      }
+
+      document.querySelectorAll('.fire-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.fireTab;
+          document.querySelectorAll('.fire-sub-btn').forEach(b => {
+            b.className = b.dataset.fireTab === target
+              ? 'fire-sub-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm'
+              : 'fire-sub-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+          });
+          document.getElementById('fire-tab-accum')?.classList.toggle('hidden', target !== 'accum');
+          document.getElementById('fire-tab-retire')?.classList.toggle('hidden', target !== 'retire');
+          if (target === 'retire') runMonteCarloRetirement();
+        });
+      });
+
+      document.querySelectorAll('.mc-view-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mcViewMode = btn.dataset.mcView || 'balance';
+          document.querySelectorAll('.mc-view-btn').forEach(b => {
+            b.className = b.dataset.mcView === mcViewMode
+              ? 'mc-view-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
+              : 'mc-view-btn px-2.5 py-1 rounded-md text-slate-500 font-medium';
+          });
+          renderMcChart();
+        });
+      });
+
+      document.getElementById('mc-use-networth-btn')?.addEventListener('click', () => {
+        const d = analyzePortfolio();
+        const nwWan = Math.max(10, Math.round(((d.totalMarketValue || 0) + (Number(state.cashReserve) || 0)) / 10000));
+        const inp = document.getElementById('mc-init-wan');
+        if (inp) { inp.value = nwWan; runMonteCarloRetirement(); }
+      });
+
+      document.getElementById('mc-run-btn')?.addEventListener('click', () => {
+        runMonteCarloRetirement(Date.now() & 0xffffffff);
+      });
+
+      ['mc-init-wan', 'mc-years', 'mc-swr', 'mc-inflation', 'mc-ret', 'mc-vol', 'mc-min-wan', 'mc-max-wan'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => runMonteCarloRetirement());
+      });
+      document.querySelectorAll('input[name="mc-strategy"]').forEach(r => {
+        r.addEventListener('change', () => runMonteCarloRetirement());
       });
 
       // #4 FIRE 模擬即時重算
