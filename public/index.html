@@ -1963,13 +1963,13 @@
     };
 
     const DEMO_PERF = {
-      '^TWII': { d1: 2.50, d5: 1.89, d20: 5.12, ytd: 28.4 },
+      '^TWII': { d1: 0.45, d5: 1.89, d20: 5.12, ytd: 28.4 },
       '^GSPC': { d1: -0.25, d5: 0.10, d20: 2.40, ytd: 19.8 },
-      '2330': { d1: 9.85, d5: 6.12, d20: 12.45, ytd: 54.2 },
-      '0050': { d1: 10.00, d5: 5.94, d20: 9.10, ytd: 38.6 },
-      '00878': { d1: 9.84, d5: 4.65, d20: 7.85, ytd: 21.4 },
-      '2317': { d1: 9.95, d5: 3.10, d20: 8.30, ytd: 42.1 },
-      '2881': { d1: 9.96, d5: 5.35, d20: 10.70, ytd: 36.8 }
+      '2330': { d1: 0.95, d5: 3.12, d20: 8.45, ytd: 44.2 },
+      '0050': { d1: 0.65, d5: 2.40, d20: 6.10, ytd: 32.6 },
+      '00878': { d1: -0.35, d5: 0.65, d20: 2.85, ytd: 14.4 },
+      '2317': { d1: -0.80, d5: 1.10, d20: 4.30, ytd: 28.1 },
+      '2881': { d1: 0.40, d5: 1.35, d20: 5.70, ytd: 24.8 }
     };
 
     let marketTab = 'indices';
@@ -2346,6 +2346,10 @@
         saveState();
         renderAll();
         showToast('已從雲端同步 ' + data.length + ' 筆交易紀錄');
+        if (window.location.protocol.startsWith('http')) {
+          syncLivePrices(true);
+          fetchMarketData(true);
+        }
         fetchBatchHistory();
         autoSyncDividends(true);
         fetchUpcomingDividends(true);
@@ -3180,7 +3184,9 @@
           });
         }
         renderMarketCards();
-        renderHoldingsTab(analyzePortfolio());
+        const freshD = analyzePortfolio();
+        renderHoldingsTab(freshD);
+        renderPulseTab(freshD);
         if (!silent) showToast('已更新美股指數、期貨與大盤對比數據');
       } catch (_) {
         if (!silent) showToast('目前為離線或非 Vercel 環境，顯示市場示範報價');
@@ -7447,6 +7453,12 @@
           Object.keys(fetched).forEach(sym => {
             if (fetched[sym] && fetched[sym].price > 0) {
               state.prices[sym] = fetched[sym].price;
+              const chg = Number(fetched[sym].change || 0);
+              const prevP = fetched[sym].price - chg;
+              if (prevP > 0) {
+                const realD1 = Number(((chg / prevP) * 100).toFixed(2));
+                DEMO_PERF[sym] = { ...(DEMO_PERF[sym] || { d5: 0, d20: 0, ytd: 0 }), d1: realD1 };
+              }
               if (fetched[sym].name) {
                 TW_STOCK_NAMES[sym] = fetched[sym].name;
                 state.transactions.forEach(tx => {
