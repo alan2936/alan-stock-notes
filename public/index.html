@@ -56,7 +56,37 @@
         transparent 16px
       );
     }
-  </style>
+    .scm-stage-fs {
+    position: fixed !important;
+    z-index: 70 !important;
+    background: #0f172a !important;
+    color: #f8fafc !important;
+    padding: 12px 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+  }
+  .scm-stage-fs.scm-fs-landscape {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+  .scm-stage-fs.scm-fs-rotated {
+    top: 50% !important;
+    left: 50% !important;
+    width: 100vh !important;
+    width: 100dvh !important;
+    height: 100vw !important;
+    height: 100dvw !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important;
+  }
+  .scm-stage-fs .scm-canvas-box {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
   <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
@@ -1860,23 +1890,36 @@
         <!-- #3 市場信心溫度計 -->
         <div id="scm-sentiment-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2"></div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
-            <button type="button" data-scm-tab="ma" class="scm-tab-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm">日線均線</button>
-            <button type="button" data-scm-tab="river" class="scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">價值河流圖</button>
-            <button type="button" data-scm-tab="rev" class="scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">基本面／營收</button>
-            <button type="button" data-scm-tab="radar" class="scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">🕸️ 健檢雷達 / PK</button>
-            <button type="button" data-scm-tab="ai" class="scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">✨ AI 評估 / 問 AI</button>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs overflow-x-auto whitespace-nowrap max-w-full">
+            <button type="button" data-scm-tab="ma" class="scm-tab-btn shrink-0 px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm">日線均線</button>
+            <button type="button" data-scm-tab="river" class="scm-tab-btn shrink-0 px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">價值河流圖</button>
+            <button type="button" data-scm-tab="rev" class="scm-tab-btn shrink-0 px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">基本面／營收</button>
+            <button type="button" data-scm-tab="radar" class="scm-tab-btn shrink-0 px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">🕸️ 健檢雷達</button>
+            <button type="button" data-scm-tab="ai" class="scm-tab-btn shrink-0 px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">✨ AI 評估</button>
           </div>
-          <div id="scm-zone-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold"></div>
+          <div id="scm-zone-badge" class="hidden shrink-0 px-2.5 py-1 rounded-full text-xs font-bold"></div>
         </div>
 
-        <div id="scm-ma-badges" class="flex flex-wrap gap-2 text-xs tabular-nums"></div>
+        <div id="scm-ma-badges" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 text-xs tabular-nums"></div>
+        <div id="scm-tech-strip" class="hidden text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums"></div>
 
         <!-- 主圖區 -->
         <div id="scm-chart-wrap" class="space-y-3">
-          <div class="relative h-64">
-            <canvas id="stock-kline-chart"></canvas>
+          <div id="scm-chart-stage" class="space-y-2 rounded-xl">
+            <div id="scm-range-bar" class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-scm-range="1M" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">1M</button>
+                <button type="button" data-scm-range="3M" class="scm-range-btn px-2 py-1 rounded-md bg-teal-600 text-white font-semibold">3M</button>
+                <button type="button" data-scm-range="6M" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">6M</button>
+                <button type="button" data-scm-range="1Y" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">1Y</button>
+                <button type="button" data-scm-range="ALL" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">全部</button>
+              </div>
+              <button id="scm-fs-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:border-teal-500 shrink-0">⤢ 橫向全螢幕</button>
+            </div>
+            <div class="scm-canvas-box relative h-64">
+              <canvas id="stock-kline-chart"></canvas>
+            </div>
           </div>
           <!-- #2 近期訊號與歷史 5 日勝率統計 -->
           <div id="scm-pattern-stats" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 text-xs space-y-2"></div>
@@ -2117,8 +2160,9 @@
     let dripChart = null;
     let stockKlineChart = null;
     let scmActiveTab = 'ma';
+    let scmChartRange = '3M';
     let scmCurrentContext = null;
-    let scmMaVisible = { close: true, ma5: true, ma20: true, ma60: true, bb: false, avgCost: true, curPrice: true, buys: true };
+    let scmMaVisible = { close: true, ma: true, bb: false, avgCost: true, curPrice: true, buys: true };
     let scmRadarChart = null;
     let newsSentimentChart = null;
     let scmPkContext = null;
@@ -5234,8 +5278,8 @@
 
       document.querySelectorAll('.scm-tab-btn').forEach(b => {
         b.className = b.dataset.scmTab === scmActiveTab
-          ? 'scm-tab-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm'
-          : 'scm-tab-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+          ? 'scm-tab-btn shrink-0 px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm'
+          : 'scm-tab-btn shrink-0 px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium';
       });
 
       if (scmActiveTab === 'ai') {
@@ -5268,19 +5312,26 @@
       const ctx = document.getElementById('stock-kline-chart').getContext('2d');
       if (stockKlineChart) stockKlineChart.destroy();
 
+      const rangeBarEl = document.getElementById('scm-range-bar');
+      const techStripEl = document.getElementById('scm-tech-strip');
+      if (rangeBarEl) rangeBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
+      if (techStripEl) techStripEl.classList.toggle('hidden', scmActiveTab !== 'ma');
+
       if (scmActiveTab === 'ma') {
         zoneBadge.classList.add('hidden');
         const ma5All = calcSmaSeries(closes, 5);
         const ma20All = calcSmaSeries(closes, 20);
         const ma60All = calcSmaSeries(closes, 60);
 
-        // 自動涵蓋最早買入日（或至少近半年 126 個交易日），讓所有買入圓點都看得見
-        const earliestTxDate = userTxs.length > 0 ? userTxs[0].date : '';
-        let offset = Math.max(0, fullSeries.length - 126);
-        if (earliestTxDate) {
-          const txIdx = fullSeries.findIndex(d => d.date >= earliestTxDate);
-          if (txIdx >= 0) offset = Math.min(offset, Math.max(0, txIdx - 5));
-        }
+        const rangeDaysMap = { '1M': 22, '3M': 63, '6M': 126, '1Y': 252, 'ALL': fullSeries.length };
+        const spanDays = rangeDaysMap[scmChartRange] || 63;
+        const offset = Math.max(0, fullSeries.length - spanDays);
+
+        document.querySelectorAll('.scm-range-btn').forEach(b => {
+          b.className = b.dataset.scmRange === scmChartRange
+            ? 'scm-range-btn px-2 py-1 rounded-md bg-teal-600 text-white font-semibold'
+            : 'scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium';
+        });
 
         const viewSeries = fullSeries.slice(offset);
         const viewCloses = closes.slice(offset);
@@ -5296,36 +5347,36 @@
         const avgCostLine = avgCost > 0 ? viewSeries.map(() => Number(avgCost.toFixed(2))) : [];
         const curPriceLine = viewSeries.map(() => lastClose);
 
-        document.getElementById('scm-subtitle').textContent = isReal
-          ? '點擊下方指標按鈕可自由開關各條曲線 · 圓點為買入價位，黃色虛線為均攤成本'
-          : '離線示範走勢（點擊下方按鈕可自由切換曲線顯示）';
-
         const toggleItems = [
           { key: 'close', label: `收盤 ${lastClose}`, activeCls: 'bg-teal-50 dark:bg-teal-950/60 border-teal-400/70 text-teal-700 dark:text-teal-300' },
-          { key: 'ma5', label: `MA5 ${ma5[ma5.length - 1] ?? '--'}`, activeCls: 'bg-amber-50 dark:bg-amber-950/60 border-amber-400/70 text-amber-700 dark:text-amber-300' },
-          { key: 'ma20', label: `MA20 ${ma20[ma20.length - 1] ?? '--'}`, activeCls: 'bg-blue-50 dark:bg-blue-950/60 border-blue-400/70 text-blue-700 dark:text-blue-300' },
-          { key: 'ma60', label: `MA60 ${ma60[ma60.length - 1] ?? '--'}`, activeCls: 'bg-purple-50 dark:bg-purple-950/60 border-purple-400/70 text-purple-700 dark:text-purple-300' },
-          { key: 'bb', label: '布林通道(20,2)', activeCls: 'bg-cyan-50 dark:bg-cyan-950/60 border-cyan-400/70 text-cyan-700 dark:text-cyan-300' },
+          { key: 'ma', label: '均線 5/20/60', activeCls: 'bg-amber-50 dark:bg-amber-950/60 border-amber-400/70 text-amber-700 dark:text-amber-300' },
+          { key: 'bb', label: '布林(20,2)', activeCls: 'bg-cyan-50 dark:bg-cyan-950/60 border-cyan-400/70 text-cyan-700 dark:text-cyan-300' },
           ...(avgCost > 0 ? [{ key: 'avgCost', label: `成本 ${avgCost.toFixed(2)}`, activeCls: 'bg-yellow-50 dark:bg-yellow-950/60 border-yellow-400/70 text-yellow-700 dark:text-yellow-300' }] : []),
-          { key: 'buys', label: '買入圓點', activeCls: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400/70 text-emerald-700 dark:text-emerald-300' }
+          { key: 'buys', label: '買賣點', activeCls: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400/70 text-emerald-700 dark:text-emerald-300' }
         ];
-        document.getElementById('scm-subtitle').textContent = `近60日支撐 ${support60.toFixed(2)} · 壓力 ${resist60.toFixed(2)}（點擊下方按鈕可切換曲線）`;
+        document.getElementById('scm-subtitle').textContent = `近60日支撐 ${support60.toFixed(2)} · 壓力 ${resist60.toFixed(2)}${isReal ? '' : '（示範走勢）'}`;
 
         const deduct20 = closes.length >= 20 ? Number(closes[closes.length - 20]) : null;
         const deduct60 = closes.length >= 60 ? Number(closes[closes.length - 60]) : null;
-        const buildDeductBadge = (days, val) => {
-          if (val === null || !Number.isFinite(val)) return '';
-          const bullish = lastClose >= val;
-          const cls = bullish
-            ? 'bg-red-50 dark:bg-red-950/50 border-red-300/70 dark:border-red-800/70 text-red-700 dark:text-red-300'
-            : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300';
-          const hint = bullish ? '助漲↑' : '壓力↓';
-          return `<span title="明日將扣抵 ${days} 個交易日前的收盤價 ${val.toFixed(2)}；現價${bullish ? '高於' : '低於'}扣抵值，均線偏向${bullish ? '上揚助漲' : '下彎有壓'}" class="px-2.5 py-1 rounded-lg border font-semibold ${cls}">${days}日扣抵 ${val.toFixed(2)} ${hint}</span>`;
+        const fmtDeduct = (d, v) => {
+          if (v === null || !Number.isFinite(v)) return '';
+          const up = lastClose >= v;
+          return `<span class="${up ? 'text-red-500' : 'text-emerald-500'} font-medium">${d}日扣抵 ${v.toFixed(1)}(${up ? '助漲↑' : '壓力↓'})</span>`;
         };
         document.getElementById('scm-ma-badges').innerHTML = toggleItems.map(it => {
           const isOn = scmMaVisible[it.key];
-          return `<button type="button" data-ma-key="${it.key}" class="scm-ma-toggle px-2.5 py-1 rounded-lg border font-semibold transition-all cursor-pointer ${isOn ? it.activeCls : 'border-slate-300/60 dark:border-slate-700 text-slate-400 opacity-45'}">${it.label}</button>`;
-        }).join('') + buildDeductBadge(20, deduct20) + buildDeductBadge(60, deduct60);
+          return `<button type="button" data-ma-key="${it.key}" class="scm-ma-toggle shrink-0 px-2.5 py-1 rounded-lg border font-semibold transition-all cursor-pointer ${isOn ? it.activeCls : 'border-slate-300/60 dark:border-slate-700 text-slate-400 opacity-45'}">${it.label}</button>`;
+        }).join('');
+
+        if (techStripEl) {
+          techStripEl.innerHTML = [
+            `<span class="text-amber-500">MA5 ${ma5[ma5.length - 1] ?? '--'}</span>`,
+            `<span class="text-blue-400">MA20 ${ma20[ma20.length - 1] ?? '--'}</span>`,
+            `<span class="text-purple-400">MA60 ${ma60[ma60.length - 1] ?? '--'}</span>`,
+            fmtDeduct(20, deduct20),
+            fmtDeduct(60, deduct60)
+          ].filter(Boolean).join('');
+        }
 
         const buyPoints = new Array(viewSeries.length).fill(null);
         const sellPoints = new Array(viewSeries.length).fill(null);
@@ -5360,9 +5411,9 @@
 
         const datasets = [
           { label: '收盤價', data: viewCloses, borderColor: '#10B981', borderWidth: 2, pointRadius: 0, tension: 0.15, hidden: !scmMaVisible.close },
-          { label: 'MA5', data: ma5, borderColor: '#F59E0B', borderWidth: 1.3, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma5 },
-          { label: 'MA20', data: ma20, borderColor: '#3B82F6', borderWidth: 1.3, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma20 },
-          { label: 'MA60', data: ma60, borderColor: '#8B5CF6', borderWidth: 1.3, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma60 },
+          { label: 'MA5', data: ma5, borderColor: '#F59E0B', borderWidth: 1.3, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
+          { label: 'MA20', data: ma20, borderColor: '#3B82F6', borderWidth: 1.3, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
+          { label: 'MA60', data: ma60, borderColor: '#8B5CF6', borderWidth: 1.3, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
           { label: '布林上軌', data: bbUpperAll.slice(offset), borderColor: 'rgba(6, 182, 212, 0.75)', borderWidth: 1.1, borderDash: [4, 3], pointRadius: 0, hidden: !scmMaVisible.bb },
           { label: '布林下軌', data: bbLowerAll.slice(offset), borderColor: 'rgba(6, 182, 212, 0.75)', borderWidth: 1.1, borderDash: [4, 3], pointRadius: 0, hidden: !scmMaVisible.bb }
         ];
@@ -5447,7 +5498,7 @@
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              legend: { display: false },
               tooltip: {
                 callbacks: {
                   title: items => viewSeries[items[0].dataIndex]?.date || '',
@@ -7049,6 +7100,31 @@
         scmMaVisible[k] = !scmMaVisible[k];
         renderScmActiveChart();
       });
+      document.querySelectorAll('.scm-range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          scmChartRange = btn.dataset.scmRange || '3M';
+          renderScmActiveChart();
+        });
+      });
+      const setScmFullscreen = (on) => {
+        const stage = document.getElementById('scm-chart-stage');
+        const fsBtn = document.getElementById('scm-fs-btn');
+        if (!stage || !fsBtn) return;
+        stage.classList.remove('scm-stage-fs', 'scm-fs-rotated', 'scm-fs-landscape');
+        if (on) {
+          const isPortrait = window.innerHeight > window.innerWidth;
+          stage.classList.add('scm-stage-fs', isPortrait ? 'scm-fs-rotated' : 'scm-fs-landscape');
+          fsBtn.textContent = '✕ 退出橫向';
+        } else {
+          fsBtn.textContent = '⤢ 橫向全螢幕';
+        }
+        setTimeout(() => { if (stockKlineChart) stockKlineChart.resize(); }, 60);
+      };
+      document.getElementById('scm-fs-btn')?.addEventListener('click', () => {
+        const stage = document.getElementById('scm-chart-stage');
+        setScmFullscreen(!stage?.classList.contains('scm-stage-fs'));
+      });
+      document.querySelector('[data-close-modal="stock-chart-modal"]')?.addEventListener('click', () => setScmFullscreen(false));
 
       // 多券商帳戶動態切換
       document.getElementById('account-filter-bar').addEventListener('click', e => {
