@@ -264,9 +264,153 @@ async function fetchPttStockPulse() {
   };
 }
 
+
+const PROGRAM_FEEDS = [
+  { name: '理財達人秀', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLVu0pIxQ7F-yvxR_dCP_zBgChK3s84b99' },
+  { name: '理財達人秀(追盤勢)', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLVu0pIxQ7F-w4Sycuf1TrWPXwHTXTs6Mi' },
+  { name: '鈔錢部署', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCA_hK5eRICBdSOLlXKESvEg' },
+  { name: '錢線百分百', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC_ObC9O0ZQ2FhW6u9_iFlZA' },
+  { name: '財經一路發', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL0VpXJuJSa7fR8COvhQ8J6Hpey1lN96h-' }
+];
+
+const STOCK_ALIAS_MAP = {
+  '2330': ['台積電', '台積', '護國神山'],
+  '2317': ['鴻海', '海公公'],
+  '2454': ['聯發科', '發哥'],
+  '2308': ['台達電'],
+  '2382': ['廣達'],
+  '3231': ['緯創'],
+  '0050': ['台灣50', '0050'],
+  '0056': ['元大高股息', '0056'],
+  '00878': ['00878', '永續高股息'],
+  '00919': ['00919'],
+  '00631L': ['00631L', '正2', '正二'],
+  '2881': ['富邦金'],
+  '2882': ['國泰金'],
+  '2891': ['中信金']
+};
+
+function classifySentiment(text) {
+  const bullMatches = (text.match(/上看|創高|史高|買點|撿便宜|大買|買進|反攻|反彈|噴|受惠|看旺|起飛|續強|亮燈|閉眼買|轉強|爆賺|穩了/g) || []).length;
+  const bearMatches = (text.match(/小心|警訊|重挫|套牢|減碼|風險|破底|賣超|快逃|下修|暴跌|殺低|追繳|泡沫|危機|承壓|保守|觀望/g) || []).length;
+  if (bullMatches > bearMatches && bullMatches >= 1) return '樂觀';
+  if (bearMatches > bullMatches && bearMatches >= 1) return '謹慎';
+  return '中立';
+}
+
+function summarizeProgramText(title, desc) {
+  const cleanTitle = String(title || '').replace(/【[^】]+】/g, '').replace(/《[^》]+》/g, '').trim();
+  const lines = String(desc || '')
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(s => s.length >= 8 && !/^https?:\/\//i.test(s) && !/訂閱|按讚|開啟小鈴鐺|粉絲團|LINE群|詐騙|Podcast|版權|主持人|播出時間/i.test(s));
+  const picked = lines.slice(0, 2).join('；');
+  const combined = picked ? `${cleanTitle}。${picked}` : cleanTitle;
+  return combined.slice(0, 140) + (combined.length > 140 ? '…' : '');
+}
+
+function parseYoutubeAtom(xml, programName) {
+  const items = [];
+  const entries = xml.match(/<entry>([\s\S]*?)<\/entry>/g) || [];
+  for (const ent of entries.slice(0, 12)) {
+    const title = decodeXml((ent.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '');
+    const link = (ent.match(/<link[^>]*rel="alternate"[^>]*href="([^"]+)"/) || ent.match(/<link[^>]*href="([^"]+)"/) || [])[1] || '';
+    const pub = (ent.match(/<published>([\s\S]*?)<\/published>/) || [])[1] || '';
+    const desc = decodeXml((ent.match(/<media:description>([\s\S]*?)<\/media:description>/) || [])[1] || '');
+    const date = pub ? pub.slice(0, 10) : '';
+    if (title && link) {
+      items.push({ program: programName, title, desc, link, date });
+    }
+  }
+  return items;
+}
+
+async function fetchFinancialPrograms(holdings) {
+  const feedResults = await Promise.all(
+    PROGRAM_FEEDS.map(async f => {
+      try {
+        const r = await safeFetch(f.url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/atom+xml, text/xml' } });
+        if (!r.ok) return [];
+        return parseYoutubeAtom(await r.text(), f.name);
+      } catch (_) {
+        return [];
+      }
+    })
+  );
+
+  // 補抓 Google 新聞財經節目／達人觀點（針對使用者前 4 檔持股）
+  const topNames = holdings.slice(0, 4).map(h => h.name || h.symbol).filter(Boolean);
+  let newsItems = [];
+  if (topNames.length > 0) {
+    try {
+      const q = `(${topNames.join(' OR ')}) (理財達人秀 OR 鈔錢部署 OR 錢線百分百 OR 財經一路發 OR 達人觀點)`;
+      const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`;
+      const nr = await safeFetch(rssUrl, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/rss+xml, text/xml' } });
+      if (nr.ok) {
+        newsItems = parseRssItems(await nr.text()).map(n => ({
+          program: n.source || '財經觀點',
+          title: n.title,
+          desc: '',
+          link: n.link,
+          date: n.date
+        }));
+      }
+    } catch (_) {}
+  }
+
+  const allRaw = [...feedResults.flat(), ...newsItems];
+  const seen = new Set();
+  const results = [];
+
+  for (const item of allRaw) {
+    if (!item.link || seen.has(item.link)) continue;
+    seen.add(item.link);
+    const haystack = `${item.title} ${item.desc}`;
+    const matched = [];
+    for (const h of holdings) {
+      const aliases = Array.from(new Set([h.symbol, h.name, ...(STOCK_ALIAS_MAP[h.symbol] || [])].filter(Boolean)));
+      if (aliases.some(a => a.length >= 2 && haystack.includes(a))) {
+        matched.push({ symbol: h.symbol, name: h.name || h.symbol });
+      }
+    }
+    results.push({
+      program: item.program,
+      title: item.title,
+      summary: summarizeProgramText(item.title, item.desc),
+      sentiment: classifySentiment(haystack),
+      matchedStocks: matched,
+      link: item.link,
+      date: item.date || ''
+    });
+  }
+
+  // 優先排序：命中庫存持股的節目放最前面，其次依日期新到舊
+  results.sort((a, b) => {
+    const aHit = a.matchedStocks.length > 0 ? 1 : 0;
+    const bHit = b.matchedStocks.length > 0 ? 1 : 0;
+    if (aHit !== bHit) return bHit - aHit;
+    return String(b.date).localeCompare(String(a.date));
+  });
+
+  return results.slice(0, 30);
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (String(req.query.programs || '') === '1') {
+    try {
+      const syms = String(req.query.symbols || '').split(',').map(s => s.trim()).filter(Boolean);
+      const names = String(req.query.names || '').split(',').map(s => s.trim());
+      const holdings = syms.map((symbol, i) => ({ symbol, name: names[i] || symbol }));
+      const items = await fetchFinancialPrograms(holdings);
+      res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+      return res.status(200).json({ items, count: items.length, fetchedAt: new Date().toISOString() });
+    } catch (err) {
+      return res.status(502).json({ error: 'Failed to fetch financial programs', message: err.message });
+    }
   }
 
   if (String(req.query.ptt || '') === '1') {

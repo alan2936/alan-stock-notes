@@ -449,6 +449,61 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ historyBySymbol });
     }
 
+    if (String(req.query.screener || '') === '1') {
+      const [bwRes, dayRes, revRes] = await Promise.all([
+        safeFetch('https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : []).catch(() => []),
+        safeFetch('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : []).catch(() => []),
+        safeFetch('https://openapi.twse.com.tw/v1/opendata/t187ap05_L', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : []).catch(() => [])
+      ]);
+      const dayMap = {};
+      if (Array.isArray(dayRes)) {
+        for (const row of dayRes) {
+          const code = String(row.Code || '').trim();
+          const close = Number(String(row.ClosingPrice || '').replace(/,/g, '').trim());
+          const chg = Number(String(row.Change || '').replace(/,/g, '').trim());
+          if (!code || !(close > 0)) continue;
+          const prev = close - (Number.isNaN(chg) ? 0 : chg);
+          const pct = prev > 0 && !Number.isNaN(chg) ? (chg / prev) * 100 : 0;
+          dayMap[code] = { price: Number(close.toFixed(2)), pct: Number(pct.toFixed(2)) };
+        }
+      }
+      const revMap = {};
+      if (Array.isArray(revRes)) {
+        for (const row of revRes) {
+          const code = String(row['公司代號'] || '').trim();
+          const yoy = Number(String(row['營業收入-去年同月增減(%)'] || '').replace(/,/g, '').trim());
+          if (code && !Number.isNaN(yoy)) revMap[code] = Number(yoy.toFixed(2));
+        }
+      }
+      const items = [];
+      if (Array.isArray(bwRes)) {
+        for (const row of bwRes) {
+          const code = String(row.Code || '').trim();
+          if (!code || !/^\d{4,6}$/.test(code)) continue;
+          const rawPe = String(row.PEratio ?? '').trim();
+          const rawDy = String(row.DividendYield ?? '').trim();
+          const rawPb = String(row.PBratio ?? '').trim();
+          const pe = rawPe ? Number(rawPe) : NaN;
+          const dy = rawDy ? Number(rawDy) : NaN;
+          const pb = rawPb ? Number(rawPb) : NaN;
+          const dInfo = dayMap[code] || { price: 0, pct: 0 };
+          if (!(dInfo.price > 0)) continue;
+          items.push({
+            symbol: code,
+            name: String(row.Name || '').trim(),
+            price: dInfo.price,
+            pct: dInfo.pct,
+            pe: !Number.isNaN(pe) && pe > 0 ? Number(pe.toFixed(2)) : null,
+            yield: !Number.isNaN(dy) && dy >= 0 ? Number(dy.toFixed(2)) : 0,
+            pb: !Number.isNaN(pb) && pb > 0 ? Number(pb.toFixed(2)) : null,
+            revYoy: revMap[code] !== undefined ? revMap[code] : null
+          });
+        }
+      }
+      res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+      return res.status(200).json({ items, count: items.length });
+    }
+
     if (String(req.query.sectors || '') === '1') {
       const { sectors, dataDate } = await fetchTwseSectorHeatmap();
       res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
