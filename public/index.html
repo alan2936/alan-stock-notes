@@ -5473,7 +5473,7 @@
           const idx = viewSeries.findIndex(d => d.date >= ev.exDate);
           if (idx >= 0 && ev.exDate >= viewSeries[0].date) addEv(idx, `除息 ${ev.cashPerShare || ''}`, '#0D9488');
         });
-        (stock?.txList || []).filter(t => t.type === '股利').forEach(t => {
+        state.transactions.filter(t => t.symbol === sym && t.type === '股利').forEach(t => {
           const idx = viewSeries.findIndex(d => d.date >= t.date);
           if (idx >= 0 && t.date >= viewSeries[0].date) addEv(idx, '配息', '#0D9488');
         });
