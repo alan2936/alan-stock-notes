@@ -907,7 +907,8 @@
                 <span id="holdings-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">0 檔持股</span>
               </div>
             </div>
-            <div class="overflow-x-auto">
+            <div id="current-holdings-mobile" class="sm:hidden space-y-2.5 tabular-nums"></div>
+            <div class="hidden sm:block overflow-x-auto">
               <table class="w-full text-sm text-left">
                 <thead>
                   <tr class="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
@@ -1356,10 +1357,20 @@
                 </div>
               </div>
               <div id="strategy-review-panel" class="mb-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3.5 space-y-2"></div>
+              <div id="records-batch-bar" class="hidden mb-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span id="records-batch-count" class="font-semibold text-teal-800 dark:text-teal-200">已選取 0 筆</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="batch-edit-acct-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 font-semibold">批次改帳戶</button>
+                  <button id="batch-edit-sym-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 font-semibold">批次改代號</button>
+                  <button id="batch-delete-tx-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold">批次刪除</button>
+                  <button id="batch-clear-sel-btn" type="button" class="px-2 py-1 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200">取消</button>
+                </div>
+              </div>
               <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
                 <table class="w-full text-sm text-left">
-                  <thead class="sticky top-0 bg-white dark:bg-slate-900">
+                  <thead class="sticky top-0 bg-white dark:bg-slate-900 z-10">
                     <tr class="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                      <th class="py-2.5 pr-1.5 w-6"><input id="records-select-all" type="checkbox" class="w-3.5 h-3.5 rounded text-teal-600" title="全選目前篩選結果" /></th>
                       <th class="py-2.5 pr-2">代碼</th>
                       <th class="py-2.5 px-2">類型</th>
                       <th class="py-2.5 px-2">日期</th>
@@ -1695,14 +1706,12 @@
       </main>
 
       <!-- #3 手機版固定底部 5 顆 Tab 導覽列 -->
-      <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-0.5 py-1.5 grid grid-cols-7 text-[10px] shadow-lg">
-        <button type="button" data-tab="assets" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-teal-600 dark:text-teal-400 font-bold"><span>📊</span><span>資產</span></button>
-        <button type="button" data-tab="holdings" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>💼</span><span>持倉</span></button>
-        <button type="button" data-tab="pulse" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚡</span><span>動向</span></button>
-        <button type="button" data-tab="records" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>🧾</span><span>紀錄</span></button>
-        <button type="button" data-tab="watchlist" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⭐</span><span>自選</span></button>
-        <button type="button" data-tab="backtest" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚖️</span><span>回測</span></button>
-        <button type="button" data-tab="news" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>📰</span><span>新聞</span></button>
+      <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 grid grid-cols-5 text-[11px] shadow-lg">
+        <button type="button" data-tab="assets" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-teal-600 dark:text-teal-400 font-bold"><span>📊</span><span>資產</span></button>
+        <button type="button" data-tab="holdings" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>💼</span><span>持倉</span></button>
+        <button type="button" data-tab="pulse" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚡</span><span>動向</span></button>
+        <button type="button" data-tab="records" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>🧾</span><span>紀錄</span></button>
+        <button type="button" data-tab="watchlist" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⭐</span><span>自選</span></button>
       </nav>
 
       <!-- Footer -->
@@ -1750,14 +1759,14 @@
           </div>
           <div>
             <label class="block text-xs text-slate-500 mb-1">Supabase anon (public) Key</label>
-            <input id="setting-sb-key" type="password" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+            <input id="setting-sb-key" type="password" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
           </div>
           <button id="save-sb-config-btn" type="button" class="w-full py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">儲存 Supabase 設定</button>
         </div>
         <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Gemini API Key（截圖辨識 / 問 AI / 深度總評用）</label>
-            <input id="setting-gemini-key" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+            <input id="setting-gemini-key" type="password" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="AIza..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
             <div class="mt-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/60 p-2.5 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
               <div class="font-bold text-indigo-700 dark:text-indigo-300">✨ 3 步驟免費申請（免綁信用卡，僅存於你自己的瀏覽器）：</div>
               <div>1. 點擊前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 underline font-semibold">Google AI Studio ↗</a> 並用 Google 帳號登入</div>
@@ -1972,6 +1981,9 @@
       '2317': { d1: -0.80, d5: 1.10, d20: 4.30, ytd: 28.1 },
       '2881': { d1: 0.40, d5: 1.35, d20: 5.70, ytd: 24.8 }
     };
+    const liveTwseD1 = {};
+    let lastLivePriceMeta = null;
+    const selectedRecordIds = new Set();
 
     let marketTab = 'indices';
     let liveMarketData = {
@@ -2420,7 +2432,7 @@
         body.innerHTML = `
           <p class="text-xs text-slate-500">請先填入您的 Supabase Project URL 與 anon Key，即可啟用跨裝置登入與同步。</p>
           <div><label class="block text-xs text-slate-500 mb-1">Project URL</label><input id="cm-sb-url" type="url" placeholder="https://xxxxx.supabase.co" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" /></div>
-          <div><label class="block text-xs text-slate-500 mb-1">anon (public) Key</label><input id="cm-sb-key" type="password" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" /></div>
+          <div><label class="block text-xs text-slate-500 mb-1">anon (public) Key</label><input id="cm-sb-key" type="password" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" /></div>
           <button id="cm-save-creds" type="button" class="w-full py-2 rounded-xl bg-teal-600 text-white font-semibold">儲存並前往登入</button>
         `;
         document.getElementById('cm-save-creds').onclick = async () => {
@@ -2824,7 +2836,7 @@
         totalTgt += Number(tgt);
         return `
           <div class="flex items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-lg">
-            <div class="min-w-0"><strong>${h.symbol}</strong> ${h.name} <span class="text-slate-400">(目前 ${curPct}%)</span></div>
+            <div class="min-w-0"><strong>${escHtml(h.symbol)}</strong> ${escHtml(h.name)} <span class="text-slate-400">(目前 ${curPct}%)</span></div>
             <div class="flex items-center gap-1 shrink-0">
               <span class="text-slate-400">目標</span>
               <input type="number" step="1" min="0" max="100" value="${tgt}" data-rebal-sym="${h.symbol}" class="rebal-tgt-input w-16 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-right tabular-nums font-semibold" />
@@ -2887,7 +2899,10 @@
       heroEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">⚡ 今日庫存動向日報</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">⚡ 今日庫存動向日報</h2>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${lastLivePriceMeta ? `${escHtml(lastLivePriceMeta.source)} ${escHtml(lastLivePriceMeta.time)}` : '同步報價中…'}</span>
+            </div>
             <p class="text-xs text-slate-400 mt-0.5">${summaryLine}</p>
           </div>
           <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${diffTwii >= 0 ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'}">${diffTwii >= 0 ? `領先大盤 +${diffTwii.toFixed(2)}%` : `落後大盤 ${diffTwii.toFixed(2)}%`}</span>
@@ -2937,16 +2952,16 @@
         holdings.forEach(h => {
           const al = state.alerts[h.symbol];
           if (al && ((al.high && h.curPrice >= al.high) || (al.low && h.curPrice <= al.low))) {
-            alertRows.push({ tag: '價格達標', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200', text: `${h.symbol} ${h.name} 現價 ${h.curPrice} 已觸發你設定的警示價！` });
+            alertRows.push({ tag: '價格達標', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200', text: `${escHtml(h.symbol)} ${escHtml(h.name)} 現價 ${h.curPrice} 已觸發你設定的警示價！` });
           }
           const d1 = DEMO_PERF[h.symbol]?.d1;
           if (typeof d1 === 'number' && Math.abs(d1) >= 3) {
-            alertRows.push({ tag: '異常波動', cls: d1 > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', text: `${h.symbol} ${h.name} 今日波動達 ${fmtPct(d1)}` });
+            alertRows.push({ tag: '異常波動', cls: d1 > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', text: `${escHtml(h.symbol)} ${escHtml(h.name)} 今日波動達 ${fmtPct(d1)}` });
           }
           if ((livePunishList || []).some(x => x.symbol === h.symbol)) {
-            alertRows.push({ tag: '處置股', cls: 'bg-red-600 text-white', text: `${h.symbol} ${h.name} 目前列為處置股，請留意撮合時間` });
+            alertRows.push({ tag: '處置股', cls: 'bg-red-600 text-white', text: `${escHtml(h.symbol)} ${escHtml(h.name)} 目前列為處置股，請留意撮合時間` });
           } else if ((liveNoticeList || []).some(x => x.symbol === h.symbol)) {
-            alertRows.push({ tag: '注意股', cls: 'bg-amber-100 text-amber-800', text: `${h.symbol} ${h.name} 目前列為上市注意股` });
+            alertRows.push({ tag: '注意股', cls: 'bg-amber-100 text-amber-800', text: `${escHtml(h.symbol)} ${escHtml(h.name)} 目前列為上市注意股` });
           }
         });
         (state.watchlist || []).forEach(w => {
@@ -3181,7 +3196,11 @@
         if (Array.isArray(json.macro) && json.macro.length > 0) liveMarketData.macro = json.macro;
         if (json.perfMap) {
           Object.keys(json.perfMap).forEach(k => {
-            DEMO_PERF[k] = json.perfMap[k];
+            const next = { ...json.perfMap[k] };
+            if (typeof liveTwseD1[k] === 'number') {
+              next.d1 = liveTwseD1[k];
+            }
+            DEMO_PERF[k] = next;
           });
         }
         renderMarketCards();
@@ -3874,7 +3893,7 @@
         const sharePct = totalAllMv > 0 ? ((d.totalMarketValue / totalAllMv) * 100).toFixed(1) : '0.0';
         const isSel = state.selectedAccount === acc;
         return `
-          <button type="button" data-jump-acct="${acc}" class="jump-acct-btn text-left rounded-xl p-3.5 border transition-colors ${isSel ? 'border-teal-500 bg-teal-50/50 dark:bg-teal-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-teal-400'} space-y-1.5">
+          <button type="button" data-jump-acct="${escHtml(acc)}" class="jump-acct-btn text-left rounded-xl p-3.5 border transition-colors ${isSel ? 'border-teal-500 bg-teal-50/50 dark:bg-teal-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-teal-400'} space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-sm text-slate-900 dark:text-white">${escHtml(acc)}</span>
               <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold">${sharePct}%</span>
@@ -5968,26 +5987,74 @@
         `;
       }).join('') || '<tr><td colspan="8" class="py-6 text-center text-slate-400">目前無持有部位</td></tr>';
 
-      // Stock Performance Table (含 加權指數 與 S&P 500 基準列)
+      const mobHoldEl = document.getElementById('current-holdings-mobile');
+      if (mobHoldEl) {
+        mobHoldEl.innerHTML = data.activeHoldings.map(h => {
+          const unrealPct = h.totalCost > 0 ? (h.unrealized / h.totalCost) * 100 : 0;
+          const d1 = typeof DEMO_PERF[h.symbol]?.d1 === 'number' ? DEMO_PERF[h.symbol].d1 : null;
+          return `
+            <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-3 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <button type="button" data-chart-sym="${escHtml(h.symbol)}" class="open-chart-btn text-left min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-900 dark:text-white text-sm">${escHtml(h.symbol)}</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 truncate">${escHtml(h.name)}</span>
+                    ${d1 !== null ? `<span class="text-[11px] font-semibold ${pnlColorClass(d1)}">${fmtPct(d1)}</span>` : ''}
+                  </div>
+                  <div class="mt-0.5 flex flex-wrap gap-1">${renderNoticePunishBadge(h.symbol)}${renderEtfPremiumBadge(h.symbol)}</div>
+                </button>
+                <div class="text-right shrink-0">
+                  <div class="text-sm font-bold ${pnlColorClass(h.unrealized)}">${fmtMoney(h.unrealized, true)}</div>
+                  <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${pnlBadgeClass(unrealPct)}">${fmtPct(unrealPct)}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/60 text-[11px] items-center">
+                <div><div class="text-slate-400">股數</div><div class="font-semibold text-slate-800 dark:text-slate-100">${h.shares.toLocaleString('zh-TW')}</div></div>
+                <div><div class="text-slate-400">均價</div><div class="font-semibold text-slate-800 dark:text-slate-100">${h.avgCost.toFixed(2)}</div></div>
+                <div>
+                  <div class="text-slate-400">現價</div>
+                  <input type="number" step="0.1" value="${h.curPrice}" data-price-sym="${escHtml(h.symbol)}" class="inline-price-input w-full max-w-[68px] px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-right" />
+                </div>
+                <div class="text-right"><div class="text-slate-400">市值</div><div class="font-semibold text-slate-800 dark:text-slate-100">${fmtMoney(h.marketValue)}</div></div>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 pt-1">
+                <button type="button" data-chart-sym="${escHtml(h.symbol)}" class="open-chart-btn px-2 py-1 rounded-md border border-teal-200 dark:border-teal-800 text-teal-600 dark:text-teal-400 text-[11px] font-medium">走勢／健檢</button>
+                <button type="button" data-alert-sym="${escHtml(h.symbol)}" class="open-alert-btn px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-[11px]">警示</button>
+                <button type="button" data-split-sym="${escHtml(h.symbol)}" class="open-split-btn px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-[11px]">分割</button>
+              </div>
+            </div>
+          `;
+        }).join('') || '<div class="py-6 text-center text-slate-400 text-sm">目前無持有部位</div>';
+      }
+
+      // Stock Performance Table (含 加權指數 與 S&P 500 基準列；無資料顯示 --，不顯示假數字)
       const benchmarks = [
-        { symbol: '', name: '加權指數', isBenchmark: true, ...(DEMO_PERF['^TWII'] || { d1: 0, d5: 0, d20: 0, ytd: 0 }) },
-        { symbol: '', name: 'S&P 500', isBenchmark: true, ...(DEMO_PERF['^GSPC'] || { d1: 0, d5: 0, d20: 0, ytd: 0 }) }
+        { symbol: '', name: '加權指數', isBenchmark: true, ...(DEMO_PERF['^TWII'] || { d1: null, d5: null, d20: null, ytd: null }) },
+        { symbol: '', name: 'S&P 500', isBenchmark: true, ...(DEMO_PERF['^GSPC'] || { d1: null, d5: null, d20: null, ytd: null }) }
       ];
       const perfRows = [
         ...benchmarks,
         ...data.activeHoldings.map(h => {
-          const p = DEMO_PERF[h.symbol] || { d1: 0.4, d5: 1.2, d20: 2.8, ytd: 10.5 };
+          const p = DEMO_PERF[h.symbol] || { d1: null, d5: null, d20: null, ytd: null };
           return { symbol: h.symbol, name: h.name, isBenchmark: false, ...p };
         })
-      ].sort((a, b) => state.perfSort.asc ? a[state.perfSort.key] - b[state.perfSort.key] : b[state.perfSort.key] - a[state.perfSort.key]);
+      ].sort((a, b) => {
+        const av = typeof a[state.perfSort.key] === 'number' ? a[state.perfSort.key] : (state.perfSort.asc ? Infinity : -Infinity);
+        const bv = typeof b[state.perfSort.key] === 'number' ? b[state.perfSort.key] : (state.perfSort.asc ? Infinity : -Infinity);
+        return state.perfSort.asc ? av - bv : bv - av;
+      });
+
+      const fmtPerfCell = v => typeof v === 'number'
+        ? `<span class="${pnlColorClass(v)}">${fmtPct(v)}</span>`
+        : '<span class="text-slate-400">--</span>';
 
       document.getElementById('stock-perf-tbody').innerHTML = perfRows.map(r => `
         <tr class="${r.isBenchmark ? 'benchmark-row italic text-slate-600 dark:text-slate-300' : ''}">
-          <td class="py-2.5 pr-3 font-medium">${r.isBenchmark ? r.name : `${r.symbol} ${r.name}`}</td>
-          <td class="py-2.5 px-2 text-right font-semibold ${pnlColorClass(r.d1)}">${fmtPct(r.d1)}</td>
-          <td class="py-2.5 px-2 text-right font-semibold ${pnlColorClass(r.d5)}">${fmtPct(r.d5)}</td>
-          <td class="py-2.5 px-2 text-right font-semibold ${pnlColorClass(r.d20)}">${fmtPct(r.d20)}</td>
-          <td class="py-2.5 pl-2 text-right font-semibold ${pnlColorClass(r.ytd)}">${fmtPct(r.ytd)}</td>
+          <td class="py-2.5 pr-3 font-medium">${r.isBenchmark ? escHtml(r.name) : `${escHtml(r.symbol)} ${escHtml(r.name)}`}</td>
+          <td class="py-2.5 px-2 text-right font-semibold">${fmtPerfCell(r.d1)}</td>
+          <td class="py-2.5 px-2 text-right font-semibold">${fmtPerfCell(r.d5)}</td>
+          <td class="py-2.5 px-2 text-right font-semibold">${fmtPerfCell(r.d20)}</td>
+          <td class="py-2.5 pl-2 text-right font-semibold">${fmtPerfCell(r.ytd)}</td>
         </tr>
       `).join('');
 
@@ -6069,23 +6136,38 @@
         '配股': 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300'
       };
 
+      const validIds = new Set(state.transactions.map(x => x.id));
+      Array.from(selectedRecordIds).forEach(id => { if (!validIds.has(id)) selectedRecordIds.delete(id); });
+      const batchBar = document.getElementById('records-batch-bar');
+      const batchCount = document.getElementById('records-batch-count');
+      if (batchBar && batchCount) {
+        batchBar.classList.toggle('hidden', selectedRecordIds.size === 0);
+        batchCount.textContent = `已選取 ${selectedRecordIds.size} 筆`;
+      }
+      const selAllEl = document.getElementById('records-select-all');
+      if (selAllEl) {
+        selAllEl.checked = list.length > 0 && list.every(t => selectedRecordIds.has(t.id));
+      }
+
       document.getElementById('records-tbody').innerHTML = list.map(t => {
         const amt = t.shares * t.price;
+        const checked = selectedRecordIds.has(t.id) ? 'checked' : '';
         return `
           <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+            <td class="py-2.5 pr-1.5"><input type="checkbox" data-sel-tx="${escHtml(t.id)}" class="sel-tx-chk w-3.5 h-3.5 rounded text-teal-600" ${checked} /></td>
             <td class="py-2.5 pr-2 font-semibold">${escHtml(t.symbol)} <span class="text-xs font-normal text-slate-400">${escHtml(t.name || '')}</span> <span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400">${escHtml(inferAccount(t))}</span></td>
-            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badgeMap[t.type] || ''}">${t.type}</span></td>
-            <td class="py-2.5 px-2 text-xs text-slate-500">${t.date}</td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badgeMap[t.type] || ''}">${escHtml(t.type)}</span></td>
+            <td class="py-2.5 px-2 text-xs text-slate-500">${escHtml(t.date)}</td>
             <td class="py-2.5 px-2 text-right">${t.shares.toLocaleString('zh-TW')}</td>
             <td class="py-2.5 px-2 text-right">${t.price}</td>
             <td class="py-2.5 px-2 text-right font-medium">${fmtMoney(amt)}</td>
             <td class="py-2.5 pl-2 text-right whitespace-nowrap">
-              <button type="button" data-edit-id="${t.id}" class="edit-tx-btn p-1 rounded hover:bg-teal-50 dark:hover:bg-teal-950/50 text-slate-400 hover:text-teal-600 mr-1" title="編輯">✎</button>
-              <button type="button" data-del-id="${t.id}" class="del-tx-btn p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600" title="刪除">×</button>
+              <button type="button" data-edit-id="${escHtml(t.id)}" class="edit-tx-btn p-1 rounded hover:bg-teal-50 dark:hover:bg-teal-950/50 text-slate-400 hover:text-teal-600 mr-1" title="編輯">✎</button>
+              <button type="button" data-del-id="${escHtml(t.id)}" class="del-tx-btn p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600" title="刪除">×</button>
             </td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="7" class="py-6 text-center text-slate-400">無符合條件的紀錄</td></tr>';
+      }).join('') || '<tr><td colspan="8" class="py-6 text-center text-slate-400">無符合條件的紀錄</td></tr>';
     }
 
     let liveNewsItems = null;
@@ -7454,10 +7536,15 @@
           Object.keys(fetched).forEach(sym => {
             if (fetched[sym] && fetched[sym].price > 0) {
               state.prices[sym] = fetched[sym].price;
-              const chg = Number(fetched[sym].change || 0);
-              const prevP = fetched[sym].price - chg;
-              if (prevP > 0) {
-                const realD1 = Number(((chg / prevP) * 100).toFixed(2));
+              const realD1 = typeof fetched[sym].pct === 'number'
+                ? fetched[sym].pct
+                : (() => {
+                    const chg = Number(fetched[sym].change || 0);
+                    const prevP = fetched[sym].price - chg;
+                    return prevP > 0 ? Number(((chg / prevP) * 100).toFixed(2)) : null;
+                  })();
+              if (typeof realD1 === 'number' && !Number.isNaN(realD1)) {
+                liveTwseD1[sym] = realD1;
                 DEMO_PERF[sym] = { ...(DEMO_PERF[sym] || { d5: 0, d20: 0, ytd: 0 }), d1: realD1 };
               }
               if (fetched[sym].name) {
@@ -7473,6 +7560,14 @@
             }
           });
           if (updatedCount > 0) {
+            const nowT = new Date();
+            const hhmm = `${String(nowT.getHours()).padStart(2, '0')}:${String(nowT.getMinutes()).padStart(2, '0')}`;
+            const firstItem = Object.values(fetched).find(x => x && x.date);
+            lastLivePriceMeta = {
+              time: hhmm,
+              date: firstItem?.date || '',
+              source: firstItem?.source === 'MIS' ? '證交所即時報價' : '證交所／櫃買收盤價'
+            };
             saveState();
             renderAll();
             if (!silent) showToast('已從證交所／櫃買中心更新 ' + updatedCount + ' 檔最新收盤價');
@@ -7838,7 +7933,33 @@
         `;
       });
 
-      // Delegated events for Holdings tab
+      // Delegated events for Holdings tab (桌機表格＋手機卡片共用)
+      const bindHoldingsPriceChange = e => {
+        if (e.target.classList.contains('inline-price-input')) {
+          const sym = e.target.dataset.priceSym;
+          const val = Number(e.target.value);
+          if (val > 0) {
+            state.prices[sym] = val;
+            saveState();
+            renderAll();
+            showToast(`已更新 ${sym} 現價為 ${val}`);
+          }
+        }
+      };
+      document.getElementById('current-holdings-mobile')?.addEventListener('change', bindHoldingsPriceChange);
+      document.getElementById('current-holdings-mobile')?.addEventListener('click', e => {
+        const btn = e.target.closest('.open-chart-btn, .open-alert-btn, .open-split-btn');
+        if (!btn) return;
+        if (btn.classList.contains('open-chart-btn')) {
+          openStockChartModal(btn.dataset.chartSym);
+        } else if (btn.classList.contains('open-alert-btn')) {
+          const fake = document.querySelector(`#current-holdings-tbody .open-alert-btn[data-alert-sym="${btn.dataset.alertSym}"]`);
+          if (fake) fake.click();
+        } else if (btn.classList.contains('open-split-btn')) {
+          const fake = document.querySelector(`#current-holdings-tbody .open-split-btn[data-split-sym="${btn.dataset.splitSym}"]`);
+          if (fake) fake.click();
+        }
+      });
       document.getElementById('current-holdings-tbody').addEventListener('change', e => {
         if (e.target.classList.contains('inline-price-input')) {
           const sym = e.target.dataset.priceSym;
@@ -8451,6 +8572,81 @@
         showToast(`已新增 ${symbol} ${state.selectedTxType}紀錄`);
       });
 
+      document.getElementById('records-select-all')?.addEventListener('change', e => {
+        const chks = document.querySelectorAll('#records-tbody .sel-tx-chk');
+        chks.forEach(c => {
+          const id = c.dataset.selTx;
+          if (e.target.checked) selectedRecordIds.add(id); else selectedRecordIds.delete(id);
+        });
+        renderRecordsTab();
+      });
+
+      document.getElementById('records-tbody').addEventListener('change', e => {
+        if (e.target.classList.contains('sel-tx-chk')) {
+          const id = e.target.dataset.selTx;
+          if (e.target.checked) selectedRecordIds.add(id); else selectedRecordIds.delete(id);
+          renderRecordsTab();
+        }
+      });
+
+      document.getElementById('batch-clear-sel-btn')?.addEventListener('click', () => {
+        selectedRecordIds.clear();
+        renderRecordsTab();
+      });
+
+      document.getElementById('batch-edit-acct-btn')?.addEventListener('click', async () => {
+        if (selectedRecordIds.size === 0) return;
+        const target = prompt(`要將已選取的 ${selectedRecordIds.size} 筆紀錄改到哪個券商／帳戶？`, state.accounts[0] || '國泰證券');
+        if (!target || !target.trim()) return;
+        const acctName = target.trim();
+        if (!state.accounts.includes(acctName)) state.accounts.push(acctName);
+        const changed = [];
+        state.transactions.forEach(t => {
+          if (selectedRecordIds.has(t.id)) {
+            t.account = acctName;
+            changed.push(t);
+          }
+        });
+        selectedRecordIds.clear();
+        saveState();
+        renderAll();
+        await pushTransactionsBatchToCloud(changed);
+        showToast(`已將 ${changed.length} 筆紀錄移至「${acctName}」並同步`);
+      });
+
+      document.getElementById('batch-edit-sym-btn')?.addEventListener('click', async () => {
+        if (selectedRecordIds.size === 0) return;
+        const target = prompt(`要將已選取的 ${selectedRecordIds.size} 筆紀錄改成哪個股票代碼？（例如 00685L）`);
+        if (!target || !target.trim()) return;
+        const newSym = target.trim().toUpperCase();
+        const changed = [];
+        state.transactions.forEach(t => {
+          if (selectedRecordIds.has(t.id)) {
+            t.symbol = newSym;
+            if (TW_STOCK_NAMES[newSym]) t.name = TW_STOCK_NAMES[newSym];
+            changed.push(t);
+          }
+        });
+        selectedRecordIds.clear();
+        saveState();
+        renderAll();
+        await pushTransactionsBatchToCloud(changed);
+        showToast(`已將 ${changed.length} 筆紀錄代碼改為 ${newSym} 並同步`);
+      });
+
+      document.getElementById('batch-delete-tx-btn')?.addEventListener('click', () => {
+        if (selectedRecordIds.size === 0) return;
+        const cnt = selectedRecordIds.size;
+        if (!confirm(`確定要刪除已選取的 ${cnt} 筆交易紀錄嗎？此動作無法復原。`)) return;
+        const ids = Array.from(selectedRecordIds);
+        state.transactions = state.transactions.filter(t => !selectedRecordIds.has(t.id));
+        selectedRecordIds.clear();
+        ids.forEach(id => deleteTransactionFromCloud(id));
+        saveState();
+        renderAll();
+        showToast(`已刪除 ${cnt} 筆交易紀錄`);
+      });
+
       document.getElementById('records-tbody').addEventListener('click', e => {
         const editBtn = e.target.closest('.edit-tx-btn');
         if (editBtn) {
@@ -8459,9 +8655,10 @@
           document.getElementById('action-modal-title').textContent = `編輯 ${tx.symbol} ${tx.name || ''} 紀錄`;
           document.getElementById('action-modal-body').innerHTML = `
             <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block text-xs text-slate-500 mb-1">股票代碼</label><input id="edit-tx-symbol" type="text" value="${escHtml(tx.symbol)}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 uppercase font-semibold" /></div>
               <div><label class="block text-xs text-slate-500 mb-1">類型</label><select id="edit-tx-type" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"><option value="買入" ${tx.type==='買入'?'selected':''}>買入</option><option value="賣出" ${tx.type==='賣出'?'selected':''}>賣出</option><option value="股利" ${tx.type==='股利'?'selected':''}>股利</option><option value="配股" ${tx.type==='配股'?'selected':''}>配股</option></select></div>
-              <div><label class="block text-xs text-slate-500 mb-1">日期</label><input id="edit-tx-date" type="date" value="${tx.date}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
             </div>
+            <div><label class="block text-xs text-slate-500 mb-1">日期</label><input id="edit-tx-date" type="date" value="${tx.date}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
             <div class="grid grid-cols-2 gap-2.5">
               <div><label class="block text-xs text-slate-500 mb-1">股數</label><input id="edit-tx-shares" type="number" step="1" value="${tx.shares}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums" /></div>
               <div><label class="block text-xs text-slate-500 mb-1">單價／每股股利</label><input id="edit-tx-price" type="number" step="0.0001" value="${tx.price}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums" /></div>
@@ -8474,6 +8671,11 @@
           `;
           openModal('action-modal');
           document.getElementById('save-edit-tx-btn').onclick = () => {
+            const newSym = document.getElementById('edit-tx-symbol').value.trim().toUpperCase();
+            if (newSym && newSym !== tx.symbol) {
+              tx.symbol = newSym;
+              if (TW_STOCK_NAMES[newSym]) tx.name = TW_STOCK_NAMES[newSym];
+            }
             tx.type = document.getElementById('edit-tx-type').value;
             tx.date = document.getElementById('edit-tx-date').value;
             tx.shares = Number(document.getElementById('edit-tx-shares').value) || 0;
