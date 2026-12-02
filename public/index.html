@@ -1536,12 +1536,13 @@
               <input id="news-search-input" type="text" placeholder="輸入股票代碼、名稱或關鍵字搜尋（如 2330、巴逆逆、00878）" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
               <button id="news-search-btn" type="button" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium">搜尋</button>
             </div>
-            <!-- #4 新聞情緒 × 股價疊加圖 -->
-            <div id="news-sentiment-chart-box" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3.5 space-y-2">
+            <!-- #4 新聞多空比例條 × 近 10 日走勢對照 -->
+            <div id="news-sentiment-chart-box" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3.5 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span id="news-sent-chart-title" class="font-bold text-slate-800 dark:text-slate-100">📈 新聞情緒 × 股價走勢對照</span>
+                <span id="news-sent-chart-title" class="font-bold text-slate-800 dark:text-slate-100">📈 新聞多空氣氛 × 近 10 日走勢</span>
                 <span id="news-sent-summary" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
               </div>
+              <div id="news-sent-ratio-bar" class="space-y-1.5"></div>
               <div class="relative h-40">
                 <canvas id="news-sentiment-chart"></canvas>
               </div>
@@ -2262,6 +2263,13 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+    function safeHttpUrl(raw) {
+      try {
+        const u = new URL(String(raw || '').trim());
+        if (u.protocol === 'https:' || u.protocol === 'http:') return u.href;
+      } catch (_) {}
+      return '#';
     }
 
     let remoteSbConfig = null;
@@ -4886,9 +4894,9 @@
         const onUserAbort = () => reqAbort.abort();
         userAbort.signal.addEventListener('abort', onUserAbort, { once: true });
         try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.geminiApiKey },
             signal: reqAbort.signal,
             body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
           });
@@ -4917,7 +4925,7 @@
 
       if (onStatus) onStatus('自動搜尋其他可用純文字 Flash 模型...');
       try {
-        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiApiKey)}`, { signal: userAbort.signal });
+        const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', { signal: userAbort.signal, headers: { 'x-goog-api-key': state.geminiApiKey } });
         if (listRes.ok) {
           const listJson = await listRes.json();
           const candidates = (listJson.models || [])
@@ -6199,6 +6207,7 @@
       const box = document.getElementById('news-sentiment-chart-box');
       const titleEl = document.getElementById('news-sent-chart-title');
       const sumEl = document.getElementById('news-sent-summary');
+      const ratioEl = document.getElementById('news-sent-ratio-bar');
       const canvasEl = document.getElementById('news-sentiment-chart');
       if (!box || !canvasEl || !Array.isArray(items) || items.length === 0) {
         if (box) box.classList.add('hidden');
@@ -6216,13 +6225,46 @@
         const d = it.date || toLocalIso(new Date());
         const sc = scoreTitle(it.title || '');
         if (sc > 0) pos++; else if (sc < 0) neg++; else neu++;
-        byDate[d] = (byDate[d] || 0) + sc;
+        if (!byDate[d]) byDate[d] = { pos: 0, neu: 0, neg: 0, net: 0, count: 0 };
+        if (sc > 0) byDate[d].pos++; else if (sc < 0) byDate[d].neg++; else byDate[d].neu++;
+        byDate[d].net += sc;
+        byDate[d].count++;
       });
-      const dates = Object.keys(byDate).sort();
+
+      const total = Math.max(1, pos + neu + neg);
+      const posPct = Math.round((pos / total) * 100);
+      const negPct = Math.round((neg / total) * 100);
+      const neuPct = Math.max(0, 100 - posPct - negPct);
+      const moodLabel = pos > neg ? '偏多氣氛' : neg > pos ? '偏空警戒' : '多空中立';
+      const moodCls = pos > neg
+        ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300'
+        : neg > pos
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+          : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
+
+      if (ratioEl) {
+        ratioEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full font-bold ${moodCls}">${moodLabel}</span>
+              <span class="text-red-500 font-semibold">利多 ${pos} 則 (${posPct}%)</span>
+              <span class="text-slate-400">中立 ${neu}</span>
+              <span class="text-emerald-500 font-semibold">偏空 ${neg} 則 (${negPct}%)</span>
+            </div>
+            <span class="text-[10px] text-slate-400">共分析 ${items.length} 則新聞標題</span>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700">
+            ${posPct > 0 ? `<div style="width:${posPct}%" class="bg-red-500 h-full"></div>` : ''}
+            ${neuPct > 0 ? `<div style="width:${neuPct}%" class="bg-slate-400/70 h-full"></div>` : ''}
+            ${negPct > 0 ? `<div style="width:${negPct}%" class="bg-emerald-500 h-full"></div>` : ''}
+          </div>
+        `;
+      }
+
       const symMatch = String(queryStr || '').match(/\b(00\d{2,4}[A-Z]?|[1-9]\d{3})\b/i);
       const targetSym = symMatch ? symMatch[1].toUpperCase() : '^TWII';
       const hist = realHistoryMap[targetSym] || [];
-      if (targetSym !== '^TWII' && hist.length === 0 && window.location.protocol.startsWith('http') && !renderNewsSentimentChart._fetching?.[targetSym]) {
+      if (hist.length === 0 && window.location.protocol.startsWith('http') && !renderNewsSentimentChart._fetching?.[targetSym]) {
         renderNewsSentimentChart._fetching = renderNewsSentimentChart._fetching || {};
         renderNewsSentimentChart._fetching[targetSym] = true;
         fetch('/api/market?historySymbol=' + encodeURIComponent(targetSym))
@@ -6235,44 +6277,63 @@
           })
           .catch(() => {});
       }
-      const priceMap = {};
-      hist.forEach(h => { priceMap[h.date] = h.close; });
-      const prices = dates.map(d => priceMap[d] ?? null);
-      const hasPrices = prices.some(v => v !== null);
 
-      if (titleEl) titleEl.textContent = `📈 新聞情緒 × ${targetSym === '^TWII' ? '台股大盤' : targetSym} 走勢對照`;
-      if (sumEl) sumEl.textContent = `利多 ${pos} · 中立 ${neu} · 偏空 ${neg}`;
+      const recent10 = hist.slice(-10);
+      if (titleEl) titleEl.textContent = `📈 新聞多空氣氛 × ${targetSym === '^TWII' ? '台股大盤' : targetSym} 近 10 日走勢`;
+      if (sumEl) sumEl.textContent = recent10.length > 0 ? '圓點顏色＝當日新聞氣氛' : '載入近 10 日走勢中…';
 
       if (newsSentimentChart) newsSentimentChart.destroy();
-      const datasets = [{
-        type: 'bar',
-        label: '當日新聞情緒分數',
-        data: dates.map(d => byDate[d]),
-        backgroundColor: dates.map(d => byDate[d] > 0 ? 'rgba(239, 68, 68, 0.75)' : byDate[d] < 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(148, 163, 184, 0.5)'),
-        borderRadius: 4,
-        yAxisID: 'y'
-      }];
-      if (hasPrices) {
-        datasets.push({
-          type: 'line',
-          label: targetSym === '^TWII' ? '加權指數' : `${targetSym} 收盤價`,
-          data: prices,
-          borderColor: '#F59E0B',
-          borderWidth: 2,
-          pointRadius: 3,
-          spanGaps: true,
-          yAxisID: 'y1'
-        });
-      }
+      if (recent10.length === 0) return;
+
+      const labels = recent10.map(h => h.date.slice(5));
+      const closes = recent10.map(h => h.close);
+      const ptRadii = recent10.map(h => (byDate[h.date] ? 5.5 : 2.5));
+      const ptColors = recent10.map(h => {
+        const info = byDate[h.date];
+        if (!info) return '#F59E0B';
+        if (info.net > 0) return '#EF4444';
+        if (info.net < 0) return '#10B981';
+        return '#94A3B8';
+      });
+
       newsSentimentChart = new Chart(canvasEl.getContext('2d'), {
-        data: { labels: dates.map(d => d.slice(5)), datasets },
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: targetSym === '^TWII' ? '加權指數（近 10 交易日）' : `${targetSym} 收盤價（近 10 交易日）`,
+            data: closes,
+            borderColor: '#F59E0B',
+            backgroundColor: 'rgba(245, 158, 11, 0.12)',
+            fill: true,
+            tension: 0.25,
+            borderWidth: 2,
+            pointRadius: ptRadii,
+            pointHoverRadius: 7,
+            pointBackgroundColor: ptColors,
+            pointBorderColor: '#0F172A',
+            pointBorderWidth: 1.5
+          }]
+        },
         options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                afterLabel: ctx => {
+                  const dt = recent10[ctx.dataIndex]?.date;
+                  const info = dt ? byDate[dt] : null;
+                  if (!info) return '當日無抓到此關鍵字新聞';
+                  return `當日新聞 ${info.count} 則：利多 ${info.pos} · 中立 ${info.neu} · 偏空 ${info.neg}`;
+                }
+              }
+            }
+          },
           scales: {
-            x: { grid: { display: false } },
-            y: { position: 'left', grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { stepSize: 1 } },
-            ...(hasPrices ? { y1: { position: 'right', grid: { display: false } } } : {})
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { position: 'right', grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { font: { size: 10 } } }
           }
         }
       });
@@ -6283,10 +6344,10 @@
       if (Array.isArray(liveNewsItems) && liveNewsItems.length > 0) {
         renderNewsSentimentChart(liveNewsItems, document.getElementById('news-search-input')?.value || keyword || '台股');
         listEl.innerHTML = liveNewsItems.map(n => `
-          <a href="${n.link}" target="_blank" rel="noopener noreferrer" class="block rounded-xl border border-slate-200 dark:border-slate-800 p-4 hover:border-teal-400 transition-colors space-y-2">
+          <a href="${escHtml(safeHttpUrl(n.link))}" target="_blank" rel="noopener noreferrer" class="block rounded-xl border border-slate-200 dark:border-slate-800 p-4 hover:border-teal-400 transition-colors space-y-2">
             <div class="flex items-center justify-between text-xs">
-              <span class="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-300 font-semibold">${n.source || '財經新聞'}</span>
-              <span class="text-slate-400">${n.date || ''}</span>
+              <span class="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-300 font-semibold">${escHtml(n.source || '財經新聞')}</span>
+              <span class="text-slate-400">${escHtml(n.date || '')}</span>
             </div>
             <h3 class="font-bold text-slate-900 dark:text-white leading-snug">${escHtml(n.title)}</h3>
             <div class="text-xs text-teal-600 dark:text-teal-400">點擊閱讀原文 ↗</div>
@@ -6369,7 +6430,7 @@
 
       const hots = data.hotPosts || [];
       hotEl.innerHTML = hots.map(p => `
-        <a href="${escHtml(p.link)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/60 hover:border-teal-400 transition-colors">
+        <a href="${escHtml(safeHttpUrl(p.link))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/60 hover:border-teal-400 transition-colors">
           <div class="flex items-center gap-2 min-w-0">
             <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${p.nrec === '爆' ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'}">${escHtml(p.nrec)}</span>
             <span class="font-medium text-slate-800 dark:text-slate-100 truncate">${escHtml(p.title)}</span>
@@ -6389,7 +6450,7 @@
         };
         chatEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <a href="${escHtml(cs.link)}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-slate-900 dark:text-white hover:text-teal-600">${escHtml(cs.title)} ↗</a>
+            <a href="${escHtml(safeHttpUrl(cs.link))}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-slate-900 dark:text-white hover:text-teal-600">${escHtml(cs.title)} ↗</a>
             <span class="text-xs text-slate-500 dark:text-slate-400">已統計 <strong class="text-slate-800 dark:text-slate-100 tabular-nums">${Number(cs.totalPushes || 0).toLocaleString('zh-TW')}</strong> 則推文</span>
           </div>
           <div class="space-y-1.5 text-xs">
@@ -6589,7 +6650,7 @@
               <div class="font-bold text-slate-900 dark:text-white text-[13px] leading-snug">${escHtml(it.title)}</div>
               <p class="text-slate-600 dark:text-slate-300 leading-relaxed text-xs">${escHtml(it.summary || '')}</p>
               <div class="flex items-center justify-between gap-2 pt-0.5">
-                <a href="${escHtml(it.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:border-teal-500 hover:text-teal-600 dark:hover:text-teal-400 transition-colors">資料來源 ↗</a>
+                <a href="${escHtml(safeHttpUrl(it.link))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:border-teal-500 hover:text-teal-600 dark:hover:text-teal-400 transition-colors">資料來源 ↗</a>
               </div>
             </div>
           </div>
@@ -6782,9 +6843,9 @@
             const ctrl = new AbortController();
             const abortTimer = setTimeout(() => ctrl.abort(), 20000);
             try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.geminiApiKey },
                 signal: ctrl.signal,
                 body: JSON.stringify({
                   contents: [{
@@ -6814,7 +6875,7 @@
           }
           if (!rawText) {
             try {
-              const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiApiKey)}`);
+              const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', { headers: { 'x-goog-api-key': state.geminiApiKey } });
               if (listRes.ok) {
                 const listJson = await listRes.json();
                 const candidates = (listJson.models || [])
