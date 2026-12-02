@@ -711,190 +711,6 @@
             </div>
           </div>
 
-          <!-- 新資金再平衡買進計算機 -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-            <button type="button" data-collapse="rebalance-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-              <div>
-                <h2 class="text-base font-bold text-slate-900 dark:text-white">新資金「再平衡」加碼計算機</h2>
-                <p class="text-xs text-slate-400 mt-0.5">設定理想持股比例，輸入本次加碼金額即算出建議買進股數</p>
-              </div>
-              <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1">
-                <span class="collapse-text">展開</span>
-                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
-              </span>
-            </button>
-            <div id="rebalance-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4 text-sm">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs text-slate-500">本次投入金額（元）：</span>
-                  <input id="rebalance-cash-input" type="number" value="30000" min="1000" step="1000" class="w-32 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                </div>
-                <span id="rebalance-target-sum" class="text-xs font-semibold text-slate-500">目標佔比合計：--%</span>
-              </div>
-              <div id="rebalance-rows" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
-              <button id="run-rebalance-btn" type="button" class="w-full py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">計算再平衡買進配置</button>
-              <div id="rebalance-result" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 text-xs space-y-1.5"></div>
-            </div>
-          </div>
-
-          <!-- Portfolio Smart Analysis Card (Indigo accent) -->
-          <!-- #3 股票質押維持率 & 追繳防斷頭監控 + #4 FIRE 財務自由時間軸 -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- 股票質押維持率監控 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-              <button type="button" data-collapse="pledge-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                <div>
-                  <h2 class="text-base font-bold text-slate-900 dark:text-white">股票質押維持率 & 防斷頭監控</h2>
-                  <p class="text-xs text-slate-400 mt-0.5">連動目前持倉市值，即時試算整戶維持率與距離追繳線的安全跌幅</p>
-                </div>
-                <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1 shrink-0 ml-2">
-                  <span class="collapse-text">展開</span>
-                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
-                </span>
-              </button>
-              <div id="pledge-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5 text-xs">
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-slate-500 mb-1">擔保品市值（預設自動帶入持倉）</label>
-                    <input id="pledge-collateral-input" type="number" min="0" step="10000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                  </div>
-                  <div>
-                    <label class="block text-slate-500 mb-1">已質押借款金額（元）</label>
-                    <input id="pledge-loan-input" type="number" min="0" step="10000" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                  </div>
-                  <div>
-                    <label class="block text-slate-500 mb-1">借款年利率（%）</label>
-                    <input id="pledge-rate-input" type="number" min="0" max="15" step="0.05" value="2.5" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                  </div>
-                  <div>
-                    <label class="block text-slate-500 mb-1">券商追繳維持率門檻</label>
-                    <select id="pledge-line-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-                      <option value="130" selected>130%（常見傳統追繳線）</option>
-                      <option value="120">120%（2026 新制最低門檻）</option>
-                      <option value="140">140%（保守自設警戒線）</option>
-                    </select>
-                  </div>
-                </div>
-                <div id="pledge-result-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 space-y-1.5"></div>
-              </div>
-            </div>
-
-            <!-- FIRE 財務自由時間軸 & 退休提領蒙地卡羅模擬 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-              <button type="button" data-collapse="fire-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                <div>
-                  <h2 class="text-base font-bold text-slate-900 dark:text-white">FIRE 財務自由 ＆ 退休提領模擬</h2>
-                  <p class="text-xs text-slate-400 mt-0.5">累積期時間軸 ＋ 1,000 次蒙地卡羅提領成功率、通膨與上下限模擬</p>
-                </div>
-                <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1 shrink-0 ml-2">
-                  <span class="collapse-text">展開</span>
-                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
-                </span>
-              </button>
-              <div id="fire-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5 text-xs">
-                <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
-                  <button type="button" data-fire-tab="accum" class="fire-sub-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm">📈 累積期時間軸</button>
-                  <button type="button" data-fire-tab="retire" class="fire-sub-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">🎲 退休提領＆蒙地卡羅</button>
-                </div>
-
-                <!-- Subtab 1: 累積期 -->
-                <div id="fire-tab-accum" class="space-y-3.5">
-                  <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label class="block text-slate-500 mb-1">每月持續投入（元）</label>
-                      <input id="fire-monthly-save" type="number" min="0" step="1000" value="30000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">退休後每月生活費（元）</label>
-                      <input id="fire-monthly-spend" type="number" min="10000" step="5000" value="50000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">預期年化報酬率（%）</label>
-                      <input id="fire-return-rate" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">安全提領率（%）</label>
-                      <input id="fire-swr-rate" type="number" min="2" max="8" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                  </div>
-                  <div id="fire-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1"></div>
-                  <div class="relative h-44">
-                    <canvas id="fire-projection-chart"></canvas>
-                  </div>
-                </div>
-
-                <!-- Subtab 2: 退休提領 & 蒙地卡羅模擬 (YP-Finance 風格) -->
-                <div id="fire-tab-retire" class="hidden space-y-3.5">
-                  <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <div class="flex items-center justify-between mb-1">
-                        <label class="text-slate-500">初始退休資金（萬元）</label>
-                        <button id="mc-use-networth-btn" type="button" class="text-[10px] text-teal-600 dark:text-teal-400 font-semibold hover:underline">帶入目前淨值</button>
-                      </div>
-                      <input id="mc-init-wan" type="number" min="50" step="50" value="1000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">退休提領年數（年）</label>
-                      <input id="mc-years" type="number" min="5" max="50" step="5" value="30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div class="col-span-2">
-                      <label class="block text-slate-500 mb-1">提領策略</label>
-                      <div class="grid grid-cols-2 gap-2">
-                        <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
-                          <input type="radio" name="mc-strategy" value="pct" checked class="text-teal-600" />
-                          <span>百分比提領（依當年資產%）</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
-                          <input type="radio" name="mc-strategy" value="fixed" class="text-teal-600" />
-                          <span>固定金額提領（隨通膨調升）</span>
-                        </label>
-                      </div>
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">年提領率（%）</label>
-                      <input id="mc-swr" type="number" min="1" max="15" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">年通膨率（%）</label>
-                      <input id="mc-inflation" type="number" min="0" max="10" step="0.5" value="2.5" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">預期年化報酬（%）</label>
-                      <input id="mc-ret" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">市場年化波動率（%）</label>
-                      <input id="mc-vol" type="number" min="3" max="35" step="1" value="16" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">每年最小提領（萬元，0=不限）</label>
-                      <input id="mc-min-wan" type="number" min="0" step="5" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-slate-500 mb-1">每年最大提領（萬元，0=不限）</label>
-                      <input id="mc-max-wan" type="number" min="0" step="5" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px]">
-                      <button type="button" data-mc-view="balance" class="mc-view-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">資產終值曲線</button>
-                      <button type="button" data-mc-view="withdraw" class="mc-view-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">每年提領金額</button>
-                    </div>
-                    <button id="mc-run-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm">🎲 執行 1,000 次模擬</button>
-                  </div>
-                  <div id="mc-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-2"></div>
-                  <div class="relative h-52">
-                    <canvas id="mc-retire-chart"></canvas>
-                  </div>
-                  <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60 p-2.5 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
-                    <div><strong>百分比提領</strong>：每年依當年剩餘資產比例提領，遇股災自動縮減花費、較不易提早破產；可搭配最小／最大提領上下限做護欄。</div>
-                    <div><strong>固定金額提領</strong>：首年依提領率決定生活費，之後每年按通膨率調升，不受股市漲跌影響（類似經典 4% 法則）。</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <!-- #5 每月資產里程碑快照牆 -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1825,16 +1641,204 @@
               <canvas id="bt-annual-chart"></canvas>
             </div>
           </div>
+
+          <!-- 資產配置、質押與 FIRE 退休試算工具 -->
+          <div class="pt-2 space-y-6">
+          <!-- 新資金再平衡買進計算機 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <button type="button" data-collapse="rebalance-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">新資金「再平衡」加碼計算機</h2>
+                <p class="text-xs text-slate-400 mt-0.5">設定理想持股比例，輸入本次加碼金額即算出建議買進股數</p>
+              </div>
+              <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1">
+                <span class="collapse-text">展開</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+              </span>
+            </button>
+            <div id="rebalance-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4 text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-slate-500">本次投入金額（元）：</span>
+                  <input id="rebalance-cash-input" type="number" value="30000" min="1000" step="1000" class="w-32 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                </div>
+                <span id="rebalance-target-sum" class="text-xs font-semibold text-slate-500">目標佔比合計：--%</span>
+              </div>
+              <div id="rebalance-rows" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+              <button id="run-rebalance-btn" type="button" class="w-full py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">計算再平衡買進配置</button>
+              <div id="rebalance-result" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 text-xs space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Portfolio Smart Analysis Card (Indigo accent) -->
+          <!-- #3 股票質押維持率 & 追繳防斷頭監控 + #4 FIRE 財務自由時間軸 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 股票質押維持率監控 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+              <button type="button" data-collapse="pledge-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">股票質押維持率 & 防斷頭監控</h2>
+                  <p class="text-xs text-slate-400 mt-0.5">連動目前持倉市值，即時試算整戶維持率與距離追繳線的安全跌幅</p>
+                </div>
+                <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1 shrink-0 ml-2">
+                  <span class="collapse-text">展開</span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+                </span>
+              </button>
+              <div id="pledge-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-slate-500 mb-1">擔保品市值（預設自動帶入持倉）</label>
+                    <input id="pledge-collateral-input" type="number" min="0" step="10000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">已質押借款金額（元）</label>
+                    <input id="pledge-loan-input" type="number" min="0" step="10000" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">借款年利率（%）</label>
+                    <input id="pledge-rate-input" type="number" min="0" max="15" step="0.05" value="2.5" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">券商追繳維持率門檻</label>
+                    <select id="pledge-line-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                      <option value="130" selected>130%（常見傳統追繳線）</option>
+                      <option value="120">120%（2026 新制最低門檻）</option>
+                      <option value="140">140%（保守自設警戒線）</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="pledge-result-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 space-y-1.5"></div>
+              </div>
+            </div>
+
+            <!-- FIRE 財務自由時間軸 & 退休提領蒙地卡羅模擬 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+              <button type="button" data-collapse="fire-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">FIRE 財務自由 ＆ 退休提領模擬</h2>
+                  <p class="text-xs text-slate-400 mt-0.5">累積期時間軸 ＋ 1,000 次蒙地卡羅提領成功率、通膨與上下限模擬</p>
+                </div>
+                <span class="text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-1 shrink-0 ml-2">
+                  <span class="collapse-text">展開</span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+                </span>
+              </button>
+              <div id="fire-panel" class="hidden px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5 text-xs">
+                <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
+                  <button type="button" data-fire-tab="accum" class="fire-sub-btn px-3 py-1.5 rounded-md bg-teal-600 text-white font-semibold shadow-sm">📈 累積期時間軸</button>
+                  <button type="button" data-fire-tab="retire" class="fire-sub-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">🎲 退休提領＆蒙地卡羅</button>
+                </div>
+
+                <!-- Subtab 1: 累積期 -->
+                <div id="fire-tab-accum" class="space-y-3.5">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-slate-500 mb-1">每月持續投入（元）</label>
+                      <input id="fire-monthly-save" type="number" min="0" step="1000" value="30000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">退休後每月生活費（元）</label>
+                      <input id="fire-monthly-spend" type="number" min="10000" step="5000" value="50000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">預期年化報酬率（%）</label>
+                      <input id="fire-return-rate" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">安全提領率（%）</label>
+                      <input id="fire-swr-rate" type="number" min="2" max="8" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                  </div>
+                  <div id="fire-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1"></div>
+                  <div class="relative h-44">
+                    <canvas id="fire-projection-chart"></canvas>
+                  </div>
+                </div>
+
+                <!-- Subtab 2: 退休提領 & 蒙地卡羅模擬 (YP-Finance 風格) -->
+                <div id="fire-tab-retire" class="hidden space-y-3.5">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <label class="text-slate-500">初始退休資金（萬元）</label>
+                        <button id="mc-use-networth-btn" type="button" class="text-[10px] text-teal-600 dark:text-teal-400 font-semibold hover:underline">帶入目前淨值</button>
+                      </div>
+                      <input id="mc-init-wan" type="number" min="50" step="50" value="1000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">退休提領年數（年）</label>
+                      <input id="mc-years" type="number" min="5" max="50" step="5" value="30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div class="col-span-2">
+                      <label class="block text-slate-500 mb-1">提領策略</label>
+                      <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
+                          <input type="radio" name="mc-strategy" value="pct" checked class="text-teal-600" />
+                          <span>百分比提領（依當年資產%）</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
+                          <input type="radio" name="mc-strategy" value="fixed" class="text-teal-600" />
+                          <span>固定金額提領（隨通膨調升）</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">年提領率（%）</label>
+                      <input id="mc-swr" type="number" min="1" max="15" step="0.5" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">年通膨率（%）</label>
+                      <input id="mc-inflation" type="number" min="0" max="10" step="0.5" value="2.5" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">預期年化報酬（%）</label>
+                      <input id="mc-ret" type="number" min="1" max="20" step="0.5" value="8" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">市場年化波動率（%）</label>
+                      <input id="mc-vol" type="number" min="3" max="35" step="1" value="16" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">每年最小提領（萬元，0=不限）</label>
+                      <input id="mc-min-wan" type="number" min="0" step="5" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 mb-1">每年最大提領（萬元，0=不限）</label>
+                      <input id="mc-max-wan" type="number" min="0" step="5" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px]">
+                      <button type="button" data-mc-view="balance" class="mc-view-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">資產終值曲線</button>
+                      <button type="button" data-mc-view="withdraw" class="mc-view-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">每年提領金額</button>
+                    </div>
+                    <button id="mc-run-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm">🎲 執行 1,000 次模擬</button>
+                  </div>
+                  <div id="mc-summary-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-2"></div>
+                  <div class="relative h-52">
+                    <canvas id="mc-retire-chart"></canvas>
+                  </div>
+                  <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60 p-2.5 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+                    <div><strong>百分比提領</strong>：每年依當年剩餘資產比例提領，遇股災自動縮減花費、較不易提早破產；可搭配最小／最大提領上下限做護欄。</div>
+                    <div><strong>固定金額提領</strong>：首年依提領率決定生活費，之後每年按通膨率調升，不受股市漲跌影響（類似經典 4% 法則）。</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
         </section>
       </main>
 
-      <!-- #3 手機版固定底部 5 顆 Tab 導覽列 -->
-      <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 grid grid-cols-5 text-[11px] shadow-lg">
-        <button type="button" data-tab="assets" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-teal-600 dark:text-teal-400 font-bold"><span>📊</span><span>資產</span></button>
-        <button type="button" data-tab="holdings" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>💼</span><span>持倉</span></button>
-        <button type="button" data-tab="pulse" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚡</span><span>動向</span></button>
-        <button type="button" data-tab="records" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>🧾</span><span>紀錄</span></button>
-        <button type="button" data-tab="watchlist" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⭐</span><span>自選</span></button>
+      <!-- #3 手機版固定底部 6 顆 Tab 導覽列（依日常看盤→新聞→回測→記帳順序） -->
+      <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-0.5 py-1.5 grid grid-cols-6 text-[10.5px] shadow-lg">
+        <button type="button" data-tab="assets" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-teal-600 dark:text-teal-400 font-bold"><span>📊</span><span>資產</span></button>
+        <button type="button" data-tab="holdings" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>💼</span><span>持倉</span></button>
+        <button type="button" data-tab="pulse" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚡</span><span>動向</span></button>
+        <button type="button" data-tab="news" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>📰</span><span>新聞</span></button>
+        <button type="button" data-tab="backtest" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>⚖️</span><span>回測</span></button>
+        <button type="button" data-tab="records" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 font-medium"><span>🧾</span><span>紀錄</span></button>
       </nav>
 
       <!-- Footer -->
@@ -4815,21 +4819,25 @@
             {
               label: '我的投資組合 (%)',
               data: mySeries,
-              borderColor: '#0D9488',
-              backgroundColor: 'rgba(13, 148, 136, 0.12)',
+              borderColor: '#22D3EE',
+              backgroundColor: 'rgba(34, 211, 238, 0.08)',
               fill: true,
-              tension: 0.3,
-              borderWidth: 2.5,
-              pointRadius: 2
+              tension: 0.25,
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              order: 2
             },
             {
               label: `${targetSym} 含股利 (%)`,
               data: tgtSeries,
-              borderColor: '#6366F1',
-              borderDash: [5, 4],
-              tension: 0.3,
-              borderWidth: 2,
-              pointRadius: 0
+              borderColor: '#F59E0B',
+              borderDash: [6, 3],
+              tension: 0.25,
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              order: 1
             }
           ]
         },
