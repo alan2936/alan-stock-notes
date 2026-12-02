@@ -1933,7 +1933,8 @@
   <script>
     // Known Taiwan Stock Dictionary
     const TW_STOCK_NAMES = {
-      '2330': '台積電', '00663L': '群益臺灣加權正2',
+      '2330': '台積電', '00685L': '群益臺灣加權正2',
+      '00663L': '國泰臺灣加權正2',
       '00631L': '元大台灣50正2',
       '0050': '元大台灣50', '00878': '國泰永續高股息', '0056': '元大高股息',
       '00919': '群益台灣精選高息', '2317': '鴻海', '2454': '聯發科', '2881': '富邦金',
@@ -8564,6 +8565,9 @@
         const norm = s => String(s || '').replace(/臺/g, '台').replace(/[\s*＊]/g, '').trim();
         const target = norm(rawName);
         if (!target) return '';
+        for (const tx of (state.transactions || [])) {
+          if (tx.symbol && tx.name && norm(tx.name) === target) return tx.symbol;
+        }
         for (const [k, v] of Object.entries(TW_STOCK_NAMES)) {
           if (norm(v) === target) return k;
         }
