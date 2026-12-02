@@ -2344,12 +2344,15 @@
       }
       if (lbl) lbl.textContent = '檢查中...';
 
-      // 檢查網址列是否有 OAuth 回調錯誤訊息
+      // 檢查網址列是否有 OAuth 回調錯誤訊息，讀取後立即清除避免重新整理重複跳出
       const urlParams = new URLSearchParams(window.location.search);
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const authErr = urlParams.get('error_description') || hashParams.get('error_description');
-      if (authErr) {
-        showToast('Google 登入失敗：' + decodeURIComponent(authErr));
+      if (authErr || urlParams.has('error') || hashParams.has('error')) {
+        try { window.history.replaceState(null, '', window.location.pathname); } catch (_) {}
+        if (authErr && !/OAuth state not found or expired/i.test(authErr)) {
+          showToast('Google 登入失敗：' + decodeURIComponent(authErr));
+        }
       }
 
       supabaseClient = window.supabase.createClient(url, key, {
