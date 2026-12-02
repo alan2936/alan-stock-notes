@@ -3075,15 +3075,22 @@
       }
 
       if (revEl) {
-        if (!pulseSelectedRevSym && holdings.length > 0) pulseSelectedRevSym = holdings[0].symbol;
+        const revHoldings = holdings.filter(h => !/^00/.test(h.symbol));
+        if ((!pulseSelectedRevSym || !revHoldings.some(h => h.symbol === pulseSelectedRevSym)) && revHoldings.length > 0) {
+          pulseSelectedRevSym = revHoldings[0].symbol;
+        } else if (revHoldings.length === 0) {
+          pulseSelectedRevSym = '';
+        }
         const revData = pulseSelectedRevSym ? pulseRevCache[pulseSelectedRevSym] : null;
         if (pulseSelectedRevSym && !revData && window.location.protocol.startsWith('http')) {
           fetchPulseRevenue(pulseSelectedRevSym);
         }
-        const pills = holdings.slice(0, 8).map(h => `
+        const pills = revHoldings.slice(0, 8).map(h => `
           <button type="button" data-pulse-rev="${escHtml(h.symbol)}" class="pulse-rev-btn px-2.5 py-1 rounded-full text-xs font-semibold ${h.symbol === pulseSelectedRevSym ? 'bg-teal-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${escHtml(h.name)}</button>
         `).join('');
-        let revBody = '<div class="text-xs text-slate-400 py-2">請先新增持股或點選上方股票查看最新單月營收</div>';
+        let revBody = revHoldings.length === 0
+          ? '<div class="text-xs text-slate-400 py-2">目前持股皆為 ETF（ETF 無月營收申報資料）。</div>'
+          : '<div class="text-xs text-slate-400 py-2">載入最新單月營收中…</div>';
         if (revData && !revData.empty) {
           revBody = `
             <div class="grid grid-cols-3 gap-2.5 text-xs tabular-nums pt-1">
@@ -3114,9 +3121,10 @@
       }
 
       if (divEl) {
-        const forecastTotal = (data.future12mDiv || []).reduce((s, v) => s + v, 0);
+        const proj = computeProjectedDividends(data);
+        const forecastTotal = proj.totalProjectedAnnual || 0;
         const avgMonthly = forecastTotal / 12;
-        const yoc = data.totalCost > 0 ? (forecastTotal / data.totalCost) * 100 : 0;
+        const yoc = proj.portfolioYoc || 0;
         divEl.innerHTML = `
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">💰 股利進帳與未來 12 個月預估</h3>
