@@ -1917,6 +1917,7 @@
               </div>
               <button id="scm-fs-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:border-teal-500 shrink-0">⤢ 橫向全螢幕</button>
             </div>
+            <div id="scm-ohlc-bar" class="hidden text-[11px] font-medium tabular-nums flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-slate-500 dark:text-slate-300"></div>
             <div class="scm-canvas-box relative h-64">
               <canvas id="stock-kline-chart"></canvas>
             </div>
@@ -1929,7 +1930,8 @@
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span class="font-semibold text-slate-500">技術指標副圖：</span>
               <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
-                <button type="button" data-sub-ind="kd" class="scm-sub-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">KD (9,3,3)</button>
+                <button type="button" data-sub-ind="vol" class="scm-sub-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">成交量</button>
+                <button type="button" data-sub-ind="kd" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">KD (9,3,3)</button>
                 <button type="button" data-sub-ind="macd" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">MACD</button>
                 <button type="button" data-sub-ind="rsi" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">RSI (14)</button>
                 <button type="button" data-sub-ind="off" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">隱藏</button>
@@ -2162,7 +2164,7 @@
     let scmActiveTab = 'ma';
     let scmChartRange = '3M';
     let scmCurrentContext = null;
-    let scmMaVisible = { close: true, ma: true, bb: false, avgCost: true, curPrice: true, buys: true };
+    let scmMaVisible = { close: true, ma: true, bb: false, avgCost: true, curPrice: true, buys: true, events: true };
     let scmRadarChart = null;
     let newsSentimentChart = null;
     let scmPkContext = null;
@@ -2182,7 +2184,7 @@
     let btSeriesCache = {};
     let stockTechSubChart = null;
     let chipsTrendChart = null;
-    let scmSubInd = 'kd';
+    let scmSubInd = 'vol';
     let scmAiChats = {};
     let futureDivChart = null;
     let liveEtfNavMap = {
@@ -5099,8 +5101,12 @@
       return days.map((date, i) => {
         const t = i / Math.max(1, n - 1);
         const wave = Math.sin(i * 0.19) * currentPrice * 0.03 + Math.cos(i * 0.07) * currentPrice * 0.02;
-        const close = i === n - 1 ? currentPrice : Number((base + (currentPrice - base) * t + wave).toFixed(2));
-        return { date, close: Math.max(1, close) };
+        const close = Math.max(1, i === n - 1 ? currentPrice : Number((base + (currentPrice - base) * t + wave).toFixed(2)));
+        const open = Math.max(1, Number((close * (1 + Math.sin(i * 1.1) * 0.012)).toFixed(2)));
+        const high = Number((Math.max(open, close) * (1 + Math.abs(Math.sin(i * 1.7)) * 0.01)).toFixed(2));
+        const low = Math.max(1, Number((Math.min(open, close) * (1 - Math.abs(Math.cos(i * 1.3)) * 0.01)).toFixed(2)));
+        const volume = Math.round((1500 + Math.abs(Math.sin(i * 0.8)) * 5000) * 1000);
+        return { date, open, high, low, close, volume };
       });
     }
 
@@ -5173,7 +5179,29 @@
       const ctx = document.getElementById('stock-tech-subchart').getContext('2d');
       if (stockTechSubChart) stockTechSubChart.destroy();
 
-      if (scmSubInd === 'kd') {
+      if (scmSubInd === 'vol') {
+        const isIdx = /^\^/.test(scmCurrentContext?.sym || '');
+        const vols = viewSeries.map(d => isIdx ? Math.round((d.volume || 0) / 1e8) : Math.round((d.volume || 0) / 1000));
+        const barColors = viewSeries.map((d, i) => {
+          const o = typeof d.open === 'number' ? d.open : (i > 0 ? viewSeries[i - 1].close : d.close);
+          return d.close >= o ? 'rgba(239, 68, 68, 0.85)' : 'rgba(16, 185, 129, 0.85)';
+        });
+        stockTechSubChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{ label: isIdx ? '成交值(億)' : '成交量(張)', data: vols, backgroundColor: barColors, borderRadius: 2 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 9 } } },
+              y: { grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { maxTicksLimit: 3, font: { size: 9 } } }
+            }
+          }
+        });
+      } else if (scmSubInd === 'kd') {
         const { kArr, dArr } = calcKdSeries(closes, 9);
         stockTechSubChart = new Chart(ctx, {
           type: 'line',
@@ -5314,8 +5342,10 @@
 
       const rangeBarEl = document.getElementById('scm-range-bar');
       const techStripEl = document.getElementById('scm-tech-strip');
+      const ohlcBarEl = document.getElementById('scm-ohlc-bar');
       if (rangeBarEl) rangeBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
       if (techStripEl) techStripEl.classList.toggle('hidden', scmActiveTab !== 'ma');
+      if (ohlcBarEl) ohlcBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
 
       if (scmActiveTab === 'ma') {
         zoneBadge.classList.add('hidden');
@@ -5348,11 +5378,12 @@
         const curPriceLine = viewSeries.map(() => lastClose);
 
         const toggleItems = [
-          { key: 'close', label: `收盤 ${lastClose}`, activeCls: 'bg-slate-900 dark:bg-white/15 border-slate-700 dark:border-white/70 text-white' },
+          { key: 'close', label: `K線 ${lastClose}`, activeCls: 'bg-red-50 dark:bg-red-950/60 border-red-400/80 text-red-600 dark:text-red-300' },
           { key: 'ma', label: '均線 5/20/60', activeCls: 'bg-amber-50 dark:bg-amber-950/60 border-amber-400/70 text-amber-700 dark:text-amber-300' },
           { key: 'bb', label: '布林(20,2)', activeCls: 'bg-pink-50 dark:bg-pink-950/60 border-pink-400/80 text-pink-700 dark:text-pink-300' },
           ...(avgCost > 0 ? [{ key: 'avgCost', label: `成本 ${avgCost.toFixed(2)}`, activeCls: 'bg-yellow-50 dark:bg-yellow-950/60 border-yellow-400/70 text-yellow-700 dark:text-yellow-300' }] : []),
-          { key: 'buys', label: '買賣點', activeCls: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400/70 text-emerald-700 dark:text-emerald-300' }
+          { key: 'buys', label: '買賣點', activeCls: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400/70 text-emerald-700 dark:text-emerald-300' },
+          { key: 'events', label: '事件標註', activeCls: 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400/70 text-indigo-700 dark:text-indigo-300' }
         ];
         document.getElementById('scm-subtitle').textContent = `近60日支撐 ${support60.toFixed(2)} · 壓力 ${resist60.toFixed(2)}${isReal ? '' : '（示範走勢）'}`;
 
@@ -5409,15 +5440,146 @@
         });
         renderScmPatternStats(fullSeries, closes, ma20All, bbUpperAll, bbLowerAll);
 
-        const isDarkTheme = document.documentElement.classList.contains('dark') || document.getElementById('scm-chart-stage')?.classList.contains('scm-stage-fs');
-        const closeLineColor = isDarkTheme ? '#F8FAFC' : '#0F172A';
+        const updateOhlcBar = idx => {
+          if (!ohlcBarEl || !viewSeries.length) return;
+          const i = idx >= 0 && idx < viewSeries.length ? idx : viewSeries.length - 1;
+          const pt = viewSeries[i];
+          const prevC = i > 0 ? viewSeries[i - 1].close : (pt.open || pt.close);
+          const op = typeof pt.open === 'number' ? pt.open : pt.close;
+          const hi = typeof pt.high === 'number' ? pt.high : Math.max(op, pt.close);
+          const lo = typeof pt.low === 'number' ? pt.low : Math.min(op, pt.close);
+          const chgPct = prevC > 0 ? ((pt.close - prevC) / prevC) * 100 : 0;
+          const cCls = pt.close >= op ? 'text-red-500' : 'text-emerald-500';
+          ohlcBarEl.innerHTML = `
+            <span class="text-slate-400">${pt.date.slice(5)}</span>
+            <span>開 <strong>${op.toFixed(2)}</strong></span>
+            <span>高 <strong class="text-red-400">${hi.toFixed(2)}</strong></span>
+            <span>低 <strong class="text-emerald-400">${lo.toFixed(2)}</strong></span>
+            <span>收 <strong class="${cCls}">${pt.close.toFixed(2)}</strong></span>
+            <span class="font-bold ${cCls}">${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%</span>
+          `;
+        };
+        updateOhlcBar(viewSeries.length - 1);
+
+        const eventMarkers = {};
+        const addEv = (idx, label, bg) => {
+          if (idx < 0 || idx >= viewSeries.length) return;
+          if (!eventMarkers[idx]) eventMarkers[idx] = { label, bg };
+        };
+        (liveUpcomingDivs || []).filter(ev => ev.symbol === sym && ev.exDate).forEach(ev => {
+          const idx = viewSeries.findIndex(d => d.date >= ev.exDate);
+          if (idx >= 0 && ev.exDate >= viewSeries[0].date) addEv(idx, `除息 ${ev.cashPerShare || ''}`, '#0D9488');
+        });
+        (stock?.txList || []).filter(t => t.type === '股利').forEach(t => {
+          const idx = viewSeries.findIndex(d => d.date >= t.date);
+          if (idx >= 0 && t.date >= viewSeries[0].date) addEv(idx, '配息', '#0D9488');
+        });
+        if (!isEtf(sym)) {
+          const seenYm = new Set();
+          viewSeries.forEach((d, idx) => {
+            const ym = d.date.slice(0, 7);
+            const day = Number(d.date.slice(8, 10));
+            if (day >= 9 && day <= 12 && !seenYm.has(ym)) {
+              seenYm.add(ym);
+              const isLatest = idx > viewSeries.length - 25 && scmCurrentContext.revenue?.yoy != null;
+              const yoyTxt = isLatest ? ` ${scmCurrentContext.revenue.yoy >= 0 ? '+' : ''}${scmCurrentContext.revenue.yoy}%` : '';
+              addEv(idx, `月營收${yoyTxt}`, '#B45309');
+            }
+          });
+        }
+
+        let minLow = Infinity, minLowIdx = 0, maxHigh = -Infinity, maxHighIdx = 0;
+        viewSeries.forEach((pt, idx) => {
+          const hi = typeof pt.high === 'number' ? pt.high : pt.close;
+          const lo = typeof pt.low === 'number' ? pt.low : pt.close;
+          if (hi > maxHigh) { maxHigh = hi; maxHighIdx = idx; }
+          if (lo < minLow) { minLow = lo; minLowIdx = idx; }
+        });
+        const yPad = Math.max(0.5, (maxHigh - minLow) * 0.1);
+
+        const klineOverlayPlugin = {
+          id: 'klineOverlayPlugin',
+          afterDatasetsDraw(chart) {
+            const { ctx: c, scales: { x, y }, chartArea } = chart;
+            if (!x || !y || !viewSeries.length) return;
+            c.save();
+            const step = viewSeries.length > 1 ? Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)) : 12;
+            const candleW = Math.max(2, Math.min(10, step * 0.62));
+
+            if (scmMaVisible.close) {
+              viewSeries.forEach((pt, i) => {
+                const px = x.getPixelForValue(i);
+                const op = typeof pt.open === 'number' ? pt.open : pt.close;
+                const hi = typeof pt.high === 'number' ? pt.high : Math.max(op, pt.close);
+                const lo = typeof pt.low === 'number' ? pt.low : Math.min(op, pt.close);
+                const isUp = pt.close >= op;
+                const col = isUp ? '#EF4444' : '#10B981';
+                const yHi = y.getPixelForValue(hi);
+                const yLo = y.getPixelForValue(lo);
+                const yOp = y.getPixelForValue(op);
+                const yCl = y.getPixelForValue(pt.close);
+                c.strokeStyle = col;
+                c.fillStyle = col;
+                c.lineWidth = 1.2;
+                c.beginPath();
+                c.moveTo(px, yHi);
+                c.lineTo(px, yLo);
+                c.stroke();
+                const top = Math.min(yOp, yCl);
+                const h = Math.max(2, Math.abs(yCl - yOp));
+                c.fillRect(px - candleW / 2, top, candleW, h);
+              });
+            }
+
+            if (scmMaVisible.events && viewSeries.length > 5) {
+              c.font = 'bold 10px sans-serif';
+              c.textBaseline = 'middle';
+              const drawPeakTag = (idx, val, isTop) => {
+                const px = x.getPixelForValue(idx);
+                const py = y.getPixelForValue(val);
+                const label = `${val.toFixed(2)}`;
+                const alignRight = px > chartArea.left + (chartArea.right - chartArea.left) * 0.65;
+                c.fillStyle = isTop ? '#F87171' : '#34D399';
+                c.textAlign = alignRight ? 'right' : 'left';
+                c.fillText(alignRight ? `${label}→` : `←${label}`, px + (alignRight ? -4 : 4), Math.max(chartArea.top + 8, Math.min(chartArea.bottom - 8, py)));
+              };
+              drawPeakTag(maxHighIdx, maxHigh, true);
+              drawPeakTag(minLowIdx, minLow, false);
+
+              let lastEvX = -999;
+              Object.keys(eventMarkers).map(Number).sort((a, b) => a - b).forEach(idx => {
+                const px = x.getPixelForValue(idx);
+                if (px - lastEvX < 52) return;
+                lastEvX = px;
+                const ev = eventMarkers[idx];
+                const pt = viewSeries[idx];
+                const hi = typeof pt.high === 'number' ? pt.high : pt.close;
+                const py = Math.max(chartArea.top + 14, y.getPixelForValue(hi) - 16);
+                c.font = 'bold 9.5px sans-serif';
+                const tw = c.measureText(ev.label).width;
+                const bw = tw + 10;
+                const bx = Math.max(chartArea.left + 2, Math.min(chartArea.right - bw - 2, px - bw / 2));
+                c.fillStyle = ev.bg;
+                c.beginPath();
+                c.roundRect(bx, py - 8, bw, 16, 4);
+                c.fill();
+                c.fillStyle = '#FFFFFF';
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillText(ev.label, bx + bw / 2, py);
+              });
+            }
+            c.restore();
+          }
+        };
+
         const datasets = [
-          { label: '收盤價', data: viewCloses, borderColor: closeLineColor, borderWidth: 2.8, pointRadius: 0, tension: 0.15, hidden: !scmMaVisible.close },
-          { label: 'MA5', data: ma5, borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
-          { label: 'MA20', data: ma20, borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
-          { label: 'MA60', data: ma60, borderColor: '#A855F7', borderWidth: 1.5, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
-          { label: '布林上軌', data: bbUpperAll.slice(offset), borderColor: 'rgba(244, 114, 182, 0.9)', borderWidth: 1.4, borderDash: [5, 4], pointRadius: 0, hidden: !scmMaVisible.bb },
-          { label: '布林下軌', data: bbLowerAll.slice(offset), borderColor: 'rgba(244, 114, 182, 0.9)', borderWidth: 1.4, borderDash: [5, 4], pointRadius: 0, hidden: !scmMaVisible.bb }
+          { label: '收盤價', data: viewCloses, borderColor: 'transparent', borderWidth: 0, pointRadius: 0, hidden: !scmMaVisible.close },
+          { label: 'MA5', data: ma5, borderColor: '#F59E0B', borderWidth: 1.4, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
+          { label: 'MA20', data: ma20, borderColor: '#3B82F6', borderWidth: 1.4, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
+          { label: 'MA60', data: ma60, borderColor: '#A855F7', borderWidth: 1.4, pointRadius: 0, tension: 0.2, hidden: !scmMaVisible.ma },
+          { label: '布林上軌', data: bbUpperAll.slice(offset), borderColor: 'rgba(244, 114, 182, 0.9)', borderWidth: 1.3, borderDash: [5, 4], pointRadius: 0, hidden: !scmMaVisible.bb },
+          { label: '布林下軌', data: bbLowerAll.slice(offset), borderColor: 'rgba(244, 114, 182, 0.9)', borderWidth: 1.3, borderDash: [5, 4], pointRadius: 0, hidden: !scmMaVisible.bb }
         ];
 
         if (avgCostLine.length > 0) {
@@ -5425,7 +5587,7 @@
             label: `均攤成本 (${avgCost.toFixed(2)})`,
             data: avgCostLine,
             borderColor: '#FACC15',
-            borderWidth: 1.5,
+            borderWidth: 1.4,
             borderDash: [5, 4],
             pointRadius: 0,
             fill: false,
@@ -5437,8 +5599,8 @@
           {
             label: `支撐 (${support60.toFixed(2)})`,
             data: viewSeries.map(() => support60),
-            borderColor: 'rgba(16, 185, 129, 0.7)',
-            borderWidth: 1.1,
+            borderColor: 'rgba(16, 185, 129, 0.5)',
+            borderWidth: 1,
             borderDash: [4, 4],
             pointRadius: 0,
             fill: false
@@ -5446,8 +5608,8 @@
           {
             label: `壓力 (${resist60.toFixed(2)})`,
             data: viewSeries.map(() => resist60),
-            borderColor: 'rgba(239, 68, 68, 0.7)',
-            borderWidth: 1.1,
+            borderColor: 'rgba(239, 68, 68, 0.5)',
+            borderWidth: 1,
             borderDash: [4, 4],
             pointRadius: 0,
             fill: false
@@ -5455,8 +5617,8 @@
           {
             label: `現價 (${lastClose})`,
             data: curPriceLine,
-            borderColor: '#2DD4BF',
-            borderWidth: 1.2,
+            borderColor: 'rgba(45, 212, 191, 0.7)',
+            borderWidth: 1,
             borderDash: [3, 4],
             pointRadius: 0,
             fill: false,
@@ -5469,8 +5631,8 @@
             borderWidth: 2,
             backgroundColor: '#14B8A6',
             pointStyle: 'circle',
-            pointRadius: 5.5,
-            pointHoverRadius: 7.5,
+            pointRadius: 5,
+            pointHoverRadius: 7,
             showLine: false,
             hidden: !scmMaVisible.buys
           },
@@ -5481,8 +5643,8 @@
             borderWidth: 2,
             backgroundColor: '#EF4444',
             pointStyle: 'circle',
-            pointRadius: 5.5,
-            pointHoverRadius: 7.5,
+            pointRadius: 5,
+            pointHoverRadius: 7,
             showLine: false,
             hidden: !scmMaVisible.buys
           }
@@ -5495,25 +5657,45 @@
             labels: viewSeries.map(d => d.date.slice(2, 7)),
             datasets
           },
+          plugins: [klineOverlayPlugin],
           options: {
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
+            onHover: (_, active) => {
+              if (active && active.length > 0) updateOhlcBar(active[0].index);
+            },
             plugins: {
               legend: { display: false },
               tooltip: {
                 callbacks: {
                   title: items => viewSeries[items[0].dataIndex]?.date || '',
+                  beforeBody: items => {
+                    const idx = items[0]?.dataIndex;
+                    const pt = viewSeries[idx];
+                    if (!pt) return [];
+                    const op = typeof pt.open === 'number' ? pt.open : pt.close;
+                    const hi = typeof pt.high === 'number' ? pt.high : pt.close;
+                    const lo = typeof pt.low === 'number' ? pt.low : pt.close;
+                    return [`開 ${op.toFixed(2)} · 高 ${hi.toFixed(2)} · 低 ${lo.toFixed(2)} · 收 ${pt.close.toFixed(2)}`];
+                  },
                   afterBody: items => {
-                    const note = pointNotes[items[0].dataIndex];
-                    return note ? ['● 交易紀錄: ' + note] : [];
+                    const idx = items[0]?.dataIndex;
+                    const out = [];
+                    if (eventMarkers[idx]) out.push('★ 事件: ' + eventMarkers[idx].label);
+                    if (pointNotes[idx]) out.push('● 交易紀錄: ' + pointNotes[idx]);
+                    return out;
                   }
                 }
               }
             },
             scales: {
-              x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
-              y: { grid: { color: 'rgba(148,163,184,0.15)' } }
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } },
+              y: {
+                suggestedMin: Math.max(0, minLow - yPad),
+                suggestedMax: maxHigh + yPad,
+                grid: { color: 'rgba(148,163,184,0.15)' }
+              }
             }
           }
         });
