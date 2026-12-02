@@ -6322,14 +6322,36 @@
           return;
         }
         const lbl = document.getElementById('ai-upload-label');
-        lbl.textContent = `AI 正在辨識 ${files.length} 張截圖...`;
+        const t0 = Date.now();
+        lbl.textContent = `AI 壓縮並辨識 ${files.length} 張截圖 (0s)...`;
+        const secTimer = setInterval(() => {
+          const sec = Math.floor((Date.now() - t0) / 1000);
+          lbl.textContent = `AI 辨識 ${files.length} 張截圖中 (${sec}s)...`;
+        }, 1000);
         try {
-          const imageParts = await Promise.all(files.map(file => new Promise((resolve, reject) => {
+          const compressFile = file => new Promise((resolve, reject) => {
             const r = new FileReader();
-            r.onload = () => resolve({ inlineData: { mimeType: file.type || 'image/png', data: r.result.split(',')[1] } });
             r.onerror = reject;
+            r.onload = () => {
+              const rawUrl = r.result;
+              const img = new Image();
+              img.onload = () => {
+                const maxSide = 1280;
+                const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+                const w = Math.max(1, Math.round((img.width || 800) * scale));
+                const h = Math.max(1, Math.round((img.height || 800) * scale));
+                const cv = document.createElement('canvas');
+                cv.width = w; cv.height = h;
+                cv.getContext('2d').drawImage(img, 0, 0, w, h);
+                const jpegUrl = cv.toDataURL('image/jpeg', 0.85);
+                resolve({ inlineData: { mimeType: 'image/jpeg', data: jpegUrl.split(',')[1] } });
+              };
+              img.onerror = () => resolve({ inlineData: { mimeType: file.type || 'image/png', data: rawUrl.split(',')[1] } });
+              img.src = rawUrl;
+            };
             r.readAsDataURL(file);
-          })));
+          });
+          const imageParts = await Promise.all(files.map(compressFile));
 
           const fallbackSym = (document.getElementById('ai-fallback-symbol').value || '').trim();
           const fallbackHint = fallbackSym
@@ -6340,27 +6362,40 @@
 
           const callModel = async (modelId) => {
             const cleanId = modelId.replace(/^models\//, '');
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{
-                  parts: [{ text: promptText }, ...imageParts]
-                }]
-              })
-            });
-            const data = await res.json();
-            return { ok: res.ok, status: res.status, data };
+            const ctrl = new AbortController();
+            const abortTimer = setTimeout(() => ctrl.abort(), 20000);
+            try {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify({
+                  contents: [{
+                    parts: [{ text: promptText }, ...imageParts]
+                  }]
+                })
+              });
+              const data = await res.json();
+              return { ok: res.ok, status: res.status, data };
+            } catch (err) {
+              return { ok: false, status: 0, data: { error: { message: err.name === 'AbortError' ? '連線逾時 (20秒)' : err.message } } };
+            } finally {
+              clearTimeout(abortTimer);
+            }
           };
 
           let rawText = '';
           let firstErr = '';
-          const r1 = await callModel('gemini-3.8-flash');
-          if (r1.ok && r1.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-            rawText = r1.data.candidates[0].content.parts[0].text;
-          } else {
-            firstErr = r1.data?.error?.message || `HTTP ${r1.status}`;
-            // 自動查詢此 API Key 目前可用的最新 Flash 模型重試（不再退回已停用的 2.5）
+          const fallbackModels = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+          for (const mId of fallbackModels) {
+            const r = await callModel(mId);
+            if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+              rawText = r.data.candidates[0].content.parts[0].text;
+              break;
+            }
+            if (!firstErr) firstErr = r.data?.error?.message || `HTTP ${r.status}`;
+          }
+          if (!rawText) {
             try {
               const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiApiKey)}`);
               if (listRes.ok) {
@@ -6368,10 +6403,10 @@
                 const candidates = (listJson.models || [])
                   .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
                   .map(m => m.name)
-                  .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.5|2\.0|1\.5|1\.0|lite/i.test(name))
+                  .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.0|1\.5|1\.0/i.test(name))
                   .reverse();
-                for (const mName of candidates.slice(0, 2)) {
-                  if (mName.includes('3.8-flash')) continue;
+                for (const mName of candidates.slice(0, 3)) {
+                  if (fallbackModels.some(fm => mName.includes(fm))) continue;
                   const r2 = await callModel(mName);
                   if (r2.ok && r2.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
                     rawText = r2.data.candidates[0].content.parts[0].text;
@@ -6398,6 +6433,7 @@
         } catch (err) {
           showToast('截圖辨識失敗：' + err.message);
         } finally {
+          clearInterval(secTimer);
           lbl.textContent = '選擇／拍攝多張截圖辨識';
           e.target.value = '';
         }
