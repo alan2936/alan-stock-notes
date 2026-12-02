@@ -342,9 +342,7 @@ module.exports = async function handler(req, res) {
   const batchHistory = String(req.query.batchHistory || '') === '1';
   const compareSym = String(req.query.compare || '0050').trim();
   const rawSymbols = String(req.query.symbols || '')
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean);
+    .split(',').map(s => s.trim()).filter(s => /^(\^[A-Z0-9._-]{1,12}|[A-Z0-9._-]{1,12})$/i.test(s)).slice(0, 30);
 
   try {
     // 單檔近 3 年日線 + 證交所本益比/殖利率/股價淨值比 + 月營收 YoY
@@ -548,6 +546,6 @@ module.exports = async function handler(req, res) {
       fetchedAt: new Date().toISOString()
     });
   } catch (err) {
-    return res.status(502).json({ error: 'Failed to fetch market data', message: err.message });
+    return res.status(502).json({ error: 'Failed to fetch market data' });
   }
 };

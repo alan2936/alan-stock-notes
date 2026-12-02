@@ -33,9 +33,7 @@ module.exports = async function handler(req, res) {
   }
 
   const rawSymbols = String(req.query.symbols || '')
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean);
+    .split(',').map(s => s.trim()).filter(s => /^(\^[A-Z0-9._-]{1,12}|[A-Z0-9._-]{1,12})$/i.test(s)).slice(0, 30);
   const symbolSet = new Set(rawSymbols);
   const prices = {};
 
@@ -138,6 +136,6 @@ module.exports = async function handler(req, res) {
       fetchedAt: new Date().toISOString()
     });
   } catch (err) {
-    return res.status(502).json({ error: 'Failed to fetch TWSE/TPEx data', message: err.message });
+    return res.status(502).json({ error: 'Failed to fetch TWSE/TPEx data' });
   }
 };

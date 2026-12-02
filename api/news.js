@@ -412,14 +412,14 @@ module.exports = async function handler(req, res) {
 
   if (String(req.query.programs || '') === '1') {
     try {
-      const syms = String(req.query.symbols || '').split(',').map(s => s.trim()).filter(Boolean);
+      const syms = String(req.query.symbols || '').split(',').map(s => s.trim()).filter(s => /^(\^[A-Z0-9._-]{1,12}|[A-Z0-9._-]{1,12})$/i.test(s)).slice(0, 30);
       const names = String(req.query.names || '').split(',').map(s => s.trim());
       const holdings = syms.map((symbol, i) => ({ symbol, name: names[i] || symbol }));
       const items = await fetchFinancialPrograms(holdings);
       res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
       return res.status(200).json({ items, count: items.length, fetchedAt: new Date().toISOString() });
     } catch (err) {
-      return res.status(502).json({ error: 'Failed to fetch financial programs', message: err.message });
+      return res.status(502).json({ error: 'Failed to fetch financial programs' });
     }
   }
 
@@ -429,7 +429,7 @@ module.exports = async function handler(req, res) {
       res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
       return res.status(200).json(pttData);
     } catch (err) {
-      return res.status(502).json({ error: 'Failed to fetch PTT Stock', message: err.message });
+      return res.status(502).json({ error: 'Failed to fetch PTT Stock' });
     }
   }
 
@@ -447,6 +447,6 @@ module.exports = async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({ query: q, items, count: items.length });
   } catch (err) {
-    return res.status(502).json({ error: 'Failed to fetch news RSS', message: err.message });
+    return res.status(502).json({ error: 'Failed to fetch news RSS' });
   }
 };

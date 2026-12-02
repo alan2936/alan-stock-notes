@@ -138,14 +138,12 @@ module.exports = async function handler(req, res) {
       res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
       return res.status(200).json(trend);
     } catch (err) {
-      return res.status(502).json({ error: 'Failed to fetch chips trend', message: err.message });
+      return res.status(502).json({ error: 'Failed to fetch chips trend' });
     }
   }
 
   const rawSymbols = String(req.query.symbols || '')
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean);
+    .split(',').map(s => s.trim()).filter(s => /^(\^[A-Z0-9._-]{1,12}|[A-Z0-9._-]{1,12})$/i.test(s)).slice(0, 30);
   const symbolSet = new Set(rawSymbols);
   const chips = {};
   let dataDate = '';
@@ -333,8 +331,7 @@ module.exports = async function handler(req, res) {
     });
   } catch (err) {
     return res.status(502).json({
-      error: 'Failed to fetch chips data',
-      message: err.message
+      error: 'Failed to fetch chips data'
     });
   }
 };

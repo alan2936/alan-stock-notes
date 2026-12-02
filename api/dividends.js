@@ -152,9 +152,7 @@ module.exports = async function handler(req, res) {
   }
 
   const rawSymbols = String(req.query.symbols || '')
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean);
+    .split(',').map(s => s.trim()).filter(s => /^(\^[A-Z0-9._-]{1,12}|[A-Z0-9._-]{1,12})$/i.test(s)).slice(0, 30);
   const symbolSet = new Set(rawSymbols);
 
   try {
@@ -210,6 +208,6 @@ module.exports = async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
     return res.status(200).json({ events, fillStats, count: events.length });
   } catch (err) {
-    return res.status(502).json({ error: 'Failed to fetch dividends', message: err.message });
+    return res.status(502).json({ error: 'Failed to fetch dividends' });
   }
 };

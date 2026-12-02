@@ -228,9 +228,7 @@ module.exports = async function handler(req, res) {
   }
 
   const rawSymbols = String(req.query.symbols || '')
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean);
+    .split(',').map(s => s.trim()).filter(s => /^(\^[A-Z0-9._-]{1,12}|[A-Z0-9._-]{1,12})$/i.test(s)).slice(0, 30);
   const symbolSet = new Set(rawSymbols);
 
   try {
@@ -247,6 +245,6 @@ module.exports = async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=300');
     return res.status(200).json({ navMap, holdingsMap, count: Object.keys(navMap).length });
   } catch (err) {
-    return res.status(502).json({ error: 'Failed to fetch ETF info', message: err.message });
+    return res.status(502).json({ error: 'Failed to fetch ETF info' });
   }
 };
