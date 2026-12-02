@@ -56,12 +56,17 @@ module.exports = async function handler(req, res) {
           const p = pickMisPrice(item);
           if (p > 0) {
             const prev = Number(String(item.y || '0').trim()) || 0;
+            const chg = prev > 0 ? Number((p - prev).toFixed(2)) : 0;
+            const pct = prev > 0 ? Number((((p - prev) / prev) * 100).toFixed(2)) : 0;
             prices[code] = {
               price: p,
+              prevClose: prev,
               name: String(item.n || '').trim(),
-              change: prev > 0 ? Number((p - prev).toFixed(2)) : 0,
+              change: chg,
+              pct,
               date: String(item.d || '').trim(),
-              market: item.ex === 'otc' ? 'TPEx' : 'TWSE'
+              market: item.ex === 'otc' ? 'TPEx' : 'TWSE',
+              source: 'MIS'
             };
           }
         }
@@ -83,12 +88,17 @@ module.exports = async function handler(req, res) {
             if (!code || prices[code] || (symbolSet.size > 0 && !symbolSet.has(code))) continue;
             const closeVal = Number(String(row.ClosingPrice || '').replace(/,/g, '').trim());
             if (!Number.isNaN(closeVal) && closeVal > 0) {
+              const chgVal = Number(String(row.Change || '0').replace(/,/g, '').trim()) || 0;
+              const prevVal = closeVal - chgVal;
               prices[code] = {
                 price: closeVal,
+                prevClose: prevVal > 0 ? Number(prevVal.toFixed(2)) : 0,
                 name: String(row.Name || '').trim(),
-                change: Number(String(row.Change || '0').replace(/,/g, '').trim()) || 0,
+                change: chgVal,
+                pct: prevVal > 0 ? Number(((chgVal / prevVal) * 100).toFixed(2)) : 0,
                 date: String(row.Date || '').trim(),
-                market: 'TWSE'
+                market: 'TWSE',
+                source: 'TWSE_DAY'
               };
             }
           }
@@ -103,12 +113,17 @@ module.exports = async function handler(req, res) {
             if (!code || prices[code] || (symbolSet.size > 0 && !symbolSet.has(code))) continue;
             const closeVal = Number(String(row.Close || '').replace(/,/g, '').trim());
             if (!Number.isNaN(closeVal) && closeVal > 0) {
+              const chgVal = Number(String(row.Change || '0').replace(/,/g, '').trim()) || 0;
+              const prevVal = closeVal - chgVal;
               prices[code] = {
                 price: closeVal,
+                prevClose: prevVal > 0 ? Number(prevVal.toFixed(2)) : 0,
                 name: String(row.CompanyName || '').trim(),
-                change: Number(String(row.Change || '0').replace(/,/g, '').trim()) || 0,
+                change: chgVal,
+                pct: prevVal > 0 ? Number(((chgVal / prevVal) * 100).toFixed(2)) : 0,
                 date: String(row.Date || '').trim(),
-                market: 'TPEx'
+                market: 'TPEx',
+                source: 'TPEX_DAY'
               };
             }
           }
