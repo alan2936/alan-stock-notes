@@ -270,7 +270,8 @@ const PROGRAM_FEEDS = [
   { name: '理財達人秀(追盤勢)', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLVu0pIxQ7F-w4Sycuf1TrWPXwHTXTs6Mi' },
   { name: '鈔錢部署', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCA_hK5eRICBdSOLlXKESvEg' },
   { name: '錢線百分百', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC_ObC9O0ZQ2FhW6u9_iFlZA' },
-  { name: '財經一路發', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL0VpXJuJSa7fR8COvhQ8J6Hpey1lN96h-' }
+  { name: '財經一路發', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL0VpXJuJSa7fR8COvhQ8J6Hpey1lN96h-' },
+  { name: '財經一路發', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCOc2A2GJ9-WhjZSUO3nVEgQ', titleFilter: '財經一路發' }
 ];
 
 const STOCK_ALIAS_MAP = {
@@ -299,13 +300,22 @@ function classifySentiment(text) {
 }
 
 function summarizeProgramText(title, desc) {
-  const cleanTitle = String(title || '').replace(/【[^】]+】/g, '').replace(/《[^》]+》/g, '').trim();
+  const cleanTitle = String(title || '')
+    .replace(/【[^】]+】/g, '')
+    .replace(/《[^》]+》/g, '')
+    .replace(/│[^│]+│/g, '')
+    .replace(/\b20\d{6}[-_]\d+\b/g, '')
+    .trim();
   const lines = String(desc || '')
     .split(/\r?\n/)
     .map(s => s.trim())
-    .filter(s => s.length >= 8 && !/^https?:\/\//i.test(s) && !/訂閱|按讚|開啟小鈴鐺|粉絲團|LINE群|詐騙|Podcast|版權|主持人|播出時間/i.test(s));
+    .filter(s =>
+      s.length >= 8 &&
+      !/https?:\/\/|reurl\.cc|pse\.is|bit\.ly/i.test(s) &&
+      !/下載|APP|訂閱|按讚|小鈴鐺|粉絲團|LINE|詐騙|Podcast|版權|播出時間|官網|線上收聽|更多資訊|加入會員|非凡財經新聞/i.test(s)
+    );
   const picked = lines.slice(0, 2).join('；');
-  const combined = picked ? `${cleanTitle}。${picked}` : cleanTitle;
+  const combined = picked ? `${cleanTitle ? cleanTitle + '。' : ''}${picked}` : cleanTitle;
   return combined.slice(0, 140) + (combined.length > 140 ? '…' : '');
 }
 
@@ -331,7 +341,8 @@ async function fetchFinancialPrograms(holdings) {
       try {
         const r = await safeFetch(f.url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/atom+xml, text/xml' } });
         if (!r.ok) return [];
-        return parseYoutubeAtom(await r.text(), f.name);
+        const parsed = parseYoutubeAtom(await r.text(), f.name);
+        return f.titleFilter ? parsed.filter(it => it.title.includes(f.titleFilter)) : parsed;
       } catch (_) {
         return [];
       }
@@ -384,15 +395,14 @@ async function fetchFinancialPrograms(holdings) {
     });
   }
 
-  // 優先排序：命中庫存持股的節目放最前面，其次依日期新到舊
+  // 依日期由新到舊排序（不讓舊的命中集數把昨天最新各節目擠到後面；庫存篩選由前端勾選控制）
   results.sort((a, b) => {
-    const aHit = a.matchedStocks.length > 0 ? 1 : 0;
-    const bHit = b.matchedStocks.length > 0 ? 1 : 0;
-    if (aHit !== bHit) return bHit - aHit;
-    return String(b.date).localeCompare(String(a.date));
+    const cmp = String(b.date).localeCompare(String(a.date));
+    if (cmp !== 0) return cmp;
+    return (b.matchedStocks.length > 0 ? 1 : 0) - (a.matchedStocks.length > 0 ? 1 : 0);
   });
 
-  return results.slice(0, 30);
+  return results.slice(0, 45);
 }
 
 module.exports = async function handler(req, res) {
