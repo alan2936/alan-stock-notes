@@ -5430,6 +5430,7 @@
       { symbol: '2357', name: '華碩', price: 612.0, pct: 0.9, pe: 14.9, yield: 5.20, pb: 1.82, revYoy: 22.4 }
     ];
     let liveScreenerItems = DEMO_SCREENER_ITEMS;
+    let screenerSortMode = 'yield';
 
     function renderScreenerTable() {
       const tbody = document.getElementById('screener-tbody');
@@ -5441,7 +5442,7 @@
 
       const hits = (liveScreenerItems || [])
         .filter(it => (it.yield || 0) >= minY && (it.pe === null || (it.pe > 0 && it.pe <= maxPe)) && (it.pb === null || (it.pb > 0 && it.pb <= maxPb)) && (it.revYoy === null || it.revYoy >= minYoy))
-        .sort((a, b) => (b.yield || 0) - (a.yield || 0))
+        .sort((a, b) => screenerSortMode === 'yoy' ? ((b.revYoy ?? -999) - (a.revYoy ?? -999)) : ((b.yield || 0) - (a.yield || 0)))
         .slice(0, 30);
 
       tbody.innerHTML = hits.map(it => `
@@ -6741,17 +6742,25 @@
       document.querySelectorAll('.scr-preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const p = btn.dataset.scrPreset;
+          document.querySelectorAll('.scr-preset-btn').forEach(b => {
+            b.className = b === btn
+              ? 'scr-preset-btn px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 font-semibold'
+              : 'scr-preset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium';
+          });
           if (p === 'highdiv') {
+            screenerSortMode = 'yield';
             document.getElementById('scr-min-yield').value = '4.5';
             document.getElementById('scr-max-pe').value = '16';
             document.getElementById('scr-max-pb').value = '2.2';
             document.getElementById('scr-min-yoy').value = '0';
           } else if (p === 'growth') {
+            screenerSortMode = 'yoy';
             document.getElementById('scr-min-yield').value = '2.5';
             document.getElementById('scr-max-pe').value = '25';
             document.getElementById('scr-max-pb').value = '5';
             document.getElementById('scr-min-yoy').value = '15';
           } else {
+            screenerSortMode = 'yield';
             document.getElementById('scr-min-yield').value = '5.5';
             document.getElementById('scr-max-pe').value = '15';
             document.getElementById('scr-max-pb').value = '1.8';
@@ -8363,6 +8372,8 @@
       });
       document.getElementById('news-holdings-btn').addEventListener('click', e => {
         setActiveNewsPreset(e.currentTarget);
+        const inp = document.getElementById('news-search-input');
+        if (inp) inp.value = '';
         const syms = analyzePortfolio().activeHoldings.slice(0, 4).map(h => h.name || h.symbol);
         const q = syms.length > 0 ? syms.join(' OR ') : '台股';
         fetchLiveNews(q);
