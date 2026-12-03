@@ -2051,13 +2051,30 @@
         <!-- #3 五維度健檢雷達圖 & 雙股 PK 對比 -->
         <div id="scm-radar-panel" class="hidden space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="font-bold text-slate-800 dark:text-slate-100">五維度健檢評分</span>
               <span id="scm-radar-score-badge" class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300 font-bold"></span>
+              <button id="scm-radar-help-btn" type="button" class="px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-600 text-[11px] text-slate-500 dark:text-slate-300 hover:border-teal-500 hover:text-teal-500">ⓘ 評分與等級說明</button>
             </div>
             <div class="flex items-center gap-1.5">
               <input id="scm-pk-input" type="text" placeholder="輸入第2檔代碼 PK（如 2454）" class="w-44 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
               <button id="scm-pk-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold">PK 對比</button>
+            </div>
+          </div>
+          <div id="scm-radar-guide-box" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3 text-[11px] leading-relaxed space-y-2 text-slate-600 dark:text-slate-300">
+            <div class="font-bold text-slate-800 dark:text-slate-100">📌 綜合等級與分數怎麼看？</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div><strong class="text-red-500">A 級（80–100 分）</strong>：多項指標體質與趨勢俱佳</div>
+              <div><strong class="text-teal-500">B 級（65–79 分）</strong>：整體穩健偏強，可持續追蹤</div>
+              <div><strong class="text-amber-500">C 級（50–64 分）</strong>：表現中性或部分資料缺漏</div>
+              <div><strong class="text-emerald-500">D 級（0–49 分）</strong>：指標轉弱或波動較大，宜謹慎</div>
+            </div>
+            <div class="pt-1 border-t border-slate-200/70 dark:border-slate-700/70 space-y-0.5">
+              <div><strong>• 估值便宜</strong>：本益比 PE 越低分越高（ETF 或查無 PE 預設 60 分）</div>
+              <div><strong>• 殖利率</strong>：現金殖利率越高分越高（查無資料預設 50 分）</div>
+              <div><strong>• 法人籌碼</strong>：依三大法人買賣超張數加減分（未查詢預設 55 分）</div>
+              <div><strong>• 趨勢動能</strong>：是否站上月線 (MA20)、季線 (MA60) 與乖離位置</div>
+              <div><strong>• 波動穩定</strong>：近 60 日波動越小、走勢越穩則分數越高</div>
             </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
@@ -7736,6 +7753,9 @@
           renderWatchlistTab();
           showToast(`已將 ${sym} ${name} 加入「核心觀察」`);
         }
+      });
+      document.getElementById('scm-radar-help-btn')?.addEventListener('click', () => {
+        document.getElementById('scm-radar-guide-box')?.classList.toggle('hidden');
       });
       document.getElementById('scm-pk-btn')?.addEventListener('click', async () => {
         const sym2 = (document.getElementById('scm-pk-input')?.value || '').trim().toUpperCase();
