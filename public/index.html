@@ -1186,9 +1186,72 @@
             </div>
           </div>
 
+          <!-- 三大法人多區間買賣超排行 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">三大法人買賣超排行（多區間）</h2>
+                <p id="chips-rank-meta" class="text-xs text-slate-400 mt-0.5">追蹤全市場上市個股／ETF 法人連續布局動向，並自動標記你的持倉與自選股</p>
+              </div>
+              <button id="chips-rank-refresh-btn" type="button" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors">更新排行</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-cr-dir="buy" class="cr-dir-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-red-600 dark:text-red-400 font-semibold shadow-sm">買超</button>
+                <button type="button" data-cr-dir="sell" class="cr-dir-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">賣超</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-cr-who="trust" class="cr-who-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">投信</button>
+                <button type="button" data-cr-who="foreign" class="cr-who-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">外資</button>
+                <button type="button" data-cr-who="total" class="cr-who-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">三大合計</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-cr-days="1" class="cr-days-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">當日</button>
+                <button type="button" data-cr-days="5" class="cr-days-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">5日</button>
+                <button type="button" data-cr-days="10" class="cr-days-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">10日</button>
+                <button type="button" data-cr-days="20" class="cr-days-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">20日</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-cr-etf="0" class="cr-etf-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">只看個股</button>
+                <button type="button" data-cr-etf="1" class="cr-etf-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">含 ETF</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <th class="py-2 pr-2 w-8">#</th>
+                    <th class="py-2 px-2">股票</th>
+                    <th class="py-2 px-2 text-right">投信(張)</th>
+                    <th class="py-2 px-2 text-right">外資(張)</th>
+                    <th class="py-2 pl-2 text-right">三大合計(張)</th>
+                  </tr>
+                </thead>
+                <tbody id="chips-rank-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
+                  <tr><td colspan="5" class="py-4 text-center text-xs text-slate-400">點「更新排行」或切換條件載入資料</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           </div>
 
           <div id="hsub-panel-etf" class="hsub-panel hidden space-y-6">
+          <!-- 主動式 ETF 每日持股異動日報 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">主動式 ETF 每日持股與異動日報</h2>
+                  <span id="active-etf-daily-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">載入中…</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">平日 19:15 自動同步最新持股權重並比對前日加減碼／新進／出清</p>
+              </div>
+            </div>
+            <div id="active-etf-tabs" class="flex flex-wrap gap-1.5 text-xs"></div>
+            <div id="active-etf-daily-body" class="space-y-3 text-xs text-slate-500 dark:text-slate-400">載入主動式 ETF 資料中…</div>
+          </div>
+
           <!-- 跨 ETF 成分股重疊透視（穿透真實持股） -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1200,6 +1263,57 @@
             </div>
             <div id="etf-overlap-container" class="space-y-2.5"></div>
             <p class="text-[11px] text-slate-400 pt-1">註：ETF 成分股權重為近期公開揭露快照，主動式 ETF（如 00981A、00982A）持股異動較頻繁，實際比例請以各投信官網公告為準。</p>
+          </div>
+
+          <!-- ETF 重疊度健檢（任意兩檔比對） -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">ETF 成分股重疊度健檢（任意兩檔）</h2>
+                <p class="text-xs text-slate-400 mt-0.5">涵蓋你的持倉與 40+ 檔熱門主被動 ETF，清單外代號亦支援動態抓取比對</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <input id="etf-cmp-a" list="etf-catalog-datalist" type="text" value="00850" placeholder="ETF A（如 00850）" class="w-32 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold uppercase" />
+              <span class="text-slate-400 font-bold">×</span>
+              <input id="etf-cmp-b" list="etf-catalog-datalist" type="text" value="00981A" placeholder="ETF B（如 00981A）" class="w-32 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold uppercase" />
+              <button id="etf-cmp-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold transition-colors">計算重疊度</button>
+              <datalist id="etf-catalog-datalist"></datalist>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              <button type="button" data-etf-pair="00981A,00982A" class="etf-pair-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500 border border-transparent">00981A × 00982A</button>
+              <button type="button" data-etf-pair="00850,00878" class="etf-pair-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500 border border-transparent">00850 × 00878</button>
+              <button type="button" data-etf-pair="00850,00981A" class="etf-pair-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500 border border-transparent">00850 × 00981A</button>
+              <button type="button" data-etf-pair="0050,006208" class="etf-pair-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500 border border-transparent">0050 × 006208</button>
+              <button type="button" data-etf-pair="00878,00919" class="etf-pair-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500 border border-transparent">00878 × 00919</button>
+            </div>
+            <div id="etf-cmp-result" class="space-y-2.5 text-xs text-slate-500 dark:text-slate-400">點「計算重疊度」查看兩檔 ETF 的共同持股與重疊比例</div>
+          </div>
+
+          <!-- 用股票反查 ETF（單檔 / 多檔交集） -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">用股票反查 ETF（單檔 / 多檔交集）</h2>
+                <p class="text-xs text-slate-400 mt-0.5">輸入 1～3 檔股票代號，反查目前有哪些主動式與熱門 ETF 持有它們</p>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
+                <button type="button" data-rev-filter="all" class="etf-rev-filter px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">全部 ETF</button>
+                <button type="button" data-rev-filter="active" class="etf-rev-filter px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">僅主動式</button>
+                <button type="button" data-rev-filter="passive" class="etf-rev-filter px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium">被動／高息</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <input id="etf-rev-input" type="text" value="2330" placeholder="輸入 1～3 檔代號（如 2330 或 2330, 3017）" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold uppercase" />
+              <button id="etf-rev-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-colors">反查 ETF</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              <button type="button" data-rev-q="2330" class="etf-rev-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">2330 台積電</button>
+              <button type="button" data-rev-q="2308" class="etf-rev-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">2308 台達電</button>
+              <button type="button" data-rev-q="2890" class="etf-rev-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">2890 永豐金</button>
+              <button type="button" data-rev-q="2330, 3017" class="etf-rev-chip px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">2330 + 3017 交集</button>
+            </div>
+            <div id="etf-rev-result" class="space-y-2 text-xs text-slate-500 dark:text-slate-400">輸入股票代號並點擊「反查 ETF」</div>
           </div>
 
           <!-- Per-Stock P&L Breakdown -->
@@ -4398,6 +4512,12 @@
         lastEtfFetchAt = Date.now();
         if (json.navMap) liveEtfNavMap = { ...json.navMap };
         if (json.holdingsMap) Object.assign(liveEtfHoldingsMap, json.holdingsMap);
+        if (Array.isArray(json.catalog)) {
+          const dl = document.getElementById('etf-catalog-datalist');
+          if (dl) {
+            dl.innerHTML = json.catalog.map(c => `<option value="${escHtml(c.symbol)}">${escHtml(c.symbol)} ${escHtml(c.name)} (${escHtml(c.category)})</option>`).join('');
+          }
+        }
         const data = analyzePortfolio();
         renderHoldingsTab(data);
         renderWatchlistTab();
@@ -8249,9 +8369,340 @@
           if (target === 'chips') {
             renderSectorHeatmap();
             renderChipsTrendChart();
+            if (!chipsRankLoadedOnce) fetchChipsRank();
+          }
+          if (target === 'etf' && !etfToolsLoadedOnce) {
+            etfToolsLoadedOnce = true;
+            loadActiveEtfDaily();
+            runEtfCompare();
+            runEtfReverseLookup();
           }
         });
       });
+
+      // 三大法人多區間買賣超排行
+      let chipsRankLoadedOnce = false;
+      let chipsRankState = { dir: 'buy', who: 'trust', days: 1, includeEtf: 0, data: null };
+      async function fetchChipsRank() {
+        const tbody = document.getElementById('chips-rank-tbody');
+        const metaEl = document.getElementById('chips-rank-meta');
+        if (!tbody) return;
+        if (!window.location.protocol.startsWith('http')) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-slate-400">請於 Vercel 線上環境查詢全市場法人排行</td></tr>';
+          return;
+        }
+        chipsRankLoadedOnce = true;
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-slate-400">載入三大法人排行中…</td></tr>';
+        try {
+          let loadedFromStatic = false;
+          try {
+            const sRes = await fetch('/data/chips-rank.json');
+            if (sRes.ok) {
+              const sJson = await sRes.json();
+              const sliceKey = `${chipsRankState.days}_${chipsRankState.who}_${chipsRankState.includeEtf}`;
+              if (sJson?.rankings?.[sliceKey]) {
+                chipsRankState.data = sJson.rankings[sliceKey];
+                loadedFromStatic = true;
+              }
+            }
+          } catch (_) {}
+          if (!loadedFromStatic) {
+            const res = await fetch(`/api/chips?rank=1&days=${chipsRankState.days}&who=${encodeURIComponent(chipsRankState.who)}&includeEtf=${chipsRankState.includeEtf}`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            chipsRankState.data = await res.json();
+          }
+          if (metaEl && chipsRankState.data?.latestDate) {
+            const dStr = chipsRankState.data.latestDate;
+            const fmtD = dStr.length === 8 ? `${dStr.slice(0, 4)}/${dStr.slice(4, 6)}/${dStr.slice(6, 8)}` : dStr;
+            metaEl.textContent = `資料基準日：${fmtD}（統計近 ${chipsRankState.data.daysFound || chipsRankState.days} 個交易日）`;
+          }
+          renderChipsRank();
+        } catch (_) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-slate-400">暫時無法取得排行，請稍後再試</td></tr>';
+        }
+      }
+      function renderChipsRank() {
+        const tbody = document.getElementById('chips-rank-tbody');
+        const d = chipsRankState.data;
+        if (!tbody || !d) return;
+        const rows = chipsRankState.dir === 'sell' ? (d.sellTop || []) : (d.buyTop || []);
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-slate-400">目前無符合條件的排行資料</td></tr>';
+          return;
+        }
+        const heldSet = new Set(analyzePortfolio().activeHoldings.map(h => h.symbol));
+        const watchSet = new Set((state.watchlist || []).map(w => w.symbol));
+        const fmtLots = v => {
+          const n = Number(v || 0);
+          const cls = n > 0 ? 'text-red-500' : (n < 0 ? 'text-emerald-500' : 'text-slate-400');
+          return `<span class="${cls} font-semibold">${n > 0 ? '+' : ''}${n.toLocaleString('zh-TW')}</span>`;
+        };
+        tbody.innerHTML = rows.map((r, idx) => {
+          const badge = heldSet.has(r.symbol)
+            ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 text-[10px] font-bold">持倉</span>'
+            : (watchSet.has(r.symbol) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-bold">自選</span>' : '');
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" onclick="openStockChartModal('${escHtml(r.symbol)}', '${escHtml(r.name)}')">
+              <td class="py-2 pr-2 text-xs text-slate-400 font-semibold">${idx + 1}</td>
+              <td class="py-2 px-2">
+                <span class="font-bold text-slate-900 dark:text-white">${escHtml(r.symbol)}</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400 ml-1">${escHtml(r.name)}</span>${badge}
+              </td>
+              <td class="py-2 px-2 text-right">${fmtLots(r.trust)}</td>
+              <td class="py-2 px-2 text-right">${fmtLots(r.foreign)}</td>
+              <td class="py-2 pl-2 text-right">${fmtLots(r.total)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+      document.getElementById('chips-rank-refresh-btn')?.addEventListener('click', fetchChipsRank);
+      document.querySelectorAll('.cr-dir-btn').forEach(b => b.addEventListener('click', () => {
+        chipsRankState.dir = b.dataset.crDir;
+        document.querySelectorAll('.cr-dir-btn').forEach(x => {
+          const on = x.dataset.crDir === chipsRankState.dir;
+          x.className = on
+            ? `cr-dir-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 ${chipsRankState.dir === 'buy' ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'} font-semibold shadow-sm`
+            : 'cr-dir-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+        });
+        renderChipsRank();
+      }));
+      document.querySelectorAll('.cr-who-btn').forEach(b => b.addEventListener('click', () => {
+        chipsRankState.who = b.dataset.crWho;
+        document.querySelectorAll('.cr-who-btn').forEach(x => {
+          x.className = x.dataset.crWho === chipsRankState.who
+            ? 'cr-who-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
+            : 'cr-who-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+        });
+        fetchChipsRank();
+      }));
+      document.querySelectorAll('.cr-days-btn').forEach(b => b.addEventListener('click', () => {
+        chipsRankState.days = Number(b.dataset.crDays || 1);
+        document.querySelectorAll('.cr-days-btn').forEach(x => {
+          x.className = Number(x.dataset.crDays) === chipsRankState.days
+            ? 'cr-days-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
+            : 'cr-days-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+        });
+        fetchChipsRank();
+      }));
+      document.querySelectorAll('.cr-etf-btn').forEach(b => b.addEventListener('click', () => {
+        chipsRankState.includeEtf = Number(b.dataset.crEtf || 0);
+        document.querySelectorAll('.cr-etf-btn').forEach(x => {
+          x.className = Number(x.dataset.crEtf) === chipsRankState.includeEtf
+            ? 'cr-etf-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
+            : 'cr-etf-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+        });
+        fetchChipsRank();
+      }));
+
+      // 主動式 ETF 每日持股異動日報
+      let activeEtfDailyCache = null;
+      let activeEtfSelectedSym = '00981A';
+      async function loadActiveEtfDaily() {
+        const badge = document.getElementById('active-etf-daily-badge');
+        const body = document.getElementById('active-etf-daily-body');
+        if (!body) return;
+        try {
+          const res = await fetch('/data/active-etf-daily.json?t=' + Math.floor(Date.now() / 60000));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          activeEtfDailyCache = await res.json();
+          const etfs = activeEtfDailyCache?.etfs || {};
+          Object.keys(etfs).forEach(sym => {
+            if (Array.isArray(etfs[sym]?.holdings) && etfs[sym].holdings.length > 0) {
+              liveEtfHoldingsMap[sym] = etfs[sym].holdings;
+            }
+          });
+          if (badge) {
+            badge.textContent = activeEtfDailyCache?.isSeed
+              ? '初始快照（待 GitHub 排程首次更新）'
+              : `最新同步：${activeEtfDailyCache?.dataDate || ''}`;
+          }
+          renderActiveEtfDaily();
+        } catch (_) {
+          if (badge) badge.textContent = '離線或尚未啟用';
+          body.innerHTML = '<div class="py-2 text-slate-400">尚未讀取到每日排程檔，部署後可於 GitHub Actions 執行同步。</div>';
+        }
+      }
+      function renderActiveEtfDaily() {
+        const tabsEl = document.getElementById('active-etf-tabs');
+        const body = document.getElementById('active-etf-daily-body');
+        const etfs = activeEtfDailyCache?.etfs || {};
+        const keys = Object.keys(etfs);
+        if (!tabsEl || !body || keys.length === 0) return;
+        if (!etfs[activeEtfSelectedSym]) activeEtfSelectedSym = keys[0];
+        const heldSet = new Set(analyzePortfolio().activeHoldings.map(h => h.symbol));
+        tabsEl.innerHTML = keys.map(sym => {
+          const isSel = sym === activeEtfSelectedSym;
+          const heldDot = heldSet.has(sym) ? ' ★' : '';
+          return `<button type="button" data-aetf="${escHtml(sym)}" class="aetf-tab-btn px-3 py-1.5 rounded-lg font-semibold transition-colors ${isSel ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${escHtml(sym)} ${escHtml(etfs[sym].name)}${heldDot}</button>`;
+        }).join('');
+        tabsEl.querySelectorAll('.aetf-tab-btn').forEach(btn => btn.addEventListener('click', () => {
+          activeEtfSelectedSym = btn.dataset.aetf;
+          renderActiveEtfDaily();
+        }));
+        const cur = etfs[activeEtfSelectedSym];
+        const ch = cur?.changes || {};
+        const tags = [
+          ...(ch.added || []).map(x => `<span class="px-2 py-0.5 rounded bg-red-500/15 text-red-500 font-semibold">新進 ${escHtml(x.name || x.symbol)} (${x.weight}%)</span>`),
+          ...(ch.increased || []).map(x => `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 font-semibold">加碼 ${escHtml(x.name || x.symbol)} (+${x.deltaWeight}%)</span>`),
+          ...(ch.decreased || []).map(x => `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-semibold">減碼 ${escHtml(x.name || x.symbol)} (${x.deltaWeight}%)</span>`),
+          ...(ch.removed || []).map(x => `<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-500 font-semibold">出清 ${escHtml(x.name || x.symbol)}</span>`)
+        ];
+        const diffBox = tags.length > 0
+          ? `<div class="flex flex-wrap gap-1.5">${tags.join('')}</div>`
+          : `<div class="text-[11px] text-slate-400">今日前十大持股權重無明顯異動（或尚待下次排程比對前一日變化）</div>`;
+        const rows = (cur?.holdings || []).slice(0, 10).map((h, i) => `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" onclick="openStockChartModal('${escHtml(h.symbol)}')">
+            <td class="py-1.5 pr-2 text-slate-400">${i + 1}</td>
+            <td class="py-1.5 px-2 font-semibold text-slate-800 dark:text-slate-100">${escHtml(h.symbol)} ${escHtml(h.name)}</td>
+            <td class="py-1.5 pl-2 text-right font-bold text-teal-600 dark:text-teal-400 tabular-nums">${Number(h.weight).toFixed(2)}%</td>
+          </tr>
+        `).join('');
+        body.innerHTML = `
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2">
+            <div class="font-bold text-slate-800 dark:text-slate-100">今日持股異動焦點（${escHtml(cur?.dataDate || '')}）</div>
+            ${diffBox}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead><tr class="text-slate-400 border-b border-slate-200 dark:border-slate-800"><th class="py-1.5 pr-2 w-7">#</th><th class="py-1.5 px-2">成分股（點擊看K線）</th><th class="py-1.5 pl-2 text-right">持股權重</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // ETF 重疊度健檢與個股反查 ETF
+      let etfToolsLoadedOnce = false;
+      let etfRevFilter = 'all';
+      async function runEtfCompare() {
+        const a = String(document.getElementById('etf-cmp-a')?.value || '').trim().toUpperCase();
+        const b = String(document.getElementById('etf-cmp-b')?.value || '').trim().toUpperCase();
+        const box = document.getElementById('etf-cmp-result');
+        if (!box) return;
+        if (!a || !b) { box.textContent = '請輸入兩檔 ETF 代號'; return; }
+        box.innerHTML = '<div class="py-2 text-slate-400">正在比對兩檔 ETF 成分股…</div>';
+        try {
+          const res = await fetch(`/api/etf?compare=${encodeURIComponent(a + ',' + b)}`);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const d = await res.json();
+          if (d.countA === 0 || d.countB === 0) {
+            const miss = d.countA === 0 ? a : b;
+            box.innerHTML = `<div class="py-2 text-amber-500">暫無 ${escHtml(miss)} 的公開前十大成分股資料，請確認代號是否正確或換其他台股 ETF。</div>`;
+            return;
+          }
+          const pct = Number(d.overlapPct || 0);
+          const verdict = pct >= 50
+            ? '<span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-500 font-bold">高度重疊</span>'
+            : (pct >= 25
+              ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-bold">中度重疊</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold">分散良好</span>');
+          const rowsHtml = (d.shared || []).length > 0
+            ? `<div class="overflow-x-auto"><table class="w-full text-xs text-left mt-2">
+                <thead><tr class="text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                  <th class="py-1.5 pr-2">共同成分股</th>
+                  <th class="py-1.5 px-2 text-right">${escHtml(d.symA)}</th>
+                  <th class="py-1.5 px-2 text-right">${escHtml(d.symB)}</th>
+                  <th class="py-1.5 pl-2 text-right">重疊權重</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
+                  ${d.shared.map(s => `<tr>
+                    <td class="py-1.5 pr-2 font-semibold text-slate-800 dark:text-slate-100">${escHtml(s.symbol)} ${escHtml(s.name)}</td>
+                    <td class="py-1.5 px-2 text-right">${s.weightA.toFixed(2)}%</td>
+                    <td class="py-1.5 px-2 text-right">${s.weightB.toFixed(2)}%</td>
+                    <td class="py-1.5 pl-2 text-right font-bold text-teal-600 dark:text-teal-400">${s.overlapWeight.toFixed(2)}%</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table></div>`
+            : '<div class="text-slate-400 pt-1">兩檔前十大成分股目前無共同重疊標的。</div>';
+          box.innerHTML = `
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900 dark:text-white">${escHtml(d.symA)} ${escHtml(d.nameA)} × ${escHtml(d.symB)} ${escHtml(d.nameB)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">共同成分股 ${d.sharedCount} 檔（依雙方揭露持股加總取小值）</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-lg font-extrabold text-teal-600 dark:text-teal-400 tabular-nums">${pct.toFixed(2)}%</span>
+                ${verdict}
+              </div>
+            </div>
+            ${rowsHtml}
+          `;
+        } catch (_) {
+          box.innerHTML = '<div class="py-2 text-slate-400">比對失敗，請確認網路狀態後重試</div>';
+        }
+      }
+      document.getElementById('etf-cmp-btn')?.addEventListener('click', runEtfCompare);
+      document.querySelectorAll('.etf-pair-chip').forEach(btn => btn.addEventListener('click', () => {
+        const [a, b] = String(btn.dataset.etfPair || '').split(',');
+        if (a && b) {
+          document.getElementById('etf-cmp-a').value = a;
+          document.getElementById('etf-cmp-b').value = b;
+          runEtfCompare();
+        }
+      }));
+
+      async function runEtfReverseLookup() {
+        const raw = String(document.getElementById('etf-rev-input')?.value || '').trim().toUpperCase();
+        const box = document.getElementById('etf-rev-result');
+        if (!box) return;
+        if (!raw) { box.textContent = '請輸入至少 1 檔股票代號'; return; }
+        box.innerHTML = '<div class="py-2 text-slate-400">正在反查持有 ETF 清單…</div>';
+        try {
+          const res = await fetch(`/api/etf?reverse=${encodeURIComponent(raw)}&filter=${encodeURIComponent(etfRevFilter)}`);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const d = await res.json();
+          const heldSet = new Set(analyzePortfolio().activeHoldings.map(h => h.symbol));
+          const list = d.matches || [];
+          if (list.length === 0) {
+            box.innerHTML = `<div class="py-2 text-slate-400">在已收錄的 ${d.catalogCount || 42} 檔主被動 ETF 前十大持股中，尚無同時持有 ${escHtml((d.querySymbols || []).join(' + '))} 的標的。</div>`;
+            return;
+          }
+          box.innerHTML = `
+            <div class="text-[11px] text-slate-400">共找到 <strong class="text-slate-700 dark:text-slate-200">${list.length}</strong> 檔 ETF 持有 ${escHtml((d.querySymbols || []).join(' + '))}（依合計權重排序）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${list.map(m => {
+                const catCls = m.category === '主動' ? 'bg-indigo-500/15 text-indigo-500' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+                const heldBadge = heldSet.has(m.etfSymbol) ? '<span class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 text-[10px] font-bold">已持有</span>' : '';
+                const detailTxt = m.matchedStocks.map(ms => `${escHtml(ms.name || ms.symbol)} ${ms.weight.toFixed(2)}%`).join(' · ');
+                return `
+                  <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-bold text-slate-900 dark:text-white">${escHtml(m.etfSymbol)}</span>
+                        <span class="text-slate-600 dark:text-slate-300 truncate">${escHtml(m.etfName)}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${catCls}">${escHtml(m.category)}</span>
+                        ${heldBadge}
+                      </div>
+                      <div class="text-[11px] text-slate-400 mt-1">${detailTxt}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-extrabold text-teal-600 dark:text-teal-400 tabular-nums">${m.totalWeight.toFixed(2)}%</div>
+                      <div class="text-[10px] text-slate-400">合計權重</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } catch (_) {
+          box.innerHTML = '<div class="py-2 text-slate-400">反查失敗，請確認網路狀態後重試</div>';
+        }
+      }
+      document.getElementById('etf-rev-btn')?.addEventListener('click', runEtfReverseLookup);
+      document.getElementById('etf-rev-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') runEtfReverseLookup(); });
+      document.querySelectorAll('.etf-rev-filter').forEach(btn => btn.addEventListener('click', () => {
+        etfRevFilter = btn.dataset.revFilter;
+        document.querySelectorAll('.etf-rev-filter').forEach(x => {
+          x.className = x.dataset.revFilter === etfRevFilter
+            ? 'etf-rev-filter px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
+            : 'etf-rev-filter px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+        });
+        runEtfReverseLookup();
+      }));
+      document.querySelectorAll('.etf-rev-chip').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('etf-rev-input').value = btn.dataset.revQ || '';
+        runEtfReverseLookup();
+      }));
 
       document.getElementById('toggle-sector-heatmap-btn')?.addEventListener('click', () => {
         sectorHeatmapExpanded = !sectorHeatmapExpanded;
