@@ -31,8 +31,86 @@ const MARKET_CARDS = {
     { symbol: '^VIX', name: 'VIX 恐慌 (升偏空)' },
     { symbol: 'TWD=X', name: '美元／台幣' },
     { symbol: '^TNX', name: '美債10年% (升偏空)' }
+  ],
+  intl: [
+    { symbol: '000001.SS', name: '上海綜合', flag: '🇨🇳' },
+    { symbol: '^HSI', name: '恆生指數', flag: '🇭🇰' },
+    { symbol: '399106.SZ', name: '深圳綜合', flag: '🇨🇳' },
+    { symbol: '^N225', name: '日本日經225', flag: '🇯🇵' },
+    { symbol: '^KS11', name: '韓股綜合', flag: '🇰🇷' },
+    { symbol: '^GDAXI', name: '德國 DAX', flag: '🇩🇪' },
+    { symbol: '^FCHI', name: '法國 CAC', flag: '🇫🇷' }
   ]
 };
+
+function parseTwIntradaySeries(symbol, name, yfResult, misItem) {
+  const meta = yfResult?.meta || {};
+  const ts = yfResult?.timestamp || [];
+  const closes = yfResult?.indicators?.quote?.[0]?.close || [];
+  let prevClose = Number(meta.chartPreviousClose || meta.previousClose || 0);
+  const points = [];
+  for (let i = 0; i < ts.length; i++) {
+    const c = closes[i];
+    if (typeof c !== 'number' || Number.isNaN(c) || c <= 0) continue;
+    const d = new Date(ts[i] * 1000 + 8 * 3600 * 1000);
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    const tStr = `${hh}:${mm}`;
+    if (tStr >= '09:00' && tStr <= '13:35') {
+      points.push({ t: tStr, p: Number(c.toFixed(2)) });
+    }
+  }
+  let price = points.length > 0 ? points[points.length - 1].p : (Number(meta.regularMarketPrice || 0) || 0);
+  if (misItem) {
+    const misP = Number(String(misItem.z || '').replace(/,/g, '').trim());
+    const misPrev = Number(String(misItem.y || '').replace(/,/g, '').trim());
+    if (!Number.isNaN(misPrev) && misPrev > 0) prevClose = misPrev;
+    if (!Number.isNaN(misP) && misP > 0) {
+      price = Number(misP.toFixed(2));
+      const nowT = new Date(Date.now() + 8 * 3600 * 1000);
+      const curHHMM = `${String(nowT.getUTCHours()).padStart(2, '0')}:${String(nowT.getUTCMinutes()).padStart(2, '0')}`;
+      if (curHHMM >= '09:00' && curHHMM <= '13:35') {
+        if (points.length === 0 || curHHMM > points[points.length - 1].t) {
+          points.push({ t: curHHMM, p: price });
+        } else {
+          points[points.length - 1].p = price;
+        }
+      }
+    }
+  }
+  if (!(prevClose > 0) && points.length > 0) prevClose = points[0].p;
+  const change = prevClose > 0 ? price - prevClose : 0;
+  const pct = prevClose > 0 ? (change / prevClose) * 100 : 0;
+  return {
+    symbol,
+    name,
+    price: Number(price.toFixed(2)),
+    prevClose: Number(prevClose.toFixed(2)),
+    change: Number(change.toFixed(2)),
+    pct: Number(pct.toFixed(2)),
+    points
+  };
+}
+
+async function fetchTwIntradayBundle(taifexCard) {
+  const [twiiRes, twoiiRes, misRes] = await Promise.all([
+    fetchChart('^TWII', '1d', '5m').catch(() => null),
+    fetchChart('^TWOII', '1d', '5m').catch(() => null),
+    safeFetch('https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=tse_t00.tw|otc_o00.tw&_=' + Date.now(), {
+      headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+    }, 4000).then(r => (r.ok ? r.json() : null)).catch(() => null)
+  ]);
+  const misMap = {};
+  if (misRes && Array.isArray(misRes.msgArray)) {
+    for (const it of misRes.msgArray) {
+      if (it && it.c) misMap[String(it.c).trim()] = it;
+    }
+  }
+  const twii = parseTwIntradaySeries('^TWII', '加權指數', twiiRes, misMap['t00']);
+  const twoii = parseTwIntradaySeries('^TWOII', '櫃買指數', twoiiRes, misMap['o00']);
+  const txf = taifexCard || { symbol: 'TXF', name: '台股期貨', price: 0, prevClose: 0, change: 0, pct: 0 };
+  return { twii, twoii, txf };
+}
 
 async function fetchTwseSectorHeatmap() {
   const TARGET_SECTORS = [
@@ -591,13 +669,32 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ sectors, count: sectors.length, dataDate });
     }
 
-    // 指數與期貨、總經 4 格卡片 + 大盤與持股漲跌幅
-    const allCardMeta = [...MARKET_CARDS.indices, ...MARKET_CARDS.futures, ...MARKET_CARDS.macro];
-    const cardResults = await Promise.all(
-      allCardMeta.map(m => fetchChart(m.symbol, '1d', '15m').catch(() => null))
-    );
+    if (String(req.query.intl || '') === '1') {
+      const intlRes = await Promise.all(
+        MARKET_CARDS.intl.map(m => fetchChart(m.symbol, '1d', '15m').catch(() => null))
+      );
+      const items = MARKET_CARDS.intl.map((m, i) => ({
+        ...parseIntradayCard(m, intlRes[i]),
+        flag: m.flag
+      }));
+      res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
+      return res.status(200).json({ items, fetchedAt: new Date().toISOString() });
+    }
 
-    const taifexCard = await fetchTaifexNightCard();
+    if (String(req.query.tw || '') === '1') {
+      const taifexCard = await fetchTaifexNightCard();
+      const twMarket = await fetchTwIntradayBundle(taifexCard);
+      res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
+      return res.status(200).json({ twMarket, fetchedAt: new Date().toISOString() });
+    }
+
+    // 指數與期貨、總經 4 格卡片 + 台股即時分時 + 大盤與持股漲跌幅
+    const allCardMeta = [...MARKET_CARDS.indices, ...MARKET_CARDS.futures, ...MARKET_CARDS.macro];
+    const [cardResults, taifexCard] = await Promise.all([
+      Promise.all(allCardMeta.map(m => fetchChart(m.symbol, '1d', '15m').catch(() => null))),
+      fetchTaifexNightCard()
+    ]);
+    const twMarket = await fetchTwIntradayBundle(taifexCard);
     const nIdx = MARKET_CARDS.indices.length;
     const nFut = MARKET_CARDS.futures.length;
     const indices = MARKET_CARDS.indices.map((m, i) => parseIntradayCard(m, cardResults[i]));
@@ -625,6 +722,7 @@ module.exports = async function handler(req, res) {
       indices,
       futures,
       macro,
+      twMarket,
       perfMap,
       fetchedAt: new Date().toISOString()
     });
