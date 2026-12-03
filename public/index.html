@@ -304,9 +304,10 @@
                 <div id="tw-chart-headline" class="flex items-baseline gap-2 text-sm tabular-nums"></div>
                 <span id="mkt-delay-note" class="text-[11px] text-slate-400">09:00–13:30 盤中分時（虛線為昨收）</span>
               </div>
-              <div class="relative h-44">
+              <div id="tw-intraday-chart-box" class="relative h-44">
                 <canvas id="tw-intraday-chart"></canvas>
               </div>
+              <div id="tw-range-meter" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3.5 space-y-3"></div>
               <div id="tw-summary-cards" class="grid grid-cols-3 gap-2 tabular-nums"></div>
             </div>
 
@@ -3466,28 +3467,65 @@
         `;
       }).join('');
 
-      let slots = [];
-      let dataSeries = [];
-      let pts = Array.isArray(active.points) ? active.points : [];
-      if (twSelectedSym === 'TXF' && pts.length >= 2) {
-        slots = pts.map((pt, i) => pt.t || `${i}`);
-        dataSeries = pts.map(pt => pt.p);
-      } else if (twSelectedSym === 'TXF' && Array.isArray(active.sparkline) && active.sparkline.length >= 2) {
-        slots = active.sparkline.map((_, i) => (i === 0 ? '開盤' : i === active.sparkline.length - 1 ? '最新' : ''));
-        dataSeries = active.sparkline.slice();
-      } else {
-        for (let m = 9 * 60; m <= 13 * 60 + 30; m += 5) {
-          slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      const chartBox = document.getElementById('tw-intraday-chart-box');
+      const meterBox = document.getElementById('tw-range-meter');
+      const pts = Array.isArray(active.points) ? active.points : [];
+      const hasRealIntraday = twSelectedSym === '^TWII' || pts.length >= 6;
+
+      if (!hasRealIntraday) {
+        if (chartBox) chartBox.classList.add('hidden');
+        if (meterBox) {
+          meterBox.classList.remove('hidden');
+          const dec = twSelectedSym === 'TXF' ? 0 : 2;
+          const curP = Number(active.price || 0);
+          const op = Number(active.open || curP);
+          const hi = Number(active.high || Math.max(op, curP));
+          const lo = Number(active.low || Math.min(op, curP));
+          const pv = Number(active.prevClose || op);
+          const span = Math.max(1e-6, hi - lo);
+          const posPct = Math.max(0, Math.min(100, ((curP - lo) / span) * 100));
+          const prevPct = Math.max(0, Math.min(100, ((pv - lo) / span) * 100));
+          const ampPct = pv > 0 ? (((hi - lo) / pv) * 100).toFixed(2) : '0.00';
+          meterBox.innerHTML = `
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>今日盤中震幅位置（振幅 ${ampPct}%）</span>
+              <span class="font-semibold ${cCls}">位於今日區間 ${Math.round(posPct)}% 處</span>
+            </div>
+            <div class="relative pt-2 pb-1">
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div style="width:${posPct}%" class="h-full rounded-full ${isUp ? 'bg-gradient-to-r from-red-500/60 to-red-500' : 'bg-gradient-to-r from-emerald-500/60 to-emerald-500'}"></div>
+              </div>
+              <div style="left:${prevPct}%" title="昨收 ${pv.toFixed(dec)}" class="absolute top-1.5 w-0.5 h-3.5 bg-slate-400"></div>
+              <div style="left:${posPct}%" class="absolute top-1 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white ${isUp ? 'bg-red-500' : 'bg-emerald-500'} shadow"></div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center text-[11px]">
+              <div class="rounded-lg bg-white dark:bg-slate-900 p-2"><div class="text-slate-400 text-[10px]">開盤</div><div class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">${op.toFixed(dec)}</div></div>
+              <div class="rounded-lg bg-white dark:bg-slate-900 p-2"><div class="text-slate-400 text-[10px]">最高</div><div class="font-bold text-red-500 mt-0.5">${hi.toFixed(dec)}</div></div>
+              <div class="rounded-lg bg-white dark:bg-slate-900 p-2"><div class="text-slate-400 text-[10px]">最低</div><div class="font-bold text-emerald-500 mt-0.5">${lo.toFixed(dec)}</div></div>
+              <div class="rounded-lg bg-white dark:bg-slate-900 p-2"><div class="text-slate-400 text-[10px]">昨收</div><div class="font-bold text-slate-600 dark:text-slate-300 mt-0.5">${pv.toFixed(dec)}</div></div>
+            </div>
+            <div class="text-[10px] text-slate-400">註：免費即時介面僅提供即時點數與開高低，每 30 秒自動刷新（加權指數具完整 1 分鐘走勢線）。</div>
+          `;
         }
-        dataSeries = new Array(slots.length).fill(null);
-        pts.forEach(pt => {
-          const [hh, mm] = String(pt.t || '').split(':').map(Number);
-          if (Number.isNaN(hh) || Number.isNaN(mm)) return;
-          const mins = hh * 60 + mm;
-          const idx = Math.max(0, Math.min(slots.length - 1, Math.round((mins - 540) / 5)));
-          dataSeries[idx] = pt.p;
-        });
+        return;
       }
+
+      if (chartBox) chartBox.classList.remove('hidden');
+      if (meterBox) meterBox.classList.add('hidden');
+
+      // 1 分鐘精細刻度：09:00 ~ 13:30 共 271 格
+      const slots = [];
+      for (let m = 9 * 60; m <= 13 * 60 + 30; m++) {
+        slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      }
+      const dataSeries = new Array(slots.length).fill(null);
+      pts.forEach(pt => {
+        const [hh, mm] = String(pt.t || '').split(':').map(Number);
+        if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+        const mins = hh * 60 + mm;
+        const idx = Math.max(0, Math.min(slots.length - 1, mins - 540));
+        dataSeries[idx] = pt.p;
+      });
       let lastValid = -1;
       for (let i = 0; i < dataSeries.length; i++) {
         if (dataSeries[i] !== null) {
@@ -3500,8 +3538,43 @@
           lastValid = i;
         }
       }
+      // 盤中均價線（累計移動平均，類似籌碼K線白線）
+      const avgSeries = new Array(slots.length).fill(null);
+      let runSum = 0, runCnt = 0;
+      let hiVal = -Infinity, hiIdx = -1, loVal = Infinity, loIdx = -1;
+      for (let i = 0; i <= lastValid; i++) {
+        if (dataSeries[i] !== null) {
+          runSum += dataSeries[i];
+          runCnt++;
+          avgSeries[i] = Number((runSum / runCnt).toFixed(2));
+          if (dataSeries[i] > hiVal) { hiVal = dataSeries[i]; hiIdx = i; }
+          if (dataSeries[i] < loVal) { loVal = dataSeries[i]; loIdx = i; }
+        }
+      }
+
       const prevC = active.prevClose || (pts[0]?.p) || active.price || 0;
       const baseSeries = slots.map(() => prevC);
+
+      const peakPlugin = {
+        id: 'twPeakPlugin',
+        afterDatasetsDraw(chart) {
+          if (hiIdx < 0 || loIdx < 0) return;
+          const { ctx: c, scales: { x, y }, chartArea } = chart;
+          c.save();
+          c.font = 'bold 10px sans-serif';
+          const drawTag = (idx, val, isTop) => {
+            const px = x.getPixelForValue(idx);
+            const py = y.getPixelForValue(val);
+            c.fillStyle = isTop ? '#F87171' : '#34D399';
+            c.textAlign = px > chartArea.left + (chartArea.right - chartArea.left) * 0.7 ? 'right' : 'left';
+            c.textBaseline = isTop ? 'bottom' : 'top';
+            c.fillText(val.toFixed(2), px, Math.max(chartArea.top + 12, Math.min(chartArea.bottom - 12, py + (isTop ? -3 : 3))));
+          };
+          drawTag(hiIdx, hiVal, true);
+          drawTag(loIdx, loVal, false);
+          c.restore();
+        }
+      };
 
       if (twIntradayChart) twIntradayChart.destroy();
       twIntradayChart = new Chart(canvasEl.getContext('2d'), {
@@ -3512,11 +3585,11 @@
             {
               label: active.name,
               data: dataSeries,
-              borderWidth: 2,
+              borderWidth: 1.8,
               pointRadius: dataSeries.map((_, idx) => (idx === lastValid ? 3.5 : 0)),
               pointBackgroundColor: isUp ? '#EF4444' : '#10B981',
               spanGaps: false,
-              tension: 0.15,
+              tension: 0,
               segment: {
                 borderColor: ctx => {
                   const y0 = ctx.p0.parsed.y, y1 = ctx.p1.parsed.y;
@@ -3524,15 +3597,24 @@
                 }
               },
               fill: {
-                target: 1,
+                target: 2,
                 above: 'rgba(239, 68, 68, 0.16)',
                 below: 'rgba(16, 185, 129, 0.16)'
               }
             },
             {
+              label: '盤中均價',
+              data: avgSeries,
+              borderColor: 'rgba(226, 232, 240, 0.75)',
+              borderWidth: 1.1,
+              pointRadius: 0,
+              fill: false,
+              tension: 0
+            },
+            {
               label: '昨收平盤',
               data: baseSeries,
-              borderColor: 'rgba(148, 163, 184, 0.55)',
+              borderColor: 'rgba(148, 163, 184, 0.5)',
               borderWidth: 1,
               borderDash: [4, 4],
               pointRadius: 0,
@@ -3540,6 +3622,7 @@
             }
           ]
         },
+        plugins: [peakPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -3548,19 +3631,20 @@
           plugins: {
             legend: { display: false },
             tooltip: {
-              filter: item => item.datasetIndex === 0 && item.raw !== null,
+              filter: item => item.datasetIndex <= 1 && item.raw !== null,
               callbacks: {
-                label: c => `${active.name}: ${Number(c.raw).toLocaleString('zh-TW', { minimumFractionDigits: 2 })}`
+                label: c => `${c.dataset.label}: ${Number(c.raw).toLocaleString('zh-TW', { minimumFractionDigits: 2 })}`
               }
             }
           },
           scales: {
             x: {
-              grid: { color: 'rgba(148,163,184,0.08)' },
+              grid: { color: 'rgba(148,163,184,0.06)' },
               ticks: {
                 autoSkip: false,
+                maxRotation: 0,
                 font: { size: 10 },
-                callback: (val, idx) => (twSelectedSym === 'TXF' ? (idx === 0 || idx === slots.length - 1 || idx % Math.max(1, Math.floor(slots.length / 5)) === 0 ? slots[idx] : '') : (['09:00', '10:00', '11:00', '12:00', '13:00', '13:30'].includes(slots[idx]) ? slots[idx] : ''))
+                callback: (val, idx) => (['09:00', '10:00', '11:00', '12:00', '13:00', '13:30'].includes(slots[idx]) ? slots[idx] : '')
               }
             },
             y: {
