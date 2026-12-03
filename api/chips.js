@@ -126,9 +126,115 @@ async function fetch10DayTrend(sym) {
   };
 }
 
+
+async function fetchT86DayRows(ymd) {
+  if (!global.__twseT86Cache) global.__twseT86Cache = {};
+  const cached = global.__twseT86Cache[ymd];
+  if (cached && Date.now() - cached.ts < 3600000) return cached.rows;
+  const url = `${TWSE_T86}?response=json&date=${ymd}&selectType=ALLBUT0999`;
+  try {
+    const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 5500);
+    if (!r.ok) return null;
+    const json = await r.json();
+    if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) return null;
+    const fields = json.fields || [];
+    const idxCode = fields.findIndex(f => f.includes('證券代號'));
+    const idxName = fields.findIndex(f => f.includes('證券名稱'));
+    const idxForeign = fields.findIndex(f => f.includes('外陸資買賣超股數(不含外資自營商)'));
+    const idxTrust = fields.findIndex(f => f.includes('投信買賣超股數'));
+    const idxDealer = fields.findIndex(f => f.includes('自營商買賣超股數') && !f.includes('外資'));
+    const idxTotal = fields.findIndex(f => f.includes('三大法人買賣超股數'));
+    const rows = [];
+    for (const row of json.data) {
+      const code = String(row[idxCode >= 0 ? idxCode : 0] || '').trim();
+      if (!code || !/^\d{4,6}[A-Z]?$/.test(code)) continue;
+      const foreign = Math.round(toNum(row[idxForeign >= 0 ? idxForeign : 4]) / 1000);
+      const trust = Math.round(toNum(row[idxTrust >= 0 ? idxTrust : 10]) / 1000);
+      const dealer = Math.round(toNum(row[idxDealer >= 0 ? idxDealer : 11]) / 1000);
+      const total = idxTotal >= 0 ? Math.round(toNum(row[idxTotal]) / 1000) : foreign + trust + dealer;
+      rows.push({
+        symbol: code,
+        name: String(row[idxName >= 0 ? idxName : 1] || '').trim(),
+        foreign,
+        trust,
+        dealer,
+        total
+      });
+    }
+    global.__twseT86Cache[ymd] = { ts: Date.now(), rows };
+    return rows;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function fetchInstiRank({ days = 1, who = 'trust', includeEtf = false }) {
+  const targetDays = [1, 5, 10, 20].includes(days) ? days : 1;
+  const sortKey = ['trust', 'foreign', 'total'].includes(who) ? who : 'trust';
+  const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
+  const candidateYmds = [];
+  for (let offset = 0; offset <= 40 && candidateYmds.length < targetDays + 6; offset++) {
+    const d = new Date(taipeiNow.getTime() - offset * 86400000);
+    const dow = d.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    candidateYmds.push(formatTaipeiYmd(d));
+  }
+
+  const collected = [];
+  for (let i = 0; i < candidateYmds.length && collected.length < targetDays; i += 5) {
+    const chunk = candidateYmds.slice(i, i + 5);
+    const chunkRes = await Promise.all(chunk.map(async ymd => ({ ymd, rows: await fetchT86DayRows(ymd) })));
+    for (const item of chunkRes) {
+      if (item.rows && item.rows.length > 0 && collected.length < targetDays) {
+        collected.push(item);
+      }
+    }
+  }
+
+  const agg = {};
+  for (const dayObj of collected) {
+    for (const r of dayObj.rows) {
+      if (!includeEtf && r.symbol.startsWith('00')) continue;
+      if (!agg[r.symbol]) {
+        agg[r.symbol] = { symbol: r.symbol, name: r.name, foreign: 0, trust: 0, dealer: 0, total: 0 };
+      }
+      agg[r.symbol].foreign += r.foreign;
+      agg[r.symbol].trust += r.trust;
+      agg[r.symbol].dealer += r.dealer;
+      agg[r.symbol].total += r.total;
+    }
+  }
+
+  const all = Object.values(agg);
+  const buyTop = all.filter(x => x[sortKey] > 0).sort((a, b) => b[sortKey] - a[sortKey]).slice(0, 15);
+  const sellTop = all.filter(x => x[sortKey] < 0).sort((a, b) => a[sortKey] - b[sortKey]).slice(0, 15);
+  return {
+    days: targetDays,
+    daysFound: collected.length,
+    who: sortKey,
+    includeEtf,
+    latestDate: collected[0]?.ymd || '',
+    buyTop,
+    sellTop
+  };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (String(req.query.rank || '') === '1') {
+    try {
+      const days = Number(req.query.days || 1);
+      const who = String(req.query.who || 'trust').trim();
+      const includeEtf = String(req.query.includeEtf || '0') === '1';
+      const rankData = await fetchInstiRank({ days, who, includeEtf });
+      res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+      return res.status(200).json(rankData);
+    } catch (err) {
+      return res.status(502).json({ error: 'Failed to fetch chips rank' });
+    }
   }
 
   const trendSym = String(req.query.trendSymbol || '').trim();
