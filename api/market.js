@@ -92,13 +92,42 @@ function parseTwIntradaySeries(symbol, name, yfResult, misItem) {
   };
 }
 
+async function fetchMisIntradayOhlc(ex, ch) {
+  try {
+    const url = `https://mis.twse.com.tw/stock/api/getChartOhlc.jsp?ex=${ex}&ch=${encodeURIComponent(ch)}&_=${Date.now()}`;
+    const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 4000);
+    if (!r.ok) return [];
+    const j = await r.json();
+    const arr = Array.isArray(j.ohlcArray) ? j.ohlcArray : [];
+    const out = [];
+    for (const row of arr) {
+      const p = Number(row.c || row.p || 0);
+      const tsMs = Number(row.t || 0);
+      if (!(p > 0) || !(tsMs > 0)) continue;
+      const d = new Date(tsMs + 8 * 3600 * 1000);
+      const tStr = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+      if (tStr >= '09:00' && tStr <= '13:35') {
+        if (out.length === 0 || out[out.length - 1].t !== tStr) {
+          out.push({ t: tStr, p: Number(p.toFixed(2)) });
+        } else {
+          out[out.length - 1].p = Number(p.toFixed(2));
+        }
+      }
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchTwIntradayBundle(taifexCard) {
-  const [twiiRes, twoiiRes, misRes] = await Promise.all([
+  const [twiiRes, twoiiRes, misRes, otcChartPts] = await Promise.all([
     fetchChart('^TWII', '1d', '5m').catch(() => null),
     fetchChart('^TWOII', '1d', '5m').catch(() => null),
     safeFetch('https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=tse_t00.tw|otc_o00.tw&_=' + Date.now(), {
       headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
-    }, 4000).then(r => (r.ok ? r.json() : null)).catch(() => null)
+    }, 4000).then(r => (r.ok ? r.json() : null)).catch(() => null),
+    fetchMisIntradayOhlc('otc', 'o00.tw')
   ]);
   const misMap = {};
   if (misRes && Array.isArray(misRes.msgArray)) {
@@ -107,8 +136,18 @@ async function fetchTwIntradayBundle(taifexCard) {
     }
   }
   const twii = parseTwIntradaySeries('^TWII', '加權指數', twiiRes, misMap['t00']);
+  if (twii.points.length <= 1) {
+    const tsePts = await fetchMisIntradayOhlc('tse', 't00.tw');
+    if (tsePts.length > twii.points.length) twii.points = tsePts;
+  }
   const twoii = parseTwIntradaySeries('^TWOII', '櫃買指數', twoiiRes, misMap['o00']);
-  const txf = taifexCard || { symbol: 'TXF', name: '台股期貨', price: 0, prevClose: 0, change: 0, pct: 0 };
+  if (otcChartPts.length > twoii.points.length) {
+    twoii.points = otcChartPts;
+    if (twoii.price > 0 && twoii.points.length > 0) {
+      twoii.points[twoii.points.length - 1].p = twoii.price;
+    }
+  }
+  const txf = taifexCard || { symbol: 'TXF', name: '台股期貨', price: 0, prevClose: 0, change: 0, pct: 0, points: [], sparkline: [] };
   return { twii, twoii, txf };
 }
 
@@ -172,8 +211,12 @@ async function fetchTaifexNightCard() {
     'Referer': 'https://mis.taifex.com.tw/futures/'
   };
 
-  // 先查夜盤 (MarketType: "1")，若非夜盤時段或尚無成交則自動查日盤 (MarketType: "0")
-  for (const marketType of ['1', '0']) {
+  // 台股日盤時段 (08:45-13:45) 優先查日盤 ('0')，其餘時段優先查夜盤 ('1')
+  const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
+  const twDay = taipeiNow.getUTCDay();
+  const twMins = taipeiNow.getUTCHours() * 60 + taipeiNow.getUTCMinutes();
+  const isDaySession = twDay >= 1 && twDay <= 5 && twMins >= 525 && twMins <= 825;
+  for (const marketType of (isDaySession ? ['0', '1'] : ['1', '0'])) {
     try {
       const r = await safeFetch(quoteUrl, {
         method: 'POST',
@@ -207,8 +250,8 @@ async function fetchTaifexNightCard() {
       const change = Number(near.CDiff) || (price - prevClose);
       const pct = Number(near.CDiffRate) || (prevClose > 0 ? (change / prevClose) * 100 : 0);
 
-      // 嘗試抓取 1 分鐘分時走勢點繪製迷你走勢圖
       let sparkline = [];
+      let points = [];
       try {
         const cr = await safeFetch(chartUrl, {
           method: 'POST',
@@ -219,9 +262,18 @@ async function fetchTaifexNightCard() {
           const cjson = await cr.json();
           const pts = cjson?.RtData?.QuoteList || cjson?.RtData?.ChartData || [];
           if (Array.isArray(pts) && pts.length > 1) {
-            const rawPrices = pts
-              .map(p => Number(Array.isArray(p) ? p[1] : (p.CLastPrice || p.Price || p.Close)))
-              .filter(v => !Number.isNaN(v) && v > 0);
+            const parsedPts = [];
+            for (const pt of pts) {
+              const rawT = Array.isArray(pt) ? String(pt[0] || '') : String(pt.CTime || pt.Time || '');
+              const val = Number(Array.isArray(pt) ? pt[1] : (pt.CLastPrice || pt.Price || pt.Close));
+              if (!Number.isNaN(val) && val > 0) {
+                const digits = rawT.replace(/\D/g, '');
+                const tFmt = digits.length >= 4 ? `${digits.slice(0, 2)}:${digits.slice(2, 4)}` : '';
+                parsedPts.push({ t: tFmt, p: Number(val.toFixed(0)) });
+              }
+            }
+            points = parsedPts.filter((_, i) => i % 3 === 0 || i === parsedPts.length - 1);
+            const rawPrices = parsedPts.map(x => x.p);
             if (rawPrices.length > 36) {
               const step = rawPrices.length / 36;
               for (let i = 0; i < 36; i++) sparkline.push(rawPrices[Math.floor(i * step)]);
@@ -247,7 +299,8 @@ async function fetchTaifexNightCard() {
         prevClose: Number(prevClose.toFixed(0)),
         change: Number(change.toFixed(0)),
         pct: Number(pct.toFixed(2)),
-        sparkline
+        sparkline,
+        points
       };
     } catch (_) {}
   }
