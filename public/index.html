@@ -867,6 +867,7 @@
                   <input id="etf-premium-threshold" type="number" step="0.1" min="0.1" max="10" value="1.0" class="w-14 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums font-semibold" />
                   <span>%</span>
                 </label>
+                <span id="holdings-live-status" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">同步中…</span>
                 <span id="holdings-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">0 檔持股</span>
               </div>
             </div>
@@ -2185,6 +2186,31 @@
     };
     const liveTwseD1 = {};
     let lastLivePriceMeta = null;
+    let isSyncingPrices = false;
+    let lastLivePriceSyncAt = 0;
+
+    function isTwMarketHoursNow() {
+      const tw = new Date(Date.now() + 8 * 3600 * 1000);
+      const d = tw.getUTCDay();
+      const m = tw.getUTCHours() * 60 + tw.getUTCMinutes();
+      return d >= 1 && d <= 5 && m >= 540 && m <= 815;
+    }
+
+    function updateHoldingsLiveBadge() {
+      const el = document.getElementById('holdings-live-status');
+      if (!el) return;
+      const t = lastLivePriceMeta?.time ? ` · ${lastLivePriceMeta.time}` : '';
+      if (isTwMarketHoursNow()) {
+        el.textContent = `🟢 盤中 60s 自動更新${t}`;
+        el.className = 'text-[11px] px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-300 font-medium';
+      } else if (lastLivePriceMeta?.time) {
+        el.textContent = `${lastLivePriceMeta.source || '收盤價'} ${lastLivePriceMeta.time}`;
+        el.className = 'text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium';
+      } else {
+        el.textContent = '尚未同步';
+        el.className = 'text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium';
+      }
+    }
     const selectedRecordIds = new Set();
 
     let marketTab = 'tw';
@@ -3393,24 +3419,31 @@
       renderHoldingsTab(data);
       renderPulseTab(data);
       renderRebalancePanel(data);
+      updateHoldingsLiveBadge();
       renderWatchlistTab();
       renderRecordsTab();
       renderNewsTab();
       if (window.lucide) lucide.createIcons();
     }
 
-    function buildSparklineSvg(points, prevClose, isUp) {
+    function buildSparklineSvg(points, prevClose, isUp, xPositions = null) {
       if (!points || points.length < 2) return '<div class="h-10"></div>';
       const w = 180, h = 42, pad = 3;
       const allVals = [...points, prevClose];
       const minV = Math.min(...allVals);
       const maxV = Math.max(...allVals);
       const span = Math.max(1e-6, maxV - minV);
-      const toX = i => (i / (points.length - 1)) * w;
+      const hasX = Array.isArray(xPositions) && xPositions.length === points.length;
+      const toX = i => hasX
+        ? Math.max(0, Math.min(w, Number(xPositions[i]) * w))
+        : (i / (points.length - 1)) * w;
       const toY = v => pad + ((maxV - v) / span) * (h - pad * 2);
 
+      const firstX = toX(0).toFixed(1);
+      const lastX = toX(points.length - 1).toFixed(1);
+      const lastY = toY(points[points.length - 1]).toFixed(1);
       const linePts = points.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
-      const areaPts = `0,${h} ${linePts} ${w},${h}`;
+      const areaPts = `${firstX},${h} ${linePts} ${lastX},${h}`;
       const baseY = toY(prevClose).toFixed(1);
       const stroke = isUp ? '#EF4444' : '#10B981';
       const fill = isUp ? 'rgba(239,68,68,0.16)' : 'rgba(16,185,129,0.16)';
@@ -3420,6 +3453,7 @@
           <line x1="0" y1="${baseY}" x2="${w}" y2="${baseY}" stroke="rgba(148,163,184,0.45)" stroke-dasharray="3,3" stroke-width="1" />
           <polygon points="${areaPts}" fill="${fill}" />
           <polyline points="${linePts}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+          ${hasX ? `<circle cx="${lastX}" cy="${lastY}" r="2.3" fill="${stroke}" />` : ''}
         </svg>
       `;
     }
@@ -3460,7 +3494,10 @@
         const isSel = key === twSelectedSym;
         return `
           <button type="button" data-tw-sym="${key}" class="tw-card-btn text-left rounded-xl p-2 sm:p-2.5 border transition-colors cursor-pointer ${isSel ? 'bg-amber-500/10 border-amber-500/70' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/60'}">
-            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-300 truncate">${escHtml(item?.name || key)}</div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-300 truncate">${escHtml(item?.name || key)}</span>
+              ${item?.sessionStatus ? `<span class="shrink-0 px-1 py-0.2 rounded text-[8px] font-semibold ${item.sessionStatus === '交易中' ? 'bg-teal-500/15 text-teal-600 dark:text-teal-300' : 'bg-slate-200/80 dark:bg-slate-700/80 text-slate-500 dark:text-slate-300'}">${escHtml(item.sessionStatus)}</span>` : ''}
+            </div>
             <div class="mt-0.5 text-xs sm:text-sm font-bold ${cls} truncate">${item?.price ? Number(item.price).toLocaleString('zh-TW', { maximumFractionDigits: 2 }) : '--'}</div>
             <div class="text-[10px] font-semibold ${cls} truncate">${up ? '▲' : '▼'} ${Math.abs(item?.change || 0).toFixed(key === 'TXF' ? 0 : 2)} (${(item?.pct || 0) >= 0 ? '+' : ''}${Number(item?.pct || 0).toFixed(2)}%)</div>
           </button>
@@ -3722,20 +3759,28 @@
         const isUp = c.change >= 0;
         const colorCls = isUp ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400';
         const arrow = isUp ? '▲' : '▼';
+        const isTxf = String(c.symbol || '').startsWith('TXF');
+        const decDigits = isTxf ? 0 : 2;
+        const statusBadge = c.sessionStatus
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold ${c.sessionStatus === '交易中' ? 'bg-teal-500/15 text-teal-600 dark:text-teal-300' : 'bg-slate-200/80 dark:bg-slate-700/80 text-slate-500 dark:text-slate-300'}">${c.sessionStatus === '交易中' ? '● ' : ''}${escHtml(c.sessionStatus)}${c.quoteTime ? ' ' + escHtml(c.quoteTime) : ''}</span>`
+          : '';
         return `
           <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-2.5 sm:p-3.5 flex flex-col justify-between gap-1.5 sm:gap-2">
             <div class="flex items-start justify-between gap-1">
               <div class="min-w-0">
-                <div class="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${c.name}</div>
-                <div class="mt-0.5 text-sm sm:text-base font-bold tabular-nums ${colorCls}">${Number(c.price).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escHtml(c.name)}</span>
+                  ${statusBadge}
+                </div>
+                <div class="mt-0.5 text-sm sm:text-base font-bold tabular-nums ${colorCls}">${Number(c.price).toLocaleString('zh-TW', { minimumFractionDigits: decDigits, maximumFractionDigits: decDigits })}</div>
               </div>
               <div class="text-right text-[10px] sm:text-xs font-semibold tabular-nums shrink-0 ${colorCls}">
-                <div>${arrow} ${Math.abs(c.change).toFixed(2)}</div>
+                <div>${arrow} ${Math.abs(c.change).toFixed(decDigits)}</div>
                 <div>(${c.pct > 0 ? '+' : ''}${c.pct.toFixed(2)}%)</div>
               </div>
             </div>
-            ${(Array.isArray(c.sparkline) && c.sparkline.length >= 6)
-              ? buildSparklineSvg(c.sparkline, c.prevClose, isUp)
+            ${(Array.isArray(c.sparkline) && (c.sparkline.length >= 6 || (Array.isArray(c.sparklineX) && c.sparkline.length >= 2)))
+              ? buildSparklineSvg(c.sparkline, c.prevClose, isUp, c.sparklineX || null)
               : (() => {
                   const op = Number(c.open || c.prevClose || c.price || 0);
                   const hi = Number(c.high || Math.max(op, c.price || 0));
@@ -3760,7 +3805,12 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         if (Array.isArray(json.indices) && json.indices.length > 0) liveMarketData.indices = json.indices;
-        if (Array.isArray(json.futures) && json.futures.length > 0) liveMarketData.futures = json.futures;
+        if (Array.isArray(json.futures) && json.futures.length > 0) {
+          liveMarketData.futures = json.futures.map((item, idx) => {
+            const prev = liveMarketData.futures?.[idx];
+            return (!item?.price && prev?.price > 0) ? prev : item;
+          });
+        }
         if (Array.isArray(json.macro) && json.macro.length > 0) liveMarketData.macro = json.macro;
         if (json.twMarket) mergeTwMarketUpdate(json.twMarket);
         if (json.perfMap) {
@@ -8265,6 +8315,11 @@
           btHasRunOnce = true;
           runBacktestCompare();
         }
+        if ((tab === 'holdings' || tab === 'pulse' || tab === 'watchlist' || tab === 'assets') && window.location.protocol.startsWith('http')) {
+          if (isTwMarketHoursNow() && Date.now() - lastLivePriceSyncAt > 15000) {
+            syncLivePrices(true);
+          }
+        }
       }
       document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
         btn.addEventListener('click', () => activateMainTab(btn.dataset.tab));
@@ -8408,9 +8463,11 @@
 
       // Fetch Live Prices from Vercel Serverless API (/api/prices)
       async function syncLivePrices(silent = false) {
+        if (isSyncingPrices) return;
         const lbl = document.getElementById('refresh-prices-label');
         const symbols = Array.from(new Set([...state.transactions.map(t => t.symbol.trim()), ...(state.watchlist || []).map(w => w.symbol.trim())].filter(Boolean)));
         if (symbols.length === 0) return;
+        isSyncingPrices = true;
         lbl.textContent = '更新中...';
         try {
           const res = await fetch('/api/prices?symbols=' + encodeURIComponent(symbols.join(',')));
@@ -8462,7 +8519,10 @@
         } catch (err) {
           if (!silent) showToast('目前為離線或非 Vercel 環境，請於持倉頁面手動調整現價');
         } finally {
+          isSyncingPrices = false;
+          lastLivePriceSyncAt = Date.now();
           lbl.textContent = '更新股價';
+          updateHoldingsLiveBadge();
         }
       }
 
@@ -8495,8 +8555,20 @@
               : 'mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium';
           });
           const noteEl = document.getElementById('mkt-delay-note');
-          if (noteEl) noteEl.textContent = marketTab === 'tw' ? '09:00–13:30 盤中分時（虛線為昨收）' : '';
+          if (noteEl) {
+            noteEl.textContent = marketTab === 'tw'
+              ? '09:00–13:30 盤中分時（虛線為昨收）'
+              : (marketTab === 'futures' ? '美期指 23 小時進度軸 · 台指期日盤 08:45–13:45 / 夜盤 15:00–05:00' : '');
+          }
           renderMarketCards();
+          if (marketTab === 'futures') {
+            pollTwLive();
+            const twNowFut = new Date(Date.now() + 8 * 3600 * 1000);
+            const dFut = twNowFut.getUTCDay();
+            const mFut = twNowFut.getUTCHours() * 60 + twNowFut.getUTCMinutes();
+            const futActive = (dFut >= 2 && dFut <= 5) || (dFut === 1 && mFut >= 360) || (dFut === 6 && mFut <= 300);
+            if (futActive && !mktAutoEnabled) setMktAutoLive(true);
+          }
         });
       });
       document.getElementById('tw-summary-cards')?.addEventListener('click', e => {
@@ -8514,7 +8586,10 @@
             if (res.ok) {
               const j = await res.json();
               if (j && Array.isArray(j.futures) && j.futures.length > 0) {
-                liveMarketData.futures = j.futures;
+                liveMarketData.futures = j.futures.map((item, idx) => {
+                  const prev = liveMarketData.futures?.[idx];
+                  return (!item?.price && prev?.price > 0) ? prev : item;
+                });
                 renderMarketCards();
               }
             }
@@ -8556,6 +8631,15 @@
       });
 
       if (window.location.protocol.startsWith('http')) {
+        setInterval(() => {
+          if (document.hidden) return;
+          if (!isTwMarketHoursNow()) { updateHoldingsLiveBadge(); return; }
+          const activeTag = document.activeElement?.tagName;
+          if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+          if (['holdings', 'assets', 'pulse', 'watchlist'].includes(state.activeTab)) {
+            syncLivePrices(true);
+          }
+        }, 60000);
         syncLivePrices(true);
         fetchChipsData(true);
         fetchMarketData(true);
