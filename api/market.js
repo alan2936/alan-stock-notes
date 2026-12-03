@@ -269,6 +269,14 @@ async function fetchTaifexCard(preferredType = 'auto') {
       const txfOpen = Number(near.COpenPrice) || prevClose;
       const txfHigh = Number(near.CHighPrice) || Math.max(txfOpen, price);
       const txfLow = Number(near.CLowPrice) || Math.min(txfOpen, price);
+      const taipeiNowStatus = new Date(Date.now() + 8 * 3600 * 1000);
+      const twDayS = taipeiNowStatus.getUTCDay();
+      const twMinsS = taipeiNowStatus.getUTCHours() * 60 + taipeiNowStatus.getUTCMinutes();
+      const isLiveNow = marketType === '0'
+        ? (twDayS >= 1 && twDayS <= 5 && twMinsS >= 525 && twMinsS <= 825)
+        : ((twDayS >= 1 && twDayS <= 5 && twMinsS >= 900) || (twDayS >= 2 && twDayS <= 6 && twMinsS <= 300));
+      const rawTimeDigits = String(near.CTime || '').replace(/\D/g, '');
+      const quoteTime = rawTimeDigits.length >= 4 ? `${rawTimeDigits.slice(0, 2)}:${rawTimeDigits.slice(2, 4)}` : '';
       return {
         symbol: near.SymbolID,
         name: marketType === '1' ? '台指期電子盤(夜)' : '台指期(日盤)',
@@ -279,6 +287,8 @@ async function fetchTaifexCard(preferredType = 'auto') {
         low: Number(txfLow.toFixed(0)),
         change: Number(change.toFixed(0)),
         pct: Number(pct.toFixed(2)),
+        sessionStatus: isLiveNow ? '交易中' : '已收盤',
+        quoteTime,
         sparkline,
         points
       };
@@ -417,22 +427,60 @@ function extractDailySeries(result) {
   return out;
 }
 
-function parseIntradayCard(metaItem, result) {
+function parseIntradayCard(metaItem, result, isProgressive = false) {
   const meta = result?.meta || {};
-  const closes = (result?.indicators?.quote?.[0]?.close || []).filter(v => typeof v === 'number' && !Number.isNaN(v));
-  const price = meta.regularMarketPrice || closes[closes.length - 1] || 0;
-  const prevClose = meta.chartPreviousClose || meta.previousClose || closes[0] || price;
+  const ts = result?.timestamp || [];
+  const rawCloses = result?.indicators?.quote?.[0]?.close || [];
+  let pairs = [];
+  for (let i = 0; i < rawCloses.length; i++) {
+    const v = rawCloses[i];
+    if (typeof v === 'number' && !Number.isNaN(v)) {
+      pairs.push({ t: Number(ts[i] || 0), v: Number(v.toFixed(2)) });
+    }
+  }
+
+  const price = meta.regularMarketPrice || (pairs.length ? pairs[pairs.length - 1].v : 0) || 0;
+  const prevClose = meta.chartPreviousClose || meta.previousClose || (pairs.length ? pairs[0].v : price) || price;
   const change = price - prevClose;
   const pct = prevClose > 0 ? (change / prevClose) * 100 : 0;
-  return {
+
+  let sparkline = [];
+  let sparklineX = null;
+
+  const regStart = Number(meta.currentTradingPeriod?.regular?.start || 0);
+  const regEnd = Number(meta.currentTradingPeriod?.regular?.end || 0);
+  if (isProgressive && regStart > 0 && regEnd > regStart && pairs.length > 0) {
+    const inSession = pairs.filter(p => p.t >= regStart && p.t <= regEnd);
+    const usePairs = inSession.length >= 2 ? inSession : pairs;
+    const maxPts = 96;
+    let sampled = usePairs;
+    if (usePairs.length > maxPts) {
+      sampled = [];
+      const step = (usePairs.length - 1) / (maxPts - 1);
+      for (let i = 0; i < maxPts; i++) {
+        sampled.push(usePairs[Math.round(i * step)]);
+      }
+    }
+    sparkline = sampled.map(p => p.v);
+    sparklineX = sampled.map(p => {
+      const ratio = (p.t - regStart) / (regEnd - regStart);
+      return Number(Math.max(0, Math.min(1, ratio)).toFixed(4));
+    });
+  } else {
+    sparkline = pairs.slice(-72).map(p => p.v);
+  }
+
+  const out = {
     symbol: metaItem.symbol,
     name: metaItem.name,
     price: Number(price.toFixed(2)),
     prevClose: Number(prevClose.toFixed(2)),
     change: Number(change.toFixed(2)),
     pct: Number(pct.toFixed(2)),
-    sparkline: closes.slice(-72).map(v => Number(v.toFixed(2)))
+    sparkline
   };
+  if (sparklineX) out.sparklineX = sparklineX;
+  return out;
 }
 
 function computePerfFromHistory(result) {
@@ -722,31 +770,31 @@ module.exports = async function handler(req, res) {
     }
 
     if (String(req.query.futures || '') === '1') {
-      const [futRes, taifexNight] = await Promise.all([
+      const [futRes, taifexAuto] = await Promise.all([
         Promise.all(MARKET_CARDS.futures.map(m => fetchChart(m.symbol, '1d', '5m').catch(() => null))),
-        fetchTaifexCard('1')
+        fetchTaifexCard('auto')
       ]);
       const futures = [
-        ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, futRes[i])),
-        taifexNight || { symbol: 'TXF-M', name: '台指期電子盤(夜)', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
+        ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, futRes[i], true)),
+        taifexAuto || { symbol: 'TXF-M', name: '台指期', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
       ];
       res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
       return res.status(200).json({ futures, fetchedAt: new Date().toISOString() });
     }
 
     // 指數與期貨(5m高精細)、總經 4 格卡片 + 台股即時分時(日盤期貨) + 期貨夜盤(電子盤)
-    const [idxRes, futRes, macRes, taifexDay, taifexNight] = await Promise.all([
+    const [idxRes, futRes, macRes, taifexDay, taifexAuto] = await Promise.all([
       Promise.all(MARKET_CARDS.indices.map(m => fetchChart(m.symbol, '1d', '5m').catch(() => null))),
       Promise.all(MARKET_CARDS.futures.map(m => fetchChart(m.symbol, '1d', '5m').catch(() => null))),
       Promise.all(MARKET_CARDS.macro.map(m => fetchChart(m.symbol, '1d', '15m').catch(() => null))),
       fetchTaifexCard('0'),
-      fetchTaifexCard('1')
+      fetchTaifexCard('auto')
     ]);
     const twMarket = await fetchTwIntradayBundle(taifexDay);
     const indices = MARKET_CARDS.indices.map((m, i) => parseIntradayCard(m, idxRes[i]));
     const futures = [
-      ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, futRes[i])),
-      taifexNight || { symbol: 'TXF-M', name: '台指期電子盤(夜)', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
+      ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, futRes[i], true)),
+      taifexAuto || { symbol: 'TXF-M', name: '台指期', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
     ];
     const macro = MARKET_CARDS.macro.map((m, i) => parseIntradayCard(m, macRes[i]));
 
