@@ -2041,6 +2041,7 @@
                 <button type="button" data-sub-ind="off" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">隱藏</button>
               </div>
             </div>
+            <div id="scm-sub-readout" class="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-300 flex flex-wrap items-center gap-x-2.5"></div>
             <div id="scm-subchart-canvas-box" class="relative h-32">
               <canvas id="stock-tech-subchart"></canvas>
             </div>
@@ -5295,25 +5296,38 @@
 
       const closes = fullSeries.map(d => d.close);
       const labels = viewSeries.map(d => d.date.slice(2, 7));
+      const readoutEl = document.getElementById('scm-sub-readout');
       const ctx = document.getElementById('stock-tech-subchart').getContext('2d');
       if (stockTechSubChart) stockTechSubChart.destroy();
 
+      const subTooltip = { callbacks: { title: items => viewSeries[items[0]?.dataIndex]?.date || '' } };
+      const bindSubHover = fmtFn => (_, active) => {
+        if (!readoutEl || !viewSeries.length) return;
+        const idx = active && active.length > 0 ? active[0].index : viewSeries.length - 1;
+        readoutEl.innerHTML = fmtFn(idx);
+      };
+
       if (scmSubInd === 'vol') {
         const isIdx = /^\^/.test(scmCurrentContext?.sym || '');
+        const unit = isIdx ? '億' : '張';
         const vols = viewSeries.map(d => isIdx ? Math.round((d.volume || 0) / 1e8) : Math.round((d.volume || 0) / 1000));
         const barColors = viewSeries.map((d, i) => {
           const o = typeof d.open === 'number' ? d.open : (i > 0 ? viewSeries[i - 1].close : d.close);
           return d.close >= o ? 'rgba(239, 68, 68, 0.85)' : 'rgba(16, 185, 129, 0.85)';
         });
+        const fmtVol = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span>成交量 <strong>${(vols[idx] || 0).toLocaleString('zh-TW')} ${unit}</strong></span>`;
+        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtVol(viewSeries.length - 1);
         stockTechSubChart = new Chart(ctx, {
           type: 'bar',
           data: {
             labels,
-            datasets: [{ label: isIdx ? '成交值(億)' : '成交量(張)', data: vols, backgroundColor: barColors, borderRadius: 2 }]
+            datasets: [{ label: `成交量(${unit})`, data: vols, backgroundColor: barColors, borderRadius: 2 }]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            interaction: { mode: 'index', intersect: false },
+            onHover: bindSubHover(fmtVol),
+            plugins: { legend: { display: false }, tooltip: subTooltip },
             scales: {
               x: { grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 9 } } },
               y: { grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { maxTicksLimit: 3, font: { size: 9 } } }
@@ -5322,52 +5336,68 @@
         });
       } else if (scmSubInd === 'kd') {
         const { kArr, dArr } = calcKdSeries(closes, 9);
+        const kView = kArr.slice(viewOffset);
+        const dView = dArr.slice(viewOffset);
+        const fmtKd = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span class="text-amber-500">K(9) <strong>${kView[idx] ?? '--'}</strong></span><span class="text-blue-400">D(9) <strong>${dView[idx] ?? '--'}</strong></span>`;
+        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtKd(viewSeries.length - 1);
         stockTechSubChart = new Chart(ctx, {
           type: 'line',
           data: {
             labels,
             datasets: [
-              { label: 'K(9)', data: kArr.slice(viewOffset), borderColor: '#F59E0B', borderWidth: 1.6, pointRadius: 0, tension: 0.2 },
-              { label: 'D(9)', data: dArr.slice(viewOffset), borderColor: '#3B82F6', borderWidth: 1.6, pointRadius: 0, tension: 0.2 }
+              { label: 'K(9)', data: kView, borderColor: '#F59E0B', borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, tension: 0.2 },
+              { label: 'D(9)', data: dView, borderColor: '#3B82F6', borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, tension: 0.2 }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            interaction: { mode: 'index', intersect: false },
+            onHover: bindSubHover(fmtKd),
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: subTooltip },
             scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.12)' } } }
           }
         });
       } else if (scmSubInd === 'macd') {
         const { dif, dea, osc } = calcMacdSeries(closes);
+        const difView = dif.slice(viewOffset);
+        const deaView = dea.slice(viewOffset);
         const oscView = osc.slice(viewOffset);
+        const fmtMacd = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span class="text-amber-500">DIF <strong>${difView[idx] ?? '--'}</strong></span><span class="text-blue-400">MACD <strong>${deaView[idx] ?? '--'}</strong></span><span>OSC <strong>${oscView[idx] ?? '--'}</strong></span>`;
+        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtMacd(viewSeries.length - 1);
         stockTechSubChart = new Chart(ctx, {
           data: {
             labels,
             datasets: [
               { type: 'bar', label: 'OSC 柱狀', data: oscView, backgroundColor: oscView.map(v => v >= 0 ? 'rgba(239,68,68,0.65)' : 'rgba(16,185,129,0.65)') },
-              { type: 'line', label: 'DIF', data: dif.slice(viewOffset), borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0 },
-              { type: 'line', label: 'MACD', data: dea.slice(viewOffset), borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0 }
+              { type: 'line', label: 'DIF', data: difView, borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4 },
+              { type: 'line', label: 'MACD', data: deaView, borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4 }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            interaction: { mode: 'index', intersect: false },
+            onHover: bindSubHover(fmtMacd),
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: subTooltip },
             scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { grid: { color: 'rgba(148,163,184,0.12)' } } }
           }
         });
       } else {
-        const rsi = calcRsiSeries(closes, 14);
+        const rsi = calcRsiSeries(closes, 14).slice(viewOffset);
+        const fmtRsi = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span class="text-purple-400">RSI(14) <strong>${rsi[idx] ?? '--'}</strong></span>`;
+        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtRsi(viewSeries.length - 1);
         stockTechSubChart = new Chart(ctx, {
           type: 'line',
           data: {
             labels,
             datasets: [
-              { label: 'RSI(14)', data: rsi.slice(viewOffset), borderColor: '#8B5CF6', borderWidth: 1.8, pointRadius: 0, tension: 0.2 }
+              { label: 'RSI(14)', data: rsi, borderColor: '#8B5CF6', borderWidth: 1.8, pointRadius: 0, pointHoverRadius: 4, tension: 0.2 }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            interaction: { mode: 'index', intersect: false },
+            onHover: bindSubHover(fmtRsi),
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: subTooltip },
             scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.12)' } } }
           }
         });
