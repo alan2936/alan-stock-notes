@@ -387,14 +387,34 @@ module.exports = async function handler(req, res) {
   try {
     // 單檔近 3 年日線 + 證交所本益比/殖利率/股價淨值比 + 月營收 YoY
     if (historySymbol) {
+      const nowMs = Date.now();
+      global.__twseOpenCache = global.__twseOpenCache || { bwTs: 0, bwData: null, revTs: 0, revData: null };
+      const cache = global.__twseOpenCache;
+      const bwPromise = (cache.bwData && nowMs - cache.bwTs < 600000)
+        ? Promise.resolve(cache.bwData)
+        : safeFetch('https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL', {
+            headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+          }, 8000).then(async resp => {
+            if (!resp.ok) return null;
+            const j = await resp.json();
+            if (Array.isArray(j) && j.length > 0) { cache.bwData = j; cache.bwTs = Date.now(); }
+            return j;
+          }).catch(() => null);
+      const revPromise = (cache.revData && nowMs - cache.revTs < 600000)
+        ? Promise.resolve(cache.revData)
+        : safeFetch('https://openapi.twse.com.tw/v1/opendata/t187ap05_L', {
+            headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+          }, 8000).then(async resp => {
+            if (!resp.ok) return null;
+            const j = await resp.json();
+            if (Array.isArray(j) && j.length > 0) { cache.revData = j; cache.revTs = Date.now(); }
+            return j;
+          }).catch(() => null);
+
       const [r, bwRes, revRes] = await Promise.all([
         fetchTwHistory(historySymbol, '3y'),
-        safeFetch('https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL', {
-          headers: { Accept: 'application/json' }
-        }).then(resp => (resp.ok ? resp.json() : null)).catch(() => null),
-        safeFetch('https://openapi.twse.com.tw/v1/opendata/t187ap05_L', {
-          headers: { Accept: 'application/json' }
-        }).then(resp => (resp.ok ? resp.json() : null)).catch(() => null)
+        bwPromise,
+        revPromise
       ]);
       const series = r ? extractDailySeries(r) : [];
       let valuation = null;
@@ -410,6 +430,29 @@ module.exports = async function handler(req, res) {
             yield: !Number.isNaN(yld) && yld > 0 ? yld : null
           };
         }
+      }
+      // 單檔快速備援：若 BWIBBU_ALL 逾時，改抓證交所單股日殖利率與本益比
+      if (!valuation && /^\d{4,6}$/.test(historySymbol) && !/^00/.test(historySymbol)) {
+        try {
+          const singleBw = await safeFetch(
+            `https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU?stockNo=${encodeURIComponent(historySymbol)}&response=json`,
+            { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } },
+            5000
+          ).then(resp => (resp.ok ? resp.json() : null)).catch(() => null);
+          if (singleBw && singleBw.stat === 'OK' && Array.isArray(singleBw.data) && singleBw.data.length > 0) {
+            const lastRow = singleBw.data[singleBw.data.length - 1];
+            const fields = singleBw.fields || [];
+            const iYld = fields.findIndex(f => f.includes('殖利率'));
+            const iPe = fields.findIndex(f => f.includes('本益比'));
+            const iPb = fields.findIndex(f => f.includes('股價淨值比'));
+            const parseNum = v => { const n = Number(String(v || '').replace(/,/g, '').trim()); return !Number.isNaN(n) && n > 0 ? n : null; };
+            valuation = {
+              yield: parseNum(lastRow[iYld >= 0 ? iYld : 1]),
+              pe: parseNum(lastRow[iPe >= 0 ? iPe : 3]),
+              pb: parseNum(lastRow[iPb >= 0 ? iPb : 4])
+            };
+          }
+        } catch (_) {}
       }
       let revenue = null;
       if (Array.isArray(revRes)) {
