@@ -176,7 +176,7 @@ async function fetchTwseSectorHeatmap() {
 }
 
 
-async function fetchTaifexNightCard() {
+async function fetchTaifexCard(preferredType = 'auto') {
   const quoteUrl = 'https://mis.taifex.com.tw/futures/api/getQuoteList';
   const chartUrl = 'https://mis.taifex.com.tw/futures/api/getChartData1Min';
   const headers = {
@@ -186,12 +186,17 @@ async function fetchTaifexNightCard() {
     'Referer': 'https://mis.taifex.com.tw/futures/'
   };
 
-  // 台股日盤時段 (08:45-13:45) 優先查日盤 ('0')，其餘時段優先查夜盤 ('1')
-  const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
-  const twDay = taipeiNow.getUTCDay();
-  const twMins = taipeiNow.getUTCHours() * 60 + taipeiNow.getUTCMinutes();
-  const isDaySession = twDay >= 1 && twDay <= 5 && twMins >= 525 && twMins <= 825;
-  for (const marketType of (isDaySession ? ['0', '1'] : ['1', '0'])) {
+  let order = ['1', '0'];
+  if (preferredType === '0') order = ['0', '1'];
+  else if (preferredType === '1') order = ['1', '0'];
+  else {
+    const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
+    const twDay = taipeiNow.getUTCDay();
+    const twMins = taipeiNow.getUTCHours() * 60 + taipeiNow.getUTCMinutes();
+    const isDaySession = twDay >= 1 && twDay <= 5 && twMins >= 525 && twMins <= 825;
+    order = isDaySession ? ['0', '1'] : ['1', '0'];
+  }
+  for (const marketType of order) {
     try {
       const r = await safeFetch(quoteUrl, {
         method: 'POST',
@@ -260,19 +265,13 @@ async function fetchTaifexNightCard() {
         }
       } catch (_) {}
 
-      if (sparkline.length < 2) {
-        const openP = Number(near.COpenPrice) || prevClose;
-        const highP = Number(near.CHighPrice) || Math.max(openP, price);
-        const lowP = Number(near.CLowPrice) || Math.min(openP, price);
-        sparkline = [prevClose, openP, highP, lowP, price];
-      }
-
+      // 不再硬湊 5 點假 M 字線，若拿不到真實分鐘線則留空讓前端顯示精緻震幅位置條
       const txfOpen = Number(near.COpenPrice) || prevClose;
       const txfHigh = Number(near.CHighPrice) || Math.max(txfOpen, price);
       const txfLow = Number(near.CLowPrice) || Math.min(txfOpen, price);
       return {
         symbol: near.SymbolID,
-        name: marketType === '1' ? '台指期盤後' : '台指期(日盤)',
+        name: marketType === '1' ? '台指期電子盤(夜)' : '台指期(日盤)',
         price: Number(price.toFixed(0)),
         prevClose: Number(prevClose.toFixed(0)),
         open: Number(txfOpen.toFixed(0)),
@@ -432,7 +431,7 @@ function parseIntradayCard(metaItem, result) {
     prevClose: Number(prevClose.toFixed(2)),
     change: Number(change.toFixed(2)),
     pct: Number(pct.toFixed(2)),
-    sparkline: closes.slice(-36).map(v => Number(v.toFixed(2)))
+    sparkline: closes.slice(-72).map(v => Number(v.toFixed(2)))
   };
 }
 
@@ -716,27 +715,41 @@ module.exports = async function handler(req, res) {
     }
 
     if (String(req.query.tw || '') === '1') {
-      const taifexCard = await fetchTaifexNightCard();
-      const twMarket = await fetchTwIntradayBundle(taifexCard);
+      const taifexDay = await fetchTaifexCard('0');
+      const twMarket = await fetchTwIntradayBundle(taifexDay);
       res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
       return res.status(200).json({ twMarket, fetchedAt: new Date().toISOString() });
     }
 
-    // 指數與期貨、總經 4 格卡片 + 台股即時分時 + 大盤與持股漲跌幅
-    const allCardMeta = [...MARKET_CARDS.indices, ...MARKET_CARDS.futures, ...MARKET_CARDS.macro];
-    const [cardResults, taifexCard] = await Promise.all([
-      Promise.all(allCardMeta.map(m => fetchChart(m.symbol, '1d', '15m').catch(() => null))),
-      fetchTaifexNightCard()
+    if (String(req.query.futures || '') === '1') {
+      const [futRes, taifexNight] = await Promise.all([
+        Promise.all(MARKET_CARDS.futures.map(m => fetchChart(m.symbol, '1d', '5m').catch(() => null))),
+        fetchTaifexCard('1')
+      ]);
+      const futures = [
+        ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, futRes[i])),
+        taifexNight || { symbol: 'TXF-M', name: '台指期電子盤(夜)', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
+      ];
+      res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
+      return res.status(200).json({ futures, fetchedAt: new Date().toISOString() });
+    }
+
+    // 指數與期貨(5m高精細)、總經 4 格卡片 + 台股即時分時(日盤期貨) + 期貨夜盤(電子盤)
+    const [idxRes, futRes, macRes, taifexDay, taifexNight] = await Promise.all([
+      Promise.all(MARKET_CARDS.indices.map(m => fetchChart(m.symbol, '1d', '5m').catch(() => null))),
+      Promise.all(MARKET_CARDS.futures.map(m => fetchChart(m.symbol, '1d', '5m').catch(() => null))),
+      Promise.all(MARKET_CARDS.macro.map(m => fetchChart(m.symbol, '1d', '15m').catch(() => null))),
+      fetchTaifexCard('0'),
+      fetchTaifexCard('1')
     ]);
-    const twMarket = await fetchTwIntradayBundle(taifexCard);
-    const nIdx = MARKET_CARDS.indices.length;
-    const nFut = MARKET_CARDS.futures.length;
-    const indices = MARKET_CARDS.indices.map((m, i) => parseIntradayCard(m, cardResults[i]));
+    const twMarket = await fetchTwIntradayBundle(taifexDay);
+    const indices = MARKET_CARDS.indices.map((m, i) => parseIntradayCard(m, idxRes[i]));
     const futures = [
-      ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, cardResults[nIdx + i])),
-      taifexCard || { symbol: 'TXF-M', name: '台指期盤後', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
+      ...MARKET_CARDS.futures.map((m, i) => parseIntradayCard(m, futRes[i])),
+      taifexNight || { symbol: 'TXF-M', name: '台指期電子盤(夜)', price: 0, prevClose: 0, change: 0, pct: 0, sparkline: [] }
     ];
-    const macro = MARKET_CARDS.macro.map((m, i) => parseIntradayCard(m, cardResults[nIdx + nFut + i]));
+    const macro = MARKET_CARDS.macro.map((m, i) => parseIntradayCard(m, macRes[i]));
+
 
     const perfTargets = ['^TWII', '^GSPC', ...rawSymbols];
     const perfResults = await Promise.all(
