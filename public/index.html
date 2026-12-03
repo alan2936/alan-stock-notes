@@ -279,19 +279,24 @@
 
           <!-- 市場即時看板：台股(09:00-13:30逐步分時) / 美股指數 / 期貨 / 總經 / 國際股市 -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 p-0.5 text-xs overflow-x-auto whitespace-nowrap max-w-full">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 p-0.5 text-xs overflow-x-auto whitespace-nowrap">
                 <button type="button" data-mkt-tab="tw" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full bg-slate-800 dark:bg-slate-600 text-white font-semibold shadow-sm">台股</button>
                 <button type="button" data-mkt-tab="indices" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">美股</button>
                 <button type="button" data-mkt-tab="futures" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">期貨</button>
                 <button type="button" data-mkt-tab="macro" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">總經</button>
                 <button type="button" data-mkt-tab="intl" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">國際</button>
               </div>
-              <div class="flex items-center gap-2.5 text-[11px]">
+              <button type="button" data-collapse="market-board-body" class="collapse-toggle shrink-0 text-xs font-medium text-teal-600 dark:text-teal-400 flex items-center gap-0.5">
+                <span class="collapse-text">收合</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform rotate-180"></i>
+              </button>
+            </div>
+            <div id="market-board-body" class="space-y-3.5">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
                 <button id="mkt-live-toggle" type="button" class="px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-medium">⚪ 盤中自動更新</button>
                 <button id="refresh-market-btn" type="button" class="text-teal-600 dark:text-teal-400 hover:underline font-medium">立即刷新</button>
               </div>
-            </div>
 
             <!-- 台股盤中分時圖 + 加權 / 櫃買 / 台股期貨 三卡 -->
             <div id="tw-intraday-panel" class="space-y-3">
@@ -310,6 +315,7 @@
 
             <!-- 國際股市清單（亞歐7大指數） -->
             <div id="intl-market-panel" class="hidden divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
+            </div>
           </div>
 
           <!-- Return Rate Dual Card -->
@@ -3405,48 +3411,57 @@
       const canvasEl = document.getElementById('tw-intraday-chart');
       if (!panel || !cardsEl || !canvasEl) return;
 
-      const active = twSelectedSym === '^TWOII' ? liveTwMarket.twoii : liveTwMarket.twii;
+      const active = twSelectedSym === '^TWOII' ? liveTwMarket.twoii : (twSelectedSym === 'TXF' ? liveTwMarket.txf : liveTwMarket.twii);
       const isUp = (active.change || 0) >= 0;
       const cCls = isUp ? 'text-red-500' : 'text-emerald-500';
       if (headEl) {
         headEl.innerHTML = `
           <span class="font-bold text-slate-900 dark:text-white">${escHtml(active.name)}</span>
-          <span class="text-base sm:text-lg font-extrabold ${cCls}">${Number(active.price || 0).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-          <span class="text-xs font-semibold ${cCls}">${isUp ? '▲' : '▼'} ${Math.abs(active.change || 0).toFixed(2)} (${active.pct >= 0 ? '+' : ''}${Number(active.pct || 0).toFixed(2)}%)</span>
+          <span class="text-base sm:text-lg font-extrabold ${cCls}">${Number(active.price || 0).toLocaleString('zh-TW', { minimumFractionDigits: twSelectedSym === 'TXF' ? 0 : 2, maximumFractionDigits: 2 })}</span>
+          <span class="text-xs font-semibold ${cCls}">${isUp ? '▲' : '▼'} ${Math.abs(active.change || 0).toFixed(twSelectedSym === 'TXF' ? 0 : 2)} (${active.pct >= 0 ? '+' : ''}${Number(active.pct || 0).toFixed(2)}%)</span>
         `;
       }
 
       const summaryList = [
-        { key: '^TWII', item: liveTwMarket.twii, clickable: true },
-        { key: '^TWOII', item: liveTwMarket.twoii, clickable: true },
-        { key: 'TXF', item: liveTwMarket.txf, clickable: false }
+        { key: '^TWII', item: liveTwMarket.twii },
+        { key: '^TWOII', item: liveTwMarket.twoii },
+        { key: 'TXF', item: liveTwMarket.txf }
       ];
-      cardsEl.innerHTML = summaryList.map(({ key, item, clickable }) => {
+      cardsEl.innerHTML = summaryList.map(({ key, item }) => {
         const up = (item?.change || 0) >= 0;
         const cls = up ? 'text-red-500' : 'text-emerald-500';
-        const isSel = clickable && key === twSelectedSym;
+        const isSel = key === twSelectedSym;
         return `
-          <button type="button" ${clickable ? `data-tw-sym="${key}"` : ''} class="tw-card-btn text-left rounded-xl p-2 sm:p-2.5 border transition-colors ${isSel ? 'bg-amber-500/10 border-amber-500/70' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/60'} ${clickable ? 'cursor-pointer' : 'cursor-default'}">
+          <button type="button" data-tw-sym="${key}" class="tw-card-btn text-left rounded-xl p-2 sm:p-2.5 border transition-colors cursor-pointer ${isSel ? 'bg-amber-500/10 border-amber-500/70' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/60'}">
             <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-300 truncate">${escHtml(item?.name || key)}</div>
             <div class="mt-0.5 text-xs sm:text-sm font-bold ${cls} truncate">${item?.price ? Number(item.price).toLocaleString('zh-TW', { maximumFractionDigits: 2 }) : '--'}</div>
-            <div class="text-[10px] font-semibold ${cls} truncate">${up ? '▲' : '▼'} ${Math.abs(item?.change || 0).toFixed(2)} (${(item?.pct || 0) >= 0 ? '+' : ''}${Number(item?.pct || 0).toFixed(2)}%)</div>
+            <div class="text-[10px] font-semibold ${cls} truncate">${up ? '▲' : '▼'} ${Math.abs(item?.change || 0).toFixed(key === 'TXF' ? 0 : 2)} (${(item?.pct || 0) >= 0 ? '+' : ''}${Number(item?.pct || 0).toFixed(2)}%)</div>
           </button>
         `;
       }).join('');
 
-      const slots = [];
-      for (let m = 9 * 60; m <= 13 * 60 + 30; m += 5) {
-        slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      let slots = [];
+      let dataSeries = [];
+      let pts = Array.isArray(active.points) ? active.points : [];
+      if (twSelectedSym === 'TXF' && pts.length >= 2) {
+        slots = pts.map((pt, i) => pt.t || `${i}`);
+        dataSeries = pts.map(pt => pt.p);
+      } else if (twSelectedSym === 'TXF' && Array.isArray(active.sparkline) && active.sparkline.length >= 2) {
+        slots = active.sparkline.map((_, i) => (i === 0 ? '開盤' : i === active.sparkline.length - 1 ? '最新' : ''));
+        dataSeries = active.sparkline.slice();
+      } else {
+        for (let m = 9 * 60; m <= 13 * 60 + 30; m += 5) {
+          slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+        }
+        dataSeries = new Array(slots.length).fill(null);
+        pts.forEach(pt => {
+          const [hh, mm] = String(pt.t || '').split(':').map(Number);
+          if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+          const mins = hh * 60 + mm;
+          const idx = Math.max(0, Math.min(slots.length - 1, Math.round((mins - 540) / 5)));
+          dataSeries[idx] = pt.p;
+        });
       }
-      const dataSeries = new Array(slots.length).fill(null);
-      const pts = Array.isArray(active.points) ? active.points : [];
-      pts.forEach(pt => {
-        const [hh, mm] = String(pt.t || '').split(':').map(Number);
-        if (Number.isNaN(hh) || Number.isNaN(mm)) return;
-        const mins = hh * 60 + mm;
-        const idx = Math.max(0, Math.min(slots.length - 1, Math.round((mins - 540) / 5)));
-        dataSeries[idx] = pt.p;
-      });
       let lastValid = -1;
       for (let i = 0; i < dataSeries.length; i++) {
         if (dataSeries[i] !== null) {
@@ -3519,7 +3534,7 @@
               ticks: {
                 autoSkip: false,
                 font: { size: 10 },
-                callback: (val, idx) => (['09:00', '10:00', '11:00', '12:00', '13:00', '13:30'].includes(slots[idx]) ? slots[idx] : '')
+                callback: (val, idx) => (twSelectedSym === 'TXF' ? (idx === 0 || idx === slots.length - 1 || idx % Math.max(1, Math.floor(slots.length / 5)) === 0 ? slots[idx] : '') : (['09:00', '10:00', '11:00', '12:00', '13:00', '13:30'].includes(slots[idx]) ? slots[idx] : ''))
               }
             },
             y: {
