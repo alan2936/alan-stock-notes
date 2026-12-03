@@ -3440,6 +3440,13 @@
           <span class="text-xs font-semibold ${cCls}">${isUp ? '▲' : '▼'} ${Math.abs(active.change || 0).toFixed(twSelectedSym === 'TXF' ? 0 : 2)} (${active.pct >= 0 ? '+' : ''}${Number(active.pct || 0).toFixed(2)}%)</span>
         `;
       }
+      const noteEl = document.getElementById('mkt-delay-note');
+      if (noteEl && marketTab === 'tw') {
+        const ohlTxt = (active.open && active.high && active.low)
+          ? `開 ${active.open.toFixed(2)} · 高 ${active.high.toFixed(2)} · 低 ${active.low.toFixed(2)}（虛線為昨收）`
+          : '09:00–13:30 盤中分時（虛線為昨收）';
+        noteEl.textContent = ohlTxt;
+      }
 
       const summaryList = [
         { key: '^TWII', item: liveTwMarket.twii },
