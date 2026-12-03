@@ -96,9 +96,141 @@
     height: auto !important;
     min-height: 0 !important;
   }
+  #app-splash-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: radial-gradient(circle at 50% 42%, #132238 0%, #0b1322 72%, #070c16 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #f8fafc;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: pointer;
+  }
+  #app-splash-overlay.splash-hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .sp-candle {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: spCandleRise 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .sp-c1 { animation-delay: 0.06s; }
+  .sp-c2 { animation-delay: 0.20s; }
+  .sp-c3 { animation-delay: 0.34s; }
+  .sp-c4 { animation-delay: 0.48s; }
+  .sp-c5 { animation-delay: 0.62s; }
+  .sp-trend-line {
+    stroke-dasharray: 260;
+    stroke-dashoffset: 260;
+    filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.65));
+    animation: spDrawLine 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.56s forwards;
+  }
+  .sp-trend-arrow {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.75));
+    animation: spPopArrow 0.28s cubic-bezier(0.22, 1, 0.36, 1) 1.15s forwards;
+  }
+  .sp-brand-fade {
+    opacity: 0;
+    animation: spFadeUp 0.45s ease 0.2s forwards;
+  }
+  @keyframes spCandleRise {
+    0% { opacity: 0; transform: translateY(12px) scaleY(0.25); }
+    100% { opacity: 1; transform: translateY(0) scaleY(1); }
+  }
+  @keyframes spDrawLine {
+    0% { stroke-dashoffset: 260; }
+    100% { stroke-dashoffset: 0; }
+  }
+  @keyframes spPopArrow {
+    0% { opacity: 0; transform: scale(0.45); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes spFadeUp {
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-candle, .sp-trend-line, .sp-trend-arrow, .sp-brand-fade {
+      animation: none !important;
+      opacity: 1 !important;
+      stroke-dashoffset: 0 !important;
+      transform: none !important;
+    }
+  }
 </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+  <div id="app-splash-overlay" role="dialog" aria-label="載入動畫">
+    <div style="width:144px;height:144px;border-radius:32px;background:rgba(15,23,42,0.85);border:1px solid rgba(51,65,85,0.7);box-shadow:0 20px 50px rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:12px;">
+      <svg viewBox="0 0 180 160" style="width:100%;height:100%;overflow:visible;">
+        <defs>
+          <linearGradient id="spGreenGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#10B981" />
+            <stop offset="100%" stop-color="#4ADE80" />
+          </linearGradient>
+        </defs>
+        <g opacity="0.16" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3,4">
+          <line x1="14" y1="40" x2="166" y2="40" />
+          <line x1="14" y1="80" x2="166" y2="80" />
+          <line x1="14" y1="120" x2="166" y2="120" />
+        </g>
+        <g class="sp-candle sp-c1">
+          <line x1="28" y1="92" x2="28" y2="136" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" />
+          <rect x="21" y="102" width="14" height="24" rx="3" fill="#10B981" />
+        </g>
+        <g class="sp-candle sp-c2">
+          <line x1="56" y1="74" x2="56" y2="122" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" />
+          <rect x="49" y="84" width="14" height="28" rx="3" fill="#EF4444" />
+        </g>
+        <g class="sp-candle sp-c3">
+          <line x1="84" y1="68" x2="84" y2="112" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" />
+          <rect x="77" y="76" width="14" height="24" rx="3" fill="#EF4444" />
+        </g>
+        <g class="sp-candle sp-c4">
+          <line x1="112" y1="48" x2="112" y2="98" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" />
+          <rect x="105" y="58" width="14" height="28" rx="3" fill="#10B981" />
+        </g>
+        <g class="sp-candle sp-c5">
+          <line x1="140" y1="30" x2="140" y2="82" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" />
+          <rect x="133" y="40" width="14" height="30" rx="3" fill="#EF4444" />
+        </g>
+        <path class="sp-trend-line" d="M 18 134 L 54 106 L 82 114 L 116 74 L 138 82 L 164 30" fill="none" stroke="url(#spGreenGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        <polygon class="sp-trend-arrow" points="168,21 151,29 167,41" fill="#4ADE80" />
+      </svg>
+    </div>
+    <div class="sp-brand-fade" style="margin-top:18px;text-align:center;">
+      <div style="font-size:19px;font-weight:800;letter-spacing:0.04em;color:#ffffff;">Alan的存股筆記</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px;letter-spacing:0.06em;">台股損益 × 存股追蹤</div>
+    </div>
+    <div style="position:absolute;bottom:34px;font-size:11px;color:rgba(148,163,184,0.65);letter-spacing:0.04em;">輕觸畫面可略過</div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('app-splash-overlay');
+      if (!el) return;
+      var done = false;
+      function closeSplash() {
+        if (done) return;
+        done = true;
+        el.classList.add('splash-hide');
+        setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 450);
+      }
+      el.addEventListener('click', closeSplash);
+      var dur = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 400 : 1650;
+      setTimeout(closeSplash, dur);
+    })();
+  </script>
   <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/60 z-30 hidden lg:hidden"></div>
