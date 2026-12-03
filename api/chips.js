@@ -255,7 +255,7 @@ module.exports = async function handler(req, res) {
   let dataDate = '';
 
   try {
-    const fetchJsonSafe = url => safeFetch(url, { headers: { Accept: 'application/json' } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const fetchJsonSafe = (url, ms = 6000) => safeFetch(url, { headers: { Accept: 'application/json' } }, ms).then(r => (r.ok ? r.json() : null)).catch(() => null);
     const [t86Res, margnRes, bfiRes, tpexRes, noticeRes, punishRes, pcRes, futInstiRes] = await Promise.all([
       fetchTwseWithFallback(TWSE_T86, 'ALLBUT0999'),
       fetchTwseWithFallback(TWSE_MARGN, 'ALL'),
@@ -264,7 +264,7 @@ module.exports = async function handler(req, res) {
       fetchJsonSafe(TWSE_NOTICE),
       fetchJsonSafe(TWSE_PUNISH),
       fetchJsonSafe(TAIFEX_PC_RATIO),
-      fetchJsonSafe(TAIFEX_INSTI_FUT)
+      fetchJsonSafe(TAIFEX_INSTI_FUT, 8000)
     ]);
 
     let marketSummary = null;
@@ -412,12 +412,21 @@ module.exports = async function handler(req, res) {
       if (Array.isArray(futInstiRes) && futInstiRes.length > 0) {
         const txRows = futInstiRes.filter(r => {
           const vals = Object.values(r).join(' ');
-          return vals.includes('臺股期貨') && (vals.includes('外資') || vals.includes('Foreign'));
+          return (vals.includes('臺股期貨') || vals.includes('台股期貨')) && (vals.includes('外資') || vals.includes('Foreign'));
         });
         const latestTx = txRows[txRows.length - 1];
         if (latestTx) {
-          const netKey = Object.keys(latestTx).find(k => /NetOpenInterest.*Lots|未平倉.*淨.*口數|OpenInterestNetLots/i.test(k));
-          if (netKey) foreignNetOi = Math.round(toNum(latestTx[netKey]));
+          const keys = Object.keys(latestTx);
+          const netKey = keys.find(k => /NetOpenInterest|OpenInterest.*Net|NetOI|多空.*未平倉.*淨|未平倉.*淨/i.test(k) && !/Amount|金額|契約金額/i.test(k));
+          if (netKey) {
+            foreignNetOi = Math.round(toNum(latestTx[netKey]));
+          } else {
+            const longKey = keys.find(k => /LongOpenInterest|多方未平倉.*口數/i.test(k) && !/Amount|金額/i.test(k));
+            const shortKey = keys.find(k => /ShortOpenInterest|空方未平倉.*口數/i.test(k) && !/Amount|金額/i.test(k));
+            if (longKey && shortKey) {
+              foreignNetOi = Math.round(toNum(latestTx[longKey]) - toNum(latestTx[shortKey]));
+            }
+          }
         }
       }
       if (pcRatio !== null || foreignNetOi !== null) {
