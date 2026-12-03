@@ -92,42 +92,13 @@ function parseTwIntradaySeries(symbol, name, yfResult, misItem) {
   };
 }
 
-async function fetchMisIntradayOhlc(ex, ch) {
-  try {
-    const url = `https://mis.twse.com.tw/stock/api/getChartOhlc.jsp?ex=${ex}&ch=${encodeURIComponent(ch)}&_=${Date.now()}`;
-    const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 4000);
-    if (!r.ok) return [];
-    const j = await r.json();
-    const arr = Array.isArray(j.ohlcArray) ? j.ohlcArray : [];
-    const out = [];
-    for (const row of arr) {
-      const p = Number(row.c || row.p || 0);
-      const tsMs = Number(row.t || 0);
-      if (!(p > 0) || !(tsMs > 0)) continue;
-      const d = new Date(tsMs + 8 * 3600 * 1000);
-      const tStr = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-      if (tStr >= '09:00' && tStr <= '13:35') {
-        if (out.length === 0 || out[out.length - 1].t !== tStr) {
-          out.push({ t: tStr, p: Number(p.toFixed(2)) });
-        } else {
-          out[out.length - 1].p = Number(p.toFixed(2));
-        }
-      }
-    }
-    return out;
-  } catch (_) {
-    return [];
-  }
-}
-
 async function fetchTwIntradayBundle(taifexCard) {
-  const [twiiRes, twoiiRes, misRes, otcChartPts] = await Promise.all([
+  const [twiiRes, twoiiRes, misRes] = await Promise.all([
     fetchChart('^TWII', '1d', '5m').catch(() => null),
-    fetchChart('^TWOII', '1d', '5m').catch(() => null),
+    fetchChart('^TWOII', '1d', '5m').catch(() => null).then(r => r || fetchChart('^TWO', '1d', '5m').catch(() => null)),
     safeFetch('https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=tse_t00.tw|otc_o00.tw&_=' + Date.now(), {
       headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
-    }, 4000).then(r => (r.ok ? r.json() : null)).catch(() => null),
-    fetchMisIntradayOhlc('otc', 'o00.tw')
+    }, 6000).then(r => (r.ok ? r.json() : null)).catch(() => null)
   ]);
   const misMap = {};
   if (misRes && Array.isArray(misRes.msgArray)) {
@@ -136,17 +107,7 @@ async function fetchTwIntradayBundle(taifexCard) {
     }
   }
   const twii = parseTwIntradaySeries('^TWII', '加權指數', twiiRes, misMap['t00']);
-  if (twii.points.length <= 1) {
-    const tsePts = await fetchMisIntradayOhlc('tse', 't00.tw');
-    if (tsePts.length > twii.points.length) twii.points = tsePts;
-  }
   const twoii = parseTwIntradaySeries('^TWOII', '櫃買指數', twoiiRes, misMap['o00']);
-  if (otcChartPts.length > twoii.points.length) {
-    twoii.points = otcChartPts;
-    if (twoii.price > 0 && twoii.points.length > 0) {
-      twoii.points[twoii.points.length - 1].p = twoii.price;
-    }
-  }
   const txf = taifexCard || { symbol: 'TXF', name: '台股期貨', price: 0, prevClose: 0, change: 0, pct: 0, points: [], sparkline: [] };
   return { twii, twoii, txf };
 }
