@@ -277,20 +277,39 @@
             </div>
           </div>
 
-          <!-- 美股四大指數 / 期貨 4格迷你走勢看板 -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <div class="inline-flex rounded-full bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
-                  <button type="button" data-mkt-tab="indices" class="mkt-tab-btn px-3.5 py-1 rounded-full bg-slate-800 dark:bg-slate-600 text-white font-semibold shadow-sm">指數</button>
-                  <button type="button" data-mkt-tab="futures" class="mkt-tab-btn px-3.5 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">期貨</button>
-                  <button type="button" data-mkt-tab="macro" class="mkt-tab-btn px-3.5 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">總經</button>
-                </div>
-                <span id="mkt-delay-note" class="text-xs text-slate-400">報價約延遲 15 分鐘</span>
+          <!-- 市場即時看板：台股(09:00-13:30逐步分時) / 美股指數 / 期貨 / 總經 / 國際股市 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 p-0.5 text-xs overflow-x-auto whitespace-nowrap max-w-full">
+                <button type="button" data-mkt-tab="tw" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full bg-slate-800 dark:bg-slate-600 text-white font-semibold shadow-sm">台股</button>
+                <button type="button" data-mkt-tab="indices" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">美股</button>
+                <button type="button" data-mkt-tab="futures" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">期貨</button>
+                <button type="button" data-mkt-tab="macro" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">總經</button>
+                <button type="button" data-mkt-tab="intl" class="mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium">國際</button>
               </div>
-              <button id="refresh-market-btn" type="button" class="text-xs text-teal-600 dark:text-teal-400 hover:underline font-medium">重新整理市場看板</button>
+              <div class="flex items-center gap-2.5 text-[11px]">
+                <button id="mkt-live-toggle" type="button" class="px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-medium">⚪ 盤中自動更新</button>
+                <button id="refresh-market-btn" type="button" class="text-teal-600 dark:text-teal-400 hover:underline font-medium">立即刷新</button>
+              </div>
             </div>
-            <div id="market-cards-grid" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5"></div>
+
+            <!-- 台股盤中分時圖 + 加權 / 櫃買 / 台股期貨 三卡 -->
+            <div id="tw-intraday-panel" class="space-y-3">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div id="tw-chart-headline" class="flex items-baseline gap-2 text-sm tabular-nums"></div>
+                <span id="mkt-delay-note" class="text-[11px] text-slate-400">09:00–13:30 盤中分時（虛線為昨收）</span>
+              </div>
+              <div class="relative h-44">
+                <canvas id="tw-intraday-chart"></canvas>
+              </div>
+              <div id="tw-summary-cards" class="grid grid-cols-3 gap-2 tabular-nums"></div>
+            </div>
+
+            <!-- 4格迷你走勢卡（美股 / 期貨 / 總經） -->
+            <div id="market-cards-grid" class="hidden grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5"></div>
+
+            <!-- 國際股市清單（亞歐7大指數） -->
+            <div id="intl-market-panel" class="hidden divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
           </div>
 
           <!-- Return Rate Dual Card -->
@@ -2161,7 +2180,17 @@
     let lastLivePriceMeta = null;
     const selectedRecordIds = new Set();
 
-    let marketTab = 'indices';
+    let marketTab = 'tw';
+    let twSelectedSym = '^TWII';
+    let twIntradayChart = null;
+    let liveTwMarket = {
+      twii: { symbol: '^TWII', name: '加權指數', price: 23190.2, prevClose: 23085.0, change: 105.2, pct: 0.46, points: [] },
+      twoii: { symbol: '^TWOII', name: '櫃買指數', price: 261.4, prevClose: 260.1, change: 1.3, pct: 0.50, points: [] },
+      txf: { symbol: 'TXF', name: '台股期貨', price: 23245.0, prevClose: 23130.0, change: 115.0, pct: 0.50 }
+    };
+    let liveIntlMarket = null;
+    let mktAutoTimer = null;
+    let mktAutoEnabled = false;
     let liveMarketData = {
       indices: [
         { symbol: '^DJI', name: '道瓊指數', price: 50182.95, prevClose: 50018.7, change: 164.25, pct: 0.33, sparkline: [49820, 49880, 49790, 49940, 50010, 50080, 50150, 50182.95] },
@@ -3369,9 +3398,200 @@
       `;
     }
 
+    function renderTwIntradayPanel() {
+      const panel = document.getElementById('tw-intraday-panel');
+      const cardsEl = document.getElementById('tw-summary-cards');
+      const headEl = document.getElementById('tw-chart-headline');
+      const canvasEl = document.getElementById('tw-intraday-chart');
+      if (!panel || !cardsEl || !canvasEl) return;
+
+      const active = twSelectedSym === '^TWOII' ? liveTwMarket.twoii : liveTwMarket.twii;
+      const isUp = (active.change || 0) >= 0;
+      const cCls = isUp ? 'text-red-500' : 'text-emerald-500';
+      if (headEl) {
+        headEl.innerHTML = `
+          <span class="font-bold text-slate-900 dark:text-white">${escHtml(active.name)}</span>
+          <span class="text-base sm:text-lg font-extrabold ${cCls}">${Number(active.price || 0).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          <span class="text-xs font-semibold ${cCls}">${isUp ? '▲' : '▼'} ${Math.abs(active.change || 0).toFixed(2)} (${active.pct >= 0 ? '+' : ''}${Number(active.pct || 0).toFixed(2)}%)</span>
+        `;
+      }
+
+      const summaryList = [
+        { key: '^TWII', item: liveTwMarket.twii, clickable: true },
+        { key: '^TWOII', item: liveTwMarket.twoii, clickable: true },
+        { key: 'TXF', item: liveTwMarket.txf, clickable: false }
+      ];
+      cardsEl.innerHTML = summaryList.map(({ key, item, clickable }) => {
+        const up = (item?.change || 0) >= 0;
+        const cls = up ? 'text-red-500' : 'text-emerald-500';
+        const isSel = clickable && key === twSelectedSym;
+        return `
+          <button type="button" ${clickable ? `data-tw-sym="${key}"` : ''} class="tw-card-btn text-left rounded-xl p-2 sm:p-2.5 border transition-colors ${isSel ? 'bg-amber-500/10 border-amber-500/70' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/60'} ${clickable ? 'cursor-pointer' : 'cursor-default'}">
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-300 truncate">${escHtml(item?.name || key)}</div>
+            <div class="mt-0.5 text-xs sm:text-sm font-bold ${cls} truncate">${item?.price ? Number(item.price).toLocaleString('zh-TW', { maximumFractionDigits: 2 }) : '--'}</div>
+            <div class="text-[10px] font-semibold ${cls} truncate">${up ? '▲' : '▼'} ${Math.abs(item?.change || 0).toFixed(2)} (${(item?.pct || 0) >= 0 ? '+' : ''}${Number(item?.pct || 0).toFixed(2)}%)</div>
+          </button>
+        `;
+      }).join('');
+
+      const slots = [];
+      for (let m = 9 * 60; m <= 13 * 60 + 30; m += 5) {
+        slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      }
+      const dataSeries = new Array(slots.length).fill(null);
+      const pts = Array.isArray(active.points) ? active.points : [];
+      pts.forEach(pt => {
+        const [hh, mm] = String(pt.t || '').split(':').map(Number);
+        if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+        const mins = hh * 60 + mm;
+        const idx = Math.max(0, Math.min(slots.length - 1, Math.round((mins - 540) / 5)));
+        dataSeries[idx] = pt.p;
+      });
+      let lastValid = -1;
+      for (let i = 0; i < dataSeries.length; i++) {
+        if (dataSeries[i] !== null) {
+          if (lastValid >= 0 && i - lastValid > 1) {
+            const v0 = dataSeries[lastValid], v1 = dataSeries[i];
+            for (let k = lastValid + 1; k < i; k++) {
+              dataSeries[k] = Number((v0 + ((v1 - v0) * (k - lastValid)) / (i - lastValid)).toFixed(2));
+            }
+          }
+          lastValid = i;
+        }
+      }
+      const prevC = active.prevClose || (pts[0]?.p) || active.price || 0;
+      const baseSeries = slots.map(() => prevC);
+
+      if (twIntradayChart) twIntradayChart.destroy();
+      twIntradayChart = new Chart(canvasEl.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: slots,
+          datasets: [
+            {
+              label: active.name,
+              data: dataSeries,
+              borderWidth: 2,
+              pointRadius: dataSeries.map((_, idx) => (idx === lastValid ? 3.5 : 0)),
+              pointBackgroundColor: isUp ? '#EF4444' : '#10B981',
+              spanGaps: false,
+              tension: 0.15,
+              segment: {
+                borderColor: ctx => {
+                  const y0 = ctx.p0.parsed.y, y1 = ctx.p1.parsed.y;
+                  return ((y0 + y1) / 2) >= prevC ? '#EF4444' : '#10B981';
+                }
+              },
+              fill: {
+                target: 1,
+                above: 'rgba(239, 68, 68, 0.16)',
+                below: 'rgba(16, 185, 129, 0.16)'
+              }
+            },
+            {
+              label: '昨收平盤',
+              data: baseSeries,
+              borderColor: 'rgba(148, 163, 184, 0.55)',
+              borderWidth: 1,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              filter: item => item.datasetIndex === 0 && item.raw !== null,
+              callbacks: {
+                label: c => `${active.name}: ${Number(c.raw).toLocaleString('zh-TW', { minimumFractionDigits: 2 })}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(148,163,184,0.08)' },
+              ticks: {
+                autoSkip: false,
+                font: { size: 10 },
+                callback: (val, idx) => (['09:00', '10:00', '11:00', '12:00', '13:00', '13:30'].includes(slots[idx]) ? slots[idx] : '')
+              }
+            },
+            y: {
+              position: 'right',
+              grid: { color: 'rgba(148,163,184,0.12)' },
+              ticks: { font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    async function fetchIntlMarket(force = false) {
+      const panel = document.getElementById('intl-market-panel');
+      if (!panel) return;
+      if (!liveIntlMarket || force) {
+        panel.innerHTML = '<div class="py-6 text-center text-slate-400">載入國際主要指數中…</div>';
+        try {
+          const res = await fetch('/api/market?intl=1');
+          if (res.ok) {
+            const json = await res.json();
+            if (Array.isArray(json.items)) liveIntlMarket = json.items;
+          }
+        } catch (_) {}
+      }
+      const items = liveIntlMarket || [
+        { flag: '🇨🇳', name: '上海綜合', price: 3664.15, change: -3.61, pct: -0.10 },
+        { flag: '🇭🇰', name: '恆生指數', price: 22643.37, change: -19.98, pct: -0.09 },
+        { flag: '🇨🇳', name: '深圳綜合', price: 2082.99, change: -7.31, pct: -0.35 },
+        { flag: '🇯🇵', name: '日本日經225', price: 61261.63, change: 628.90, pct: 1.04 },
+        { flag: '🇰🇷', name: '韓股綜合', price: 5461.92, change: 113.06, pct: 2.11 },
+        { flag: '🇩🇪', name: '德國 DAX', price: 25801.24, change: 242.44, pct: 0.95 },
+        { flag: '🇫🇷', name: '法國 CAC', price: 8359.09, change: 141.40, pct: 1.72 }
+      ];
+      panel.innerHTML = items.map(c => {
+        const up = (c.change || 0) >= 0;
+        const cls = up ? 'text-red-500' : 'text-emerald-500';
+        return `
+          <div class="flex items-center justify-between py-2.5 px-1">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-base shrink-0">${c.flag || '🌐'}</span>
+              <span class="font-bold text-slate-800 dark:text-slate-100 truncate">${escHtml(c.name)}</span>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-bold text-sm ${cls}">${Number(c.price || 0).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <div class="text-[11px] font-semibold ${cls}">${up ? '▲' : '▼'} ${Math.abs(c.change || 0).toFixed(2)} (${(c.pct || 0) >= 0 ? '+' : ''}${Number(c.pct || 0).toFixed(2)}%)</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderMarketCards() {
+      const twPanel = document.getElementById('tw-intraday-panel');
       const grid = document.getElementById('market-cards-grid');
+      const intlPanel = document.getElementById('intl-market-panel');
       if (!grid) return;
+
+      if (twPanel) twPanel.classList.toggle('hidden', marketTab !== 'tw');
+      grid.classList.toggle('hidden', marketTab === 'tw' || marketTab === 'intl');
+      grid.classList.toggle('grid', marketTab !== 'tw' && marketTab !== 'intl');
+      if (intlPanel) intlPanel.classList.toggle('hidden', marketTab !== 'intl');
+
+      if (marketTab === 'tw') {
+        renderTwIntradayPanel();
+        return;
+      }
+      if (marketTab === 'intl') {
+        fetchIntlMarket(false);
+        return;
+      }
+
       const cards = liveMarketData[marketTab] || [];
       grid.innerHTML = cards.map(c => {
         const isUp = c.change >= 0;
@@ -3405,6 +3625,7 @@
         if (Array.isArray(json.indices) && json.indices.length > 0) liveMarketData.indices = json.indices;
         if (Array.isArray(json.futures) && json.futures.length > 0) liveMarketData.futures = json.futures;
         if (Array.isArray(json.macro) && json.macro.length > 0) liveMarketData.macro = json.macro;
+        if (json.twMarket) liveTwMarket = json.twMarket;
         if (json.perfMap) {
           Object.keys(json.perfMap).forEach(k => {
             const next = { ...json.perfMap[k] };
@@ -8133,13 +8354,58 @@
           marketTab = btn.dataset.mktTab;
           document.querySelectorAll('.mkt-tab-btn').forEach(b => {
             b.className = b.dataset.mktTab === marketTab
-              ? 'mkt-tab-btn px-3.5 py-1 rounded-full bg-slate-800 dark:bg-slate-600 text-white font-semibold shadow-sm'
-              : 'mkt-tab-btn px-3.5 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium';
+              ? 'mkt-tab-btn shrink-0 px-3 py-1 rounded-full bg-slate-800 dark:bg-slate-600 text-white font-semibold shadow-sm'
+              : 'mkt-tab-btn shrink-0 px-3 py-1 rounded-full text-slate-600 dark:text-slate-300 font-medium';
           });
+          const noteEl = document.getElementById('mkt-delay-note');
+          if (noteEl) noteEl.textContent = marketTab === 'tw' ? '09:00–13:30 盤中分時（虛線為昨收）' : '';
           renderMarketCards();
         });
       });
-      document.getElementById('refresh-market-btn').addEventListener('click', () => fetchMarketData(false));
+      document.getElementById('tw-summary-cards')?.addEventListener('click', e => {
+        const btn = e.target.closest('.tw-card-btn[data-tw-sym]');
+        if (!btn) return;
+        twSelectedSym = btn.dataset.twSym;
+        renderTwIntradayPanel();
+      });
+
+      const pollTwLive = async () => {
+        if (document.hidden) return;
+        try {
+          const res = await fetch('/api/market?tw=1');
+          if (res.ok) {
+            const j = await res.json();
+            if (j && j.twMarket) {
+              liveTwMarket = j.twMarket;
+              if (marketTab === 'tw') renderTwIntradayPanel();
+            }
+          }
+        } catch (_) {}
+      };
+      const setMktAutoLive = on => {
+        mktAutoEnabled = Boolean(on);
+        const tog = document.getElementById('mkt-live-toggle');
+        if (tog) {
+          tog.textContent = mktAutoEnabled ? '🟢 自動更新中 (30s)' : '⚪ 盤中自動更新';
+          tog.className = mktAutoEnabled
+            ? 'px-2 py-0.5 rounded-full border border-teal-500/70 bg-teal-500/15 text-teal-400 font-semibold'
+            : 'px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-medium';
+        }
+        if (mktAutoTimer) { clearInterval(mktAutoTimer); mktAutoTimer = null; }
+        if (mktAutoEnabled) mktAutoTimer = setInterval(pollTwLive, 30000);
+      };
+      document.getElementById('mkt-live-toggle')?.addEventListener('click', () => setMktAutoLive(!mktAutoEnabled));
+      const twNow = new Date(Date.now() + 8 * 3600 * 1000);
+      const twDay = twNow.getUTCDay();
+      const twMins = twNow.getUTCHours() * 60 + twNow.getUTCMinutes();
+      if (twDay >= 1 && twDay <= 5 && twMins >= 540 && twMins <= 815) {
+        setMktAutoLive(true);
+      }
+
+      document.getElementById('refresh-market-btn').addEventListener('click', () => {
+        if (marketTab === 'intl') fetchIntlMarket(true);
+        else fetchMarketData(false);
+      });
 
       if (window.location.protocol.startsWith('http')) {
         syncLivePrices(true);
