@@ -325,6 +325,47 @@ function rocSlashToIso(raw) {
   return `${Number(m[1]) + 1911}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}`;
 }
 
+async function fetchTpexCurrentMonth(sym) {
+  if (!/^\d/.test(sym)) return [];
+  const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
+  const yyyy = taipeiNow.getUTCFullYear();
+  const mm = String(taipeiNow.getUTCMonth() + 1).padStart(2, '0');
+  const url = `https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock?code=${encodeURIComponent(sym)}&date=${yyyy}/${mm}/01&response=json`;
+  try {
+    const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 6000);
+    if (!r.ok) return [];
+    const json = await r.json();
+    const rows = Array.isArray(json?.tables?.[0]?.data) ? json.tables[0].data : (Array.isArray(json?.aaData) ? json.aaData : []);
+    const parseN = v => Number(String(v || '').replace(/,/g, '').trim());
+    const out = [];
+    for (const row of rows) {
+      const date = rocSlashToIso(row[0]);
+      const close = parseN(row[6]);
+      if (date && !Number.isNaN(close) && close > 0) {
+        const openRaw = parseN(row[3]);
+        const highRaw = parseN(row[4]);
+        const lowRaw = parseN(row[5]);
+        const volRaw = parseN(row[1]);
+        const open = !Number.isNaN(openRaw) && openRaw > 0 ? openRaw : close;
+        const high = !Number.isNaN(highRaw) && highRaw > 0 ? highRaw : Math.max(open, close);
+        const low = !Number.isNaN(lowRaw) && lowRaw > 0 ? lowRaw : Math.min(open, close);
+        out.push({
+          date,
+          open: Number(open.toFixed(2)),
+          high: Number(high.toFixed(2)),
+          low: Number(low.toFixed(2)),
+          close: Number(close.toFixed(2)),
+          adjclose: Number(close.toFixed(2)),
+          volume: !Number.isNaN(volRaw) && volRaw >= 0 ? Math.round(volRaw * 1000) : 0
+        });
+      }
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchTwseCurrentMonth(sym) {
   if (!/^\d/.test(sym)) return [];
   const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
@@ -365,9 +406,10 @@ async function fetchTwseCurrentMonth(sym) {
         });
       }
     }
-    return out;
+    if (out.length > 0) return out;
+    return await fetchTpexCurrentMonth(sym);
   } catch (_) {
-    return [];
+    return await fetchTpexCurrentMonth(sym);
   }
 }
 
@@ -376,14 +418,17 @@ function mergeTwseMonthIntoSeries(yfSeries, twseMonth) {
   const byDate = {};
   for (const pt of yfSeries) byDate[pt.date] = pt;
   for (const pt of twseMonth) {
-    // 若 Yahoo 已有該日且 adjclose 明顯不同（含息還原），保留 adjclose 比例，否則直接用證交所官方收盤價補齊
     if (byDate[pt.date]) {
+      const oldClose = byDate[pt.date].close;
+      const oldAdj = byDate[pt.date].adjclose || oldClose;
+      const adjRatio = (oldClose > 0 && oldAdj > 0) ? (oldAdj / oldClose) : 1;
       byDate[pt.date] = {
         ...byDate[pt.date],
         open: pt.open || byDate[pt.date].open || pt.close,
         high: pt.high || byDate[pt.date].high || pt.close,
         low: pt.low || byDate[pt.date].low || pt.close,
         close: pt.close,
+        adjclose: Number((pt.close * adjRatio).toFixed(4)),
         volume: pt.volume > 0 ? pt.volume : (byDate[pt.date].volume || 0)
       };
     } else {
@@ -685,7 +730,7 @@ module.exports = async function handler(req, res) {
         const merged = mergeTwseMonthIntoSeries(item.series, twseMap[item.s]);
         if (merged.length > 0) historyBySymbol[item.s] = merged;
       }
-      res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+      res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
       return res.status(200).json({ historyBySymbol });
     }
 

@@ -161,7 +161,9 @@ const FALLBACK_ETF_HOLDINGS = {
 };
 
 function toNum(v) {
-  const n = Number(String(v || '').replace(/,/g, '').trim());
+  const cleaned = String(v || '').replace(/[,%]/g, '').trim();
+  if (!cleaned || cleaned === '-' || cleaned === '--') return null;
+  const n = Number(cleaned);
   return Number.isNaN(n) ? null : n;
 }
 
@@ -170,11 +172,14 @@ async function fetchMisEtfNavMap(symbolSet) {
   try {
     const r = await safeFetch(MIS_ETF_URL, {
       headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json, text/plain' }
-    });
+    }, 8000);
     if (!r.ok) return navMap;
     const text = await r.text();
     const json = JSON.parse(text);
-    const list = Array.isArray(json?.a1) ? json.a1 : (Array.isArray(json?.msgArray) ? json.msgArray : []);
+    const list = [];
+    if (Array.isArray(json?.a1)) list.push(...json.a1);
+    if (Array.isArray(json?.a2)) list.push(...json.a2);
+    if (Array.isArray(json?.msgArray)) list.push(...json.msgArray);
     for (const item of list) {
       const code = String(item?.a || '').trim();
       if (!code) continue;
