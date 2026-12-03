@@ -849,20 +849,31 @@
 
           <!-- 報酬日曆 -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-base font-bold text-slate-900 dark:text-white">報酬日曆</h2>
-                <span id="cal-month-total" class="text-sm font-bold tabular-nums">--</span>
-                <span id="cal-intraday-badge" class="text-xs text-amber-500 font-medium hidden">盤中數字未定</span>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">報酬日曆</h2>
+                  <span id="cal-intraday-badge" class="text-xs text-amber-500 font-medium hidden">盤中數字未定</span>
+                </div>
+                <div class="flex items-center gap-2 text-sm">
+                  <button id="cal-prev-btn" type="button" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="上個月">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <span id="cal-month-label" class="font-semibold tabular-nums min-w-[76px] text-center">2026/11</span>
+                  <button id="cal-next-btn" type="button" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="下個月">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
               </div>
-              <div class="flex items-center gap-2 text-sm">
-                <button id="cal-prev-btn" type="button" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="上個月">
-                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                </button>
-                <span id="cal-month-label" class="font-semibold tabular-nums min-w-[76px] text-center">2026/11</span>
-                <button id="cal-next-btn" type="button" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="下個月">
-                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                </button>
+              <div class="flex items-end justify-between gap-3 pt-0.5">
+                <div>
+                  <div class="text-[11px] text-slate-400">當月損益</div>
+                  <div id="cal-month-total" class="text-base sm:text-lg font-extrabold tabular-nums">--</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[11px] text-slate-400">報酬率</div>
+                  <div id="cal-month-pct" class="text-base sm:text-lg font-extrabold tabular-nums">--</div>
+                </div>
               </div>
             </div>
 
@@ -2525,13 +2536,8 @@
     let scmSubInd = 'vol';
     let scmAiChats = {};
     let futureDivChart = null;
-    let liveEtfNavMap = {
-      '0050': { symbol: '0050', nav: 194.2, marketPrice: 194.8, premiumPct: 0.31 },
-      '0056': { symbol: '0056', nav: 37.1, marketPrice: 37.25, premiumPct: 0.40 },
-      '00878': { symbol: '00878', nav: 22.35, marketPrice: 22.40, premiumPct: 0.22 },
-      '00919': { symbol: '00919', nav: 23.60, marketPrice: 23.90, premiumPct: 1.27 },
-      '00981A': { symbol: '00981A', nav: 15.80, marketPrice: 15.85, premiumPct: 0.32 }
-    };
+    let liveEtfNavMap = {};
+    let lastEtfFetchAt = 0;
     let liveEtfHoldingsMap = {
       '0050': [
         { symbol: '2330', name: '台積電', weight: 55.2 }, { symbol: '2317', name: '鴻海', weight: 4.9 },
@@ -4389,7 +4395,8 @@
         const res = await fetch('/api/etf?symbols=' + encodeURIComponent(syms.join(',')));
         if (!res.ok) return;
         const json = await res.json();
-        if (json.navMap) Object.assign(liveEtfNavMap, json.navMap);
+        lastEtfFetchAt = Date.now();
+        if (json.navMap) liveEtfNavMap = { ...json.navMap };
         if (json.holdingsMap) Object.assign(liveEtfHoldingsMap, json.holdingsMap);
         const data = analyzePortfolio();
         renderHoldingsTab(data);
@@ -4845,8 +4852,12 @@
 
             let dayMv = 0;
             let dayPnl = 0;
+            const todayStr = toLocalIso(new Date());
             for (const sym of syms) {
-              const pt = priceLookup[sym][d] || lastClose[sym];
+              const liveTodayPt = (d === todayStr && !priceLookup[sym][d] && state.prices[sym] > 0)
+                ? { close: state.prices[sym], adj: state.prices[sym] }
+                : null;
+              const pt = priceLookup[sym][d] || liveTodayPt || lastClose[sym];
               if (pt && pt.close > 0) {
                 const sh = held[sym] || 0;
                 if (lastClose[sym] && lastClose[sym].close > 0 && sh > 0) {
@@ -5238,11 +5249,19 @@
       const weeks = [];
       let currentWeek = new Array(startOffset).fill(null);
       let monthSum = 0;
+      let monthTwrFactor = 1;
+      let hasMonthPct = false;
 
       for (let d = 1; d <= lastDay; d++) {
         const iso = `${monthStr}-${String(d).padStart(2, '0')}`;
         const info = dayMap[iso] || null;
-        if (info) monthSum += info.daily;
+        if (info) {
+          monthSum += info.daily;
+          if (typeof info.pct === 'number' && !Number.isNaN(info.pct)) {
+            monthTwrFactor *= (1 + info.pct / 100);
+            hasMonthPct = true;
+          }
+        }
         currentWeek.push({ day: d, iso, info });
         if (currentWeek.length === 7) {
           weeks.push(currentWeek);
@@ -5255,8 +5274,14 @@
       }
 
       const monthTotEl = document.getElementById('cal-month-total');
-      monthTotEl.textContent = fmtWan(monthSum);
-      monthTotEl.className = `text-sm font-bold tabular-nums ${pnlColorClass(monthSum)}`;
+      monthTotEl.textContent = state.privacyMode ? '****' : fmtWan(monthSum);
+      monthTotEl.className = `text-base sm:text-lg font-extrabold tabular-nums ${pnlColorClass(monthSum)}`;
+      const monthPctVal = hasMonthPct ? Number(((monthTwrFactor - 1) * 100).toFixed(2)) : 0;
+      const monthPctEl = document.getElementById('cal-month-pct');
+      if (monthPctEl) {
+        monthPctEl.textContent = hasMonthPct ? fmtPct(monthPctVal) : '--';
+        monthPctEl.className = `text-base sm:text-lg font-extrabold tabular-nums ${hasMonthPct ? pnlColorClass(monthPctVal) : 'text-slate-400'}`;
+      }
 
       document.getElementById('calendar-grid').innerHTML = weeks.map(week => {
         let weekSum = 0;
@@ -8644,6 +8669,7 @@
             };
             saveState();
             renderAll();
+            if (Date.now() - lastEtfFetchAt > 60000) fetchEtfData(true);
             if (!silent) showToast('已從證交所／櫃買中心更新 ' + updatedCount + ' 檔最新收盤價');
           } else if (!silent) {
             showToast('未取得符合代碼的最新報價');
