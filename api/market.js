@@ -108,7 +108,7 @@ function parseTwIntradaySeries(symbol, name, yfResult, misItem) {
 
 async function fetchTwIntradayBundle(taifexCard) {
   const [twiiRes, twoiiRes, misRes] = await Promise.all([
-    fetchChart('^TWII', '1d', '5m').catch(() => null),
+    fetchChart('^TWII', '1d', '1m').catch(() => null).then(r => r || fetchChart('^TWII', '1d', '5m').catch(() => null)),
     fetchChart('^TWOII', '1d', '5m').catch(() => null).then(r => r || fetchChart('^TWO', '1d', '5m').catch(() => null)),
     safeFetch('https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=tse_t00.tw|otc_o00.tw&_=' + Date.now(), {
       headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
@@ -267,11 +267,17 @@ async function fetchTaifexNightCard() {
         sparkline = [prevClose, openP, highP, lowP, price];
       }
 
+      const txfOpen = Number(near.COpenPrice) || prevClose;
+      const txfHigh = Number(near.CHighPrice) || Math.max(txfOpen, price);
+      const txfLow = Number(near.CLowPrice) || Math.min(txfOpen, price);
       return {
         symbol: near.SymbolID,
         name: marketType === '1' ? '台指期盤後' : '台指期(日盤)',
         price: Number(price.toFixed(0)),
         prevClose: Number(prevClose.toFixed(0)),
+        open: Number(txfOpen.toFixed(0)),
+        high: Number(txfHigh.toFixed(0)),
+        low: Number(txfLow.toFixed(0)),
         change: Number(change.toFixed(0)),
         pct: Number(pct.toFixed(2)),
         sparkline,
