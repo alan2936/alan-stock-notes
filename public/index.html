@@ -3734,7 +3734,19 @@
                 <div>(${c.pct > 0 ? '+' : ''}${c.pct.toFixed(2)}%)</div>
               </div>
             </div>
-            ${buildSparklineSvg(c.sparkline, c.prevClose, isUp)}
+            ${(Array.isArray(c.sparkline) && c.sparkline.length >= 6)
+              ? buildSparklineSvg(c.sparkline, c.prevClose, isUp)
+              : (() => {
+                  const op = Number(c.open || c.prevClose || c.price || 0);
+                  const hi = Number(c.high || Math.max(op, c.price || 0));
+                  const lo = Number(c.low || Math.min(op, c.price || 0));
+                  const span = Math.max(1e-6, hi - lo);
+                  const pctPos = Math.max(0, Math.min(100, (((c.price || 0) - lo) / span) * 100));
+                  return `<div class="pt-1 space-y-1.5">
+                    <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div style="width:${pctPos}%" class="h-full rounded-full ${isUp ? 'bg-red-500' : 'bg-emerald-500'}"></div></div>
+                    <div class="flex justify-between text-[10px] text-slate-400 tabular-nums"><span>低 ${lo.toFixed(0)}</span><span>開 ${op.toFixed(0)}</span><span>高 ${hi.toFixed(0)}</span></div>
+                  </div>`;
+                })()}
           </div>
         `;
       }).join('');
@@ -8497,12 +8509,23 @@
       const pollTwLive = async () => {
         if (document.hidden) return;
         try {
-          const res = await fetch('/api/market?tw=1');
-          if (res.ok) {
-            const j = await res.json();
-            if (j && j.twMarket) {
-              mergeTwMarketUpdate(j.twMarket);
-              if (marketTab === 'tw') renderTwIntradayPanel();
+          if (marketTab === 'futures') {
+            const res = await fetch('/api/market?futures=1');
+            if (res.ok) {
+              const j = await res.json();
+              if (j && Array.isArray(j.futures) && j.futures.length > 0) {
+                liveMarketData.futures = j.futures;
+                renderMarketCards();
+              }
+            }
+          } else if (marketTab === 'tw') {
+            const res = await fetch('/api/market?tw=1');
+            if (res.ok) {
+              const j = await res.json();
+              if (j && j.twMarket) {
+                mergeTwMarketUpdate(j.twMarket);
+                renderTwIntradayPanel();
+              }
             }
           }
         } catch (_) {}
