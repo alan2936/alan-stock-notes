@@ -2195,6 +2195,25 @@
       txf: { symbol: 'TXF', name: '台股期貨', price: 23245.0, prevClose: 23130.0, change: 115.0, pct: 0.50 }
     };
     let liveIntlMarket = null;
+    const liveTwSessionPts = { '^TWII': [], '^TWOII': [], 'TXF': [] };
+    function mergeTwMarketUpdate(next) {
+      if (!next) return;
+      const mergeOne = (prev, inc, sym) => {
+        if (!inc || !(inc.price > 0)) return prev;
+        const buf = liveTwSessionPts[sym] || [];
+        const byTime = new Map();
+        (Array.isArray(inc.points) ? inc.points : []).forEach(pt => { if (pt && pt.t && pt.p > 0) byTime.set(pt.t, pt.p); });
+        buf.forEach(pt => { if (pt && pt.t && pt.p > 0 && !byTime.has(pt.t)) byTime.set(pt.t, pt.p); });
+        const mergedPts = Array.from(byTime.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([t, p]) => ({ t, p }));
+        liveTwSessionPts[sym] = mergedPts;
+        return { ...inc, points: mergedPts };
+      };
+      liveTwMarket = {
+        twii: mergeOne(liveTwMarket.twii, next.twii, '^TWII'),
+        twoii: mergeOne(liveTwMarket.twoii, next.twoii, '^TWOII'),
+        txf: mergeOne(liveTwMarket.txf, next.txf, 'TXF')
+      };
+    }
     let mktAutoTimer = null;
     let mktAutoEnabled = false;
     let liveMarketData = {
@@ -3640,7 +3659,7 @@
         if (Array.isArray(json.indices) && json.indices.length > 0) liveMarketData.indices = json.indices;
         if (Array.isArray(json.futures) && json.futures.length > 0) liveMarketData.futures = json.futures;
         if (Array.isArray(json.macro) && json.macro.length > 0) liveMarketData.macro = json.macro;
-        if (json.twMarket) liveTwMarket = json.twMarket;
+        if (json.twMarket) mergeTwMarketUpdate(json.twMarket);
         if (json.perfMap) {
           Object.keys(json.perfMap).forEach(k => {
             const next = { ...json.perfMap[k] };
@@ -8391,7 +8410,7 @@
           if (res.ok) {
             const j = await res.json();
             if (j && j.twMarket) {
-              liveTwMarket = j.twMarket;
+              mergeTwMarketUpdate(j.twMarket);
               if (marketTab === 'tw') renderTwIntradayPanel();
             }
           }
