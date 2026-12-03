@@ -61,20 +61,31 @@ function parseTwIntradaySeries(symbol, name, yfResult, misItem) {
     }
   }
   let price = points.length > 0 ? points[points.length - 1].p : (Number(meta.regularMarketPrice || 0) || 0);
+  let openP = 0, highP = 0, lowP = 0;
   if (misItem) {
-    const misP = Number(String(misItem.z || '').replace(/,/g, '').trim());
-    const misPrev = Number(String(misItem.y || '').replace(/,/g, '').trim());
+    const numOf = v => Number(String(v || '').replace(/,/g, '').trim());
+    const misP = numOf(misItem.z);
+    const misPrev = numOf(misItem.y);
+    const misO = numOf(misItem.o);
+    const misH = numOf(misItem.h);
+    const misL = numOf(misItem.l);
     if (!Number.isNaN(misPrev) && misPrev > 0) prevClose = misPrev;
+    if (!Number.isNaN(misO) && misO > 0) openP = Number(misO.toFixed(2));
+    if (!Number.isNaN(misH) && misH > 0) highP = Number(misH.toFixed(2));
+    if (!Number.isNaN(misL) && misL > 0) lowP = Number(misL.toFixed(2));
     if (!Number.isNaN(misP) && misP > 0) {
       price = Number(misP.toFixed(2));
       const nowT = new Date(Date.now() + 8 * 3600 * 1000);
       const curHHMM = `${String(nowT.getUTCHours()).padStart(2, '0')}:${String(nowT.getUTCMinutes()).padStart(2, '0')}`;
-      if (curHHMM >= '09:00' && curHHMM <= '13:35') {
-        if (points.length === 0 || curHHMM > points[points.length - 1].t) {
-          points.push({ t: curHHMM, p: price });
-        } else {
-          points[points.length - 1].p = price;
-        }
+      const plotT = (curHHMM >= '09:00' && curHHMM <= '13:35') ? curHHMM : '13:30';
+      if (points.length === 0) {
+        if (openP > 0) points.push({ t: '09:00', p: openP });
+        else if (prevClose > 0) points.push({ t: '09:00', p: Number(prevClose.toFixed(2)) });
+      }
+      if (points.length === 0 || plotT > points[points.length - 1].t) {
+        points.push({ t: plotT, p: price });
+      } else {
+        points[points.length - 1].p = price;
       }
     }
   }
@@ -86,6 +97,9 @@ function parseTwIntradaySeries(symbol, name, yfResult, misItem) {
     name,
     price: Number(price.toFixed(2)),
     prevClose: Number(prevClose.toFixed(2)),
+    open: openP || null,
+    high: highP || null,
+    low: lowP || null,
     change: Number(change.toFixed(2)),
     pct: Number(pct.toFixed(2)),
     points
