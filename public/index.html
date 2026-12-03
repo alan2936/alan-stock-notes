@@ -389,22 +389,22 @@
             </div>
 
             <div class="grid grid-cols-3 gap-2 sm:gap-4">
-              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-sm">
-                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">未實現損益</div>
-                <div id="kpi-unrealized-pnl" class="mt-1 sm:mt-1.5 text-sm sm:text-xl font-bold tracking-tight tabular-nums truncate">--</div>
-                <div id="kpi-unrealized-pct" class="mt-0.5 text-[10px] sm:text-xs font-semibold tabular-nums truncate">--</div>
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-4 shadow-sm min-w-0">
+                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">未實現損益</div>
+                <div id="kpi-unrealized-pnl" class="mt-1 sm:mt-1.5 text-[13px] sm:text-xl font-bold tracking-tight tabular-nums leading-tight break-words">--</div>
+                <div id="kpi-unrealized-pct" class="mt-1 text-[10px] sm:text-xs font-semibold tabular-nums leading-snug break-words">--</div>
               </div>
 
-              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-sm">
-                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">已實現含息</div>
-                <div id="kpi-realized-pnl" class="mt-1 sm:mt-1.5 text-sm sm:text-xl font-bold tracking-tight tabular-nums truncate">--</div>
-                <div id="kpi-dividend-total" class="mt-0.5 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums truncate">現金股利：--</div>
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-4 shadow-sm min-w-0">
+                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">已實現含息</div>
+                <div id="kpi-realized-pnl" class="mt-1 sm:mt-1.5 text-[13px] sm:text-xl font-bold tracking-tight tabular-nums leading-tight break-words">--</div>
+                <div id="kpi-dividend-total" class="mt-1 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums leading-snug break-words">股利淨額：--</div>
               </div>
 
-              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-sm">
-                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">持倉總市值</div>
-                <div id="kpi-market-value" class="mt-1 sm:mt-1.5 text-sm sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums truncate">--</div>
-                <div id="kpi-cost-basis" class="mt-0.5 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums truncate">總成本：--</div>
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-4 shadow-sm min-w-0">
+                <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">持倉總市值</div>
+                <div id="kpi-market-value" class="mt-1 sm:mt-1.5 text-[13px] sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums leading-tight break-words">--</div>
+                <div id="kpi-cost-basis" class="mt-1 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums leading-snug break-words">成本：--</div>
               </div>
             </div>
           </div>
@@ -4804,20 +4804,20 @@
 
       const unrealEl = document.getElementById('kpi-unrealized-pnl');
       unrealEl.textContent = fmtMoney(data.totalUnrealized, true);
-      unrealEl.className = `mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums ${pnlColorClass(data.totalUnrealized)}`;
+      unrealEl.className = `mt-1 sm:mt-1.5 text-[13px] sm:text-xl font-bold tracking-tight tabular-nums leading-tight break-words ${pnlColorClass(data.totalUnrealized)}`;
 
       const unrealPctEl = document.getElementById('kpi-unrealized-pct');
-      unrealPctEl.textContent = `未實現報酬率 ${fmtPct(data.portfolioUnrealizedPct)}`;
-      unrealPctEl.className = `mt-1 text-xs font-medium tabular-nums ${pnlColorClass(data.portfolioUnrealizedPct)}`;
+      unrealPctEl.textContent = `報酬率 ${fmtPct(data.portfolioUnrealizedPct)}`;
+      unrealPctEl.className = `mt-1 text-[10px] sm:text-xs font-semibold tabular-nums leading-snug ${pnlColorClass(data.portfolioUnrealizedPct)}`;
 
       const realizedTotal = data.totalRealized + data.totalDividend;
       const realEl = document.getElementById('kpi-realized-pnl');
       realEl.textContent = fmtMoney(realizedTotal, true);
-      realEl.className = `mt-1.5 sm:mt-2 text-base sm:text-2xl font-bold tabular-nums ${pnlColorClass(realizedTotal)}`;
-      document.getElementById('kpi-dividend-total').textContent = `其中股利淨額：${fmtMoney(data.totalDividend)}`;
+      realEl.className = `mt-1 sm:mt-1.5 text-[13px] sm:text-xl font-bold tracking-tight tabular-nums leading-tight break-words ${pnlColorClass(realizedTotal)}`;
+      document.getElementById('kpi-dividend-total').textContent = `股利淨額 ${fmtMoney(data.totalDividend)}`;
 
       document.getElementById('kpi-market-value').textContent = fmtMoney(data.totalMarketValue);
-      document.getElementById('kpi-cost-basis').textContent = `成本：${fmtMoney(data.totalCostBasis)}`;
+      document.getElementById('kpi-cost-basis').textContent = `成本 ${fmtMoney(data.totalCostBasis)}`;
 
       // Return Rates
       const rateTotalEl = document.getElementById('rate-total-return');
