@@ -219,6 +219,78 @@ async function fetchInstiRank({ days = 1, who = 'trust', includeEtf = false }) {
   };
 }
 
+
+async function fetchTaifexForeignOi() {
+  const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
+  const endD = new Date(taipeiNow.getTime());
+  const startD = new Date(taipeiNow.getTime() - 10 * 86400000);
+  const fmtSlash = d => `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
+  try {
+    const body = new URLSearchParams({
+      queryStartDate: fmtSlash(startD),
+      queryEndDate: fmtSlash(endD),
+      commodityId: 'TXF'
+    }).toString();
+    const r = await safeFetch('https://www.taifex.com.tw/cht/3/futContractsDateDown', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'Mozilla/5.0',
+        'Referer': 'https://www.taifex.com.tw/cht/3/futContractsDate'
+      },
+      body
+    }, 8000);
+    if (r.ok) {
+      const buf = await r.arrayBuffer();
+      let text = '';
+      try {
+        text = new TextDecoder('big5').decode(buf);
+      } catch (_) {
+        text = new TextDecoder('utf-8').decode(buf);
+      }
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length >= 2) {
+        const parseCsvRow = line => line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        const headers = parseCsvRow(lines[0]);
+        const idxDate = headers.findIndex(h => h.includes('日期'));
+        const idxWho = headers.findIndex(h => h.includes('身份'));
+        const idxNetOi = headers.findIndex(h => h.includes('未平倉') && h.includes('口數') && h.includes('淨'));
+        const idxLongOi = headers.findIndex(h => h.includes('多方未平倉') && h.includes('口數'));
+        const idxShortOi = headers.findIndex(h => h.includes('空方未平倉') && h.includes('口數'));
+        const byDate = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCsvRow(lines[i]);
+          const who = cols[idxWho >= 0 ? idxWho : 2] || '';
+          if (!who.includes('外資')) continue;
+          const dateStr = cols[idxDate >= 0 ? idxDate : 0] || '';
+          let netOi = null;
+          if (idxNetOi >= 0 && cols[idxNetOi] !== undefined && cols[idxNetOi] !== '') {
+            netOi = Math.round(toNum(cols[idxNetOi]));
+          } else if (idxLongOi >= 0 && idxShortOi >= 0) {
+            netOi = Math.round(toNum(cols[idxLongOi]) - toNum(cols[idxShortOi]));
+          } else if (cols.length > 13) {
+            netOi = Math.round(toNum(cols[13]));
+          }
+          if (dateStr && netOi !== null && !Number.isNaN(netOi)) {
+            byDate.push({ date: dateStr, netOi });
+          }
+        }
+        if (byDate.length > 0) {
+          byDate.sort((a, b) => a.date.localeCompare(b.date));
+          const latest = byDate[byDate.length - 1];
+          const prev = byDate.length >= 2 ? byDate[byDate.length - 2] : null;
+          return {
+            foreignNetOi: latest.netOi,
+            foreignNetOiChange: prev ? (latest.netOi - prev.netOi) : null,
+            oiDate: latest.date
+          };
+        }
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -256,7 +328,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const fetchJsonSafe = (url, ms = 6000) => safeFetch(url, { headers: { Accept: 'application/json' } }, ms).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    const [t86Res, margnRes, bfiRes, tpexRes, noticeRes, punishRes, pcRes, futInstiRes] = await Promise.all([
+    const [t86Res, margnRes, bfiRes, tpexRes, noticeRes, punishRes, pcRes, txfOiCsvRes, futInstiRes] = await Promise.all([
       fetchTwseWithFallback(TWSE_T86, 'ALLBUT0999'),
       fetchTwseWithFallback(TWSE_MARGN, 'ALL'),
       fetchTwseWithFallback(TWSE_BFI82U, '', 'dayDate'),
@@ -264,6 +336,7 @@ module.exports = async function handler(req, res) {
       fetchJsonSafe(TWSE_NOTICE),
       fetchJsonSafe(TWSE_PUNISH),
       fetchJsonSafe(TAIFEX_PC_RATIO),
+      fetchTaifexForeignOi(),
       fetchJsonSafe(TAIFEX_INSTI_FUT, 8000)
     ]);
 
@@ -408,8 +481,9 @@ module.exports = async function handler(req, res) {
         const rawPc = latestPc['Put/CallRatio'] || latestPc['PutCallRatio'] || latestPc['買賣權未平倉量比率%'] || Object.values(latestPc).find(v => /^\d+(\.\d+)?$/.test(String(v || '').trim()) && Number(v) > 30 && Number(v) < 300);
         if (rawPc !== undefined) pcRatio = Number(Number(rawPc).toFixed(2));
       }
-      let foreignNetOi = null;
-      if (Array.isArray(futInstiRes) && futInstiRes.length > 0) {
+      let foreignNetOi = txfOiCsvRes?.foreignNetOi ?? null;
+      let foreignNetOiChange = txfOiCsvRes?.foreignNetOiChange ?? null;
+      if (foreignNetOi === null && Array.isArray(futInstiRes) && futInstiRes.length > 0) {
         const txRows = futInstiRes.filter(r => {
           const vals = Object.values(r).join(' ');
           return (vals.includes('臺股期貨') || vals.includes('台股期貨')) && (vals.includes('外資') || vals.includes('Foreign'));
@@ -430,7 +504,7 @@ module.exports = async function handler(req, res) {
         }
       }
       if (pcRatio !== null || foreignNetOi !== null) {
-        futuresInsti = { pcRatio, foreignNetOi };
+        futuresInsti = { pcRatio, foreignNetOi, foreignNetOiChange };
       }
     } catch (_) {}
 
