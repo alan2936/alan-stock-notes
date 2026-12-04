@@ -5589,9 +5589,13 @@
       const sumEl = document.getElementById('market-insti-summary');
       if (sumEl) {
         const fOi = liveFuturesInsti?.foreignNetOi;
+        const fOiChg = liveFuturesInsti?.foreignNetOiChange;
         const pcR = liveFuturesInsti?.pcRatio;
+        const oiChgHtml = (fOiChg !== null && fOiChg !== undefined)
+          ? `<div class="text-[10px] font-semibold tabular-nums ${pnlColorClass(fOiChg)}">今日 ${fOiChg > 0 ? '+' : ''}${Number(fOiChg).toLocaleString('zh-TW')}</div>`
+          : '';
         const oiHtml = (fOi !== null && fOi !== undefined)
-          ? `<span class="font-bold tabular-nums ${pnlColorClass(fOi)}">${fOi > 0 ? '+' : ''}${Number(fOi).toLocaleString('zh-TW')} 口</span>`
+          ? `<div class="text-right leading-tight"><div class="font-bold tabular-nums ${pnlColorClass(fOi)}">${fOi > 0 ? '+' : ''}${Number(fOi).toLocaleString('zh-TW')} 口</div>${oiChgHtml}</div>`
           : '<span class="text-slate-400">--</span>';
         const pcHtml = (pcR !== null && pcR !== undefined)
           ? `<span class="font-bold tabular-nums ${pcR >= 100 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}">${Number(pcR).toFixed(2)}%</span>`
