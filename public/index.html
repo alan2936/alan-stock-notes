@@ -1186,6 +1186,25 @@
             </div>
           </div>
 
+          <!-- 集保大戶（400張／千張）vs 散戶籌碼分布 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">集保大戶 vs 散戶籌碼分布</h2>
+                  <span id="tdcc-date-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">每週五集保統計</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">免費串接集保結算所（TDCC）股權分散表，觀察 400 張／千張大戶與 1～5 張散戶比例</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <select id="tdcc-symbol-select" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"></select>
+                <input id="tdcc-symbol-input" type="text" placeholder="或查代號" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 uppercase font-semibold" />
+                <button id="tdcc-fetch-btn" type="button" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold">查詢</button>
+              </div>
+            </div>
+            <div id="tdcc-body" class="space-y-3 text-xs text-slate-500 dark:text-slate-400">載入集保大戶／散戶資料中…</div>
+          </div>
+
           <!-- 三大法人多區間買賣超排行 -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -2297,6 +2316,7 @@
           <div id="scm-chart-stage" class="space-y-2 rounded-xl">
             <div id="scm-range-bar" class="flex items-center justify-between gap-2 text-[11px]">
               <div class="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-scm-range="1D" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">盤中</button>
                 <button type="button" data-scm-range="1M" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">1M</button>
                 <button type="button" data-scm-range="3M" class="scm-range-btn px-2 py-1 rounded-md bg-teal-600 text-white font-semibold">3M</button>
                 <button type="button" data-scm-range="6M" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">6M</button>
@@ -6148,6 +6168,140 @@
       ].filter(Boolean).join('\n');
     }
 
+    async function renderScmIntraday1D(sym, name) {
+      const subEl = document.getElementById('scm-subtitle');
+      const ohlcBarEl = document.getElementById('scm-ohlc-bar');
+      const techStripEl = document.getElementById('scm-tech-strip');
+      const maBadgesEl = document.getElementById('scm-ma-badges');
+      const patStatsEl = document.getElementById('scm-pattern-stats');
+      if (patStatsEl) patStatsEl.classList.add('hidden');
+      if (techStripEl) techStripEl.classList.add('hidden');
+      if (maBadgesEl) {
+        maBadgesEl.innerHTML = '<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">紅/綠 現價</span><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">白線 均價線</span><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-medium">虛線 昨收</span>';
+      }
+      if (subEl) subEl.textContent = '載入盤中分時與均價線中...';
+      let data = scmCurrentContext?.intradayCache?.[sym];
+      if (!data && window.location.protocol.startsWith('http')) {
+        try {
+          const res = await fetch('/api/market?intradaySymbol=' + encodeURIComponent(sym));
+          if (res.ok) {
+            data = await res.json();
+            if (scmCurrentContext) {
+              scmCurrentContext.intradayCache = scmCurrentContext.intradayCache || {};
+              scmCurrentContext.intradayCache[sym] = data;
+            }
+          }
+        } catch (_) {}
+      }
+      if (!scmCurrentContext || scmCurrentContext.sym !== sym || scmChartRange !== '1D' || scmActiveTab !== 'ma') return;
+      const pts = Array.isArray(data?.points) ? data.points : [];
+      if (pts.length === 0) {
+        if (subEl) subEl.textContent = '目前尚無當日盤中分時明細（例假日或休市期間可切回 1M / 3M 查看歷史 K 線）';
+        if (ohlcBarEl) ohlcBarEl.classList.add('hidden');
+        return;
+      }
+      const prev = Number(data.prevClose || pts[0].p);
+      const lastPt = pts[pts.length - 1];
+      const isUp = Number(data.change || 0) >= 0;
+      const cCls = isUp ? 'text-red-500' : 'text-emerald-500';
+      if (subEl) subEl.textContent = `09:00–13:30 盤中分時 · 現價 ${Number(data.price).toFixed(2)} (${data.pct >= 0 ? '+' : ''}${Number(data.pct).toFixed(2)}%)`;
+      if (ohlcBarEl) {
+        ohlcBarEl.classList.remove('hidden');
+        ohlcBarEl.innerHTML = `<span>開 <b>${Number(data.open).toFixed(2)}</b></span><span>高 <b class="text-red-500">${Number(data.high).toFixed(2)}</b></span><span>低 <b class="text-emerald-500">${Number(data.low).toFixed(2)}</b></span><span>現價 <b class="${cCls}">${Number(data.price).toFixed(2)}</b></span><span>均價 <b class="text-slate-100">${Number(lastPt.avg || data.price).toFixed(2)}</b></span><span>昨收 <b>${prev.toFixed(2)}</b></span>`;
+      }
+      const slots = [];
+      for (let m = 540; m <= 810; m++) {
+        slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      }
+      const ptMap = {};
+      pts.forEach(pt => { ptMap[pt.t] = pt; });
+      const prices = new Array(slots.length).fill(null);
+      const avgs = new Array(slots.length).fill(null);
+      const vols = new Array(slots.length).fill(0);
+      let lastIdx = -1;
+      for (let i = 0; i < slots.length; i++) {
+        if (ptMap[slots[i]]) {
+          prices[i] = ptMap[slots[i]].p;
+          avgs[i] = ptMap[slots[i]].avg;
+          vols[i] = ptMap[slots[i]].v || 0;
+          lastIdx = i;
+        } else if (lastIdx >= 0 && i <= lastIdx) {
+          prices[i] = prices[lastIdx];
+          avgs[i] = avgs[lastIdx];
+        }
+      }
+      if (lastIdx >= 0) {
+        for (let i = lastIdx + 1; i < slots.length; i++) {
+          prices[i] = null;
+          avgs[i] = null;
+        }
+      }
+      const baseLine = slots.map(() => prev);
+      const ctx = document.getElementById('stock-kline-chart').getContext('2d');
+      if (stockKlineChart) stockKlineChart.destroy();
+      const grad = ctx.createLinearGradient(0, 0, 0, 240);
+      grad.addColorStop(0, isUp ? 'rgba(239,68,68,0.24)' : 'rgba(16,185,129,0.24)');
+      grad.addColorStop(1, isUp ? 'rgba(239,68,68,0.01)' : 'rgba(16,185,129,0.01)');
+      stockKlineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: slots,
+          datasets: [
+            { label: '昨收', data: baseLine, borderColor: 'rgba(148,163,184,0.6)', borderDash: [4, 4], borderWidth: 1, pointRadius: 0, fill: false },
+            { label: '均價線', data: avgs, borderColor: 'rgba(248,250,252,0.9)', borderWidth: 1.4, pointRadius: 0, fill: false, spanGaps: true },
+            { label: '現價', data: prices, borderColor: isUp ? '#EF4444' : '#10B981', backgroundColor: grad, borderWidth: 1.9, pointRadius: 0, fill: { target: 0, above: 'rgba(239,68,68,0.18)', below: 'rgba(16,185,129,0.18)' }, spanGaps: true, segment: { borderColor: c => (c.p1.parsed.y >= prev ? '#EF4444' : '#10B981') } }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: items => `${sym} · ${items[0]?.label || ''}`,
+                label: item => item.raw == null ? null : `${item.dataset.label}: ${Number(item.raw).toFixed(2)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { maxTicksLimit: 6 } },
+            y: { position: 'right', grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+
+      // Render volume subchart aligned to 1D slots
+      const subCanvas = document.getElementById('stock-sub-chart');
+      if (subCanvas) {
+        if (stockSubChart) stockSubChart.destroy();
+        stockSubChart = new Chart(subCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: slots,
+            datasets: [{
+              label: '成交張數',
+              data: vols,
+              backgroundColor: vols.map((_, idx) => (prices[idx] ?? prev) >= prev ? 'rgba(239,68,68,0.75)' : 'rgba(16,185,129,0.75)'),
+              barPercentage: 0.9
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { display: false },
+              y: { position: 'right', ticks: { maxTicksLimit: 3 }, grid: { color: 'rgba(148,163,184,0.08)' } }
+            }
+          }
+        });
+      }
+    }
+
     function renderScmActiveChart() {
       if (!scmCurrentContext) return;
       const { sym, name, fullSeries, valuation, isReal, userTxs } = scmCurrentContext;
@@ -6201,6 +6355,17 @@
       if (rangeBarEl) rangeBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
       if (techStripEl) techStripEl.classList.toggle('hidden', scmActiveTab !== 'ma');
       if (ohlcBarEl) ohlcBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
+
+      if (scmActiveTab === 'ma' && scmChartRange === '1D') {
+        zoneBadge.classList.add('hidden');
+        document.querySelectorAll('.scm-range-btn').forEach(b => {
+          b.className = b.dataset.scmRange === '1D'
+            ? 'scm-range-btn px-2 py-1 rounded-md bg-teal-600 text-white font-semibold'
+            : 'scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium';
+        });
+        renderScmIntraday1D(sym, name);
+        return;
+      }
 
       if (scmActiveTab === 'ma') {
         zoneBadge.classList.add('hidden');
@@ -8373,6 +8538,7 @@
           if (target === 'chips') {
             renderSectorHeatmap();
             renderChipsTrendChart();
+            initTdccSelect();
             if (!chipsRankLoadedOnce) fetchChipsRank();
           }
           if (target === 'etf' && !etfToolsLoadedOnce) {
@@ -8382,6 +8548,107 @@
             runEtfReverseLookup();
           }
         });
+      });
+
+      // 集保大戶 vs 散戶籌碼分布
+      let tdccLoadedOnce = false;
+      function initTdccSelect() {
+        const sel = document.getElementById('tdcc-symbol-select');
+        if (!sel) return;
+        const d = analyzePortfolio();
+        const list = [
+          ...d.activeHoldings.map(h => ({ sym: h.symbol, name: h.name })),
+          ...(state.watchlist || []).map(w => ({ sym: w.symbol, name: TW_STOCK_NAMES[w.symbol] || w.symbol }))
+        ];
+        const seen = new Set();
+        const opts = [];
+        list.forEach(item => {
+          if (!item.sym || seen.has(item.sym)) return;
+          seen.add(item.sym);
+          opts.push(`<option value="${escHtml(item.sym)}">${escHtml(item.sym)} ${escHtml(item.name || '')}</option>`);
+        });
+        if (opts.length === 0) opts.push('<option value="2330">2330 台積電</option>');
+        sel.innerHTML = opts.join('');
+        if (!tdccLoadedOnce) {
+          tdccLoadedOnce = true;
+          fetchTdccForSymbol(sel.value);
+        }
+      }
+      async function fetchTdccForSymbol(sym) {
+        const clean = String(sym || '').trim().toUpperCase();
+        const body = document.getElementById('tdcc-body');
+        const badge = document.getElementById('tdcc-date-badge');
+        if (!body || !clean) return;
+        if (!window.location.protocol.startsWith('http')) {
+          body.innerHTML = '<div class="py-2 text-slate-400">請於線上環境查詢集保大戶／散戶股權分散</div>';
+          return;
+        }
+        body.innerHTML = `<div class="py-2 text-slate-400">載入 ${escHtml(clean)} 集保分級資料中…</div>`;
+        try {
+          const res = await fetch('/api/chips?tdccSymbol=' + encodeURIComponent(clean));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          const t = json?.tdcc;
+          if (!t) {
+            body.innerHTML = `<div class="py-2 text-slate-400">查無 ${escHtml(clean)} 集保股權分散資料</div>`;
+            return;
+          }
+          if (badge) badge.textContent = `資料日：${t.dataDate || '最新'}`;
+          const bigPct = Number(t.big400Pct || 0);
+          const big1kPct = Number(t.big1000Pct || 0);
+          const retPct = Number(t.retailPct || 0);
+          const midPct = Math.max(0, Number((100 - bigPct - retPct).toFixed(2)));
+          body.innerHTML = `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-2.5">
+                <div class="text-[11px] text-slate-400">400張以上大戶</div>
+                <div class="mt-0.5 text-sm font-extrabold text-red-500">${bigPct.toFixed(2)}%</div>
+                <div class="text-[10px] text-slate-400">${Number(t.big400Holders || 0).toLocaleString('zh-TW')} 人</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-2.5">
+                <div class="text-[11px] text-slate-400">千張超級大戶</div>
+                <div class="mt-0.5 text-sm font-extrabold text-amber-500">${big1kPct.toFixed(2)}%</div>
+                <div class="text-[10px] text-slate-400">${Number(t.big1000Holders || 0).toLocaleString('zh-TW')} 人</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-2.5">
+                <div class="text-[11px] text-slate-400">1～5張散戶</div>
+                <div class="mt-0.5 text-sm font-extrabold text-emerald-500">${retPct.toFixed(2)}%</div>
+                <div class="text-[10px] text-slate-400">籌碼分散度指標</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 p-2.5">
+                <div class="text-[11px] text-slate-400">總股東人數</div>
+                <div class="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">${Number(t.totalHolders || 0).toLocaleString('zh-TW')}</div>
+                <div class="text-[10px] text-slate-400">集保總戶數</div>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700">
+                <div style="width:${bigPct}%" class="bg-red-500 h-full" title="400張以上大戶 ${bigPct}%"></div>
+                <div style="width:${midPct}%" class="bg-amber-400 h-full" title="中實戶(5~400張) ${midPct}%"></div>
+                <div style="width:${retPct}%" class="bg-emerald-500 h-full" title="散戶(1~5張) ${retPct}%"></div>
+              </div>
+              <div class="flex flex-wrap justify-between text-[11px] text-slate-400">
+                <span class="text-red-500 font-semibold">■ 大戶(400張+) ${bigPct.toFixed(1)}%</span>
+                <span class="text-amber-500 font-semibold">■ 中實戶 ${midPct.toFixed(1)}%</span>
+                <span class="text-emerald-500 font-semibold">■ 散戶(1~5張) ${retPct.toFixed(1)}%</span>
+              </div>
+            </div>
+          `;
+        } catch (_) {
+          body.innerHTML = '<div class="py-2 text-slate-400">集保資料載入失敗，請稍後再試</div>';
+        }
+      }
+      document.getElementById('tdcc-symbol-select')?.addEventListener('change', e => fetchTdccForSymbol(e.target.value));
+      document.getElementById('tdcc-fetch-btn')?.addEventListener('click', () => {
+        const inp = document.getElementById('tdcc-symbol-input')?.value.trim();
+        const sel = document.getElementById('tdcc-symbol-select')?.value;
+        fetchTdccForSymbol(inp || sel);
+      });
+      document.getElementById('tdcc-symbol-input')?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          const inp = e.target.value.trim();
+          if (inp) fetchTdccForSymbol(inp);
+        }
       });
 
       // 三大法人多區間買賣超排行
