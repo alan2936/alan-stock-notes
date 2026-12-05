@@ -291,9 +291,85 @@ async function fetchTaifexForeignOi() {
   return null;
 }
 
+
+async function fetchTdccDistribution(sym) {
+  const now = Date.now();
+  if (!global.__tdccCsvCache || now - global.__tdccCsvCache.ts > 1800000) {
+    const r = await safeFetch('https://opendata.tdcc.com.tw/getOD.ashx?id=1-5', {
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    }, 9000);
+    if (!r.ok) return null;
+    const text = await r.text();
+    const lines = text.split(/\r?\n/);
+    const map = {};
+    let dataDate = '';
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      const cols = line.split(',');
+      if (cols.length < 6) continue;
+      const dateStr = cols[0].trim();
+      const code = cols[1].trim();
+      const tier = Number(cols[2].trim());
+      const holders = Number(cols[3].trim()) || 0;
+      const pct = Number(cols[5].trim()) || 0;
+      if (!code || Number.isNaN(tier)) continue;
+      if (!dataDate && /^\d{8}$/.test(dateStr)) dataDate = dateStr;
+      if (!map[code]) {
+        map[code] = { dataDate: dateStr, totalHolders: 0, retailPct: 0, midPct: 0, big400Pct: 0, big1000Pct: 0, big400Holders: 0, big1000Holders: 0 };
+      }
+      const entry = map[code];
+      if (tier >= 1 && tier <= 5) entry.retailPct += pct;
+      else if (tier >= 6 && tier <= 11) entry.midPct += pct;
+      else if (tier >= 12 && tier <= 15) {
+        entry.big400Pct += pct;
+        entry.big400Holders += holders;
+        if (tier === 15) {
+          entry.big1000Pct += pct;
+          entry.big1000Holders += holders;
+        }
+      }
+      if (tier === 17) entry.totalHolders = holders;
+      else if (tier >= 1 && tier <= 15 && entry.totalHolders === 0) {
+        // fallback sum if tier 17 absent
+      }
+    }
+    global.__tdccCsvCache = { ts: now, dataDate, map };
+  }
+  const hit = global.__tdccCsvCache?.map?.[sym];
+  if (!hit) return null;
+  const dRaw = hit.dataDate || global.__tdccCsvCache.dataDate || '';
+  const fmtDate = dRaw.length === 8 ? `${dRaw.slice(0, 4)}-${dRaw.slice(4, 6)}-${dRaw.slice(6, 8)}` : dRaw;
+  return {
+    symbol: sym,
+    dataDate: fmtDate,
+    totalHolders: hit.totalHolders,
+    retailPct: Number(hit.retailPct.toFixed(2)),
+    midPct: Number(hit.midPct.toFixed(2)),
+    big400Pct: Number(hit.big400Pct.toFixed(2)),
+    big1000Pct: Number(hit.big1000Pct.toFixed(2)),
+    big400Holders: hit.big400Holders,
+    big1000Holders: hit.big1000Holders
+  };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const tdccSym = String(req.query.tdccSymbol || '').trim().toUpperCase();
+  if (tdccSym) {
+    if (!/^[A-Z0-9._-]{2,12}$/i.test(tdccSym)) {
+      return res.status(400).json({ error: 'Invalid symbol' });
+    }
+    try {
+      const tdcc = await fetchTdccDistribution(tdccSym);
+      res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+      return res.status(200).json({ tdcc });
+    } catch (err) {
+      return res.status(502).json({ error: 'Failed to fetch TDCC distribution' });
+    }
   }
 
   if (String(req.query.rank || '') === '1') {

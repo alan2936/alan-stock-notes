@@ -577,11 +577,113 @@ function extractDualDailySeries(result) {
   return sorted;
 }
 
+
+async function fetchSingleStockIntraday(sym) {
+  const isTwNum = /^\d/.test(sym);
+  let yfRes = null;
+  if (isTwNum) {
+    yfRes = await fetchChart(`${sym}.TW`, '1d', '1m').catch(() => null);
+    if (!yfRes) yfRes = await fetchChart(`${sym}.TWO`, '1d', '1m').catch(() => null);
+    if (!yfRes) yfRes = await fetchChart(`${sym}.TW`, '1d', '5m').catch(() => null);
+    if (!yfRes) yfRes = await fetchChart(`${sym}.TWO`, '1d', '5m').catch(() => null);
+  } else {
+    yfRes = await fetchChart(sym, '1d', '1m').catch(() => null) || await fetchChart(sym, '1d', '5m').catch(() => null);
+  }
+
+  let misItem = null;
+  if (isTwNum) {
+    try {
+      const misUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=tse_${encodeURIComponent(sym)}.tw|otc_${encodeURIComponent(sym)}.tw&_=${Date.now()}`;
+      const r = await safeFetch(misUrl, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 5000);
+      if (r.ok) {
+        const j = await r.json();
+        const arr = Array.isArray(j?.msgArray) ? j.msgArray : [];
+        misItem = arr.find(x => Number(String(x?.z || '').replace(/,/g, '')) > 0 || Number(String(x?.y || '').replace(/,/g, '')) > 0) || arr[0] || null;
+      }
+    } catch (_) {}
+  }
+
+  const meta = yfRes?.meta || {};
+  const ts = yfRes?.timestamp || [];
+  const q = yfRes?.indicators?.quote?.[0] || {};
+  const closes = q.close || [];
+  const vols = q.volume || [];
+  let prevClose = Number(meta.chartPreviousClose || meta.previousClose || 0);
+
+  const points = [];
+  let cumPV = 0;
+  let cumV = 0;
+  let cumPSum = 0;
+  for (let i = 0; i < ts.length; i++) {
+    const c = closes[i];
+    if (typeof c !== 'number' || Number.isNaN(c) || c <= 0) continue;
+    const d = new Date(ts[i] * 1000 + 8 * 3600 * 1000);
+    const tStr = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    if (isTwNum && (tStr < '09:00' || tStr > '13:35')) continue;
+    const vRaw = Number(vols[i] || 0);
+    const vLots = vRaw > 0 ? Math.round(vRaw / 1000) : 0;
+    cumPV += c * (vRaw > 0 ? vRaw : 0);
+    cumV += (vRaw > 0 ? vRaw : 0);
+    cumPSum += c;
+    const avg = cumV > 0 ? (cumPV / cumV) : (cumPSum / (points.length + 1));
+    points.push({ t: tStr, p: Number(c.toFixed(2)), avg: Number(avg.toFixed(2)), v: vLots });
+  }
+
+  let price = points.length > 0 ? points[points.length - 1].p : (Number(meta.regularMarketPrice || 0) || 0);
+  let openP = 0, highP = 0, lowP = 0;
+  let stockName = '';
+  if (misItem) {
+    const numOf = v => Number(String(v || '').replace(/,/g, '').trim());
+    stockName = String(misItem.n || '').trim();
+    const misP = numOf(misItem.z);
+    const misPrev = numOf(misItem.y);
+    const misO = numOf(misItem.o);
+    const misH = numOf(misItem.h);
+    const misL = numOf(misItem.l);
+    if (!Number.isNaN(misPrev) && misPrev > 0) prevClose = misPrev;
+    if (!Number.isNaN(misO) && misO > 0) openP = Number(misO.toFixed(2));
+    if (!Number.isNaN(misH) && misH > 0) highP = Number(misH.toFixed(2));
+    if (!Number.isNaN(misL) && misL > 0) lowP = Number(misL.toFixed(2));
+    if (!Number.isNaN(misP) && misP > 0) {
+      price = Number(misP.toFixed(2));
+      const nowT = new Date(Date.now() + 8 * 3600 * 1000);
+      const curHHMM = `${String(nowT.getUTCHours()).padStart(2, '0')}:${String(nowT.getUTCMinutes()).padStart(2, '0')}`;
+      const plotT = (curHHMM >= '09:00' && curHHMM <= '13:35') ? curHHMM : '13:30';
+      if (points.length > 0) {
+        if (plotT > points[points.length - 1].t) {
+          points.push({ t: plotT, p: price, avg: points[points.length - 1].avg, v: 0 });
+        } else {
+          points[points.length - 1].p = price;
+        }
+      }
+    }
+  }
+  if (!(prevClose > 0) && points.length > 0) prevClose = points[0].p;
+  if (!(openP > 0) && points.length > 0) openP = points[0].p;
+  if (!(highP > 0) && points.length > 0) highP = Math.max(...points.map(x => x.p));
+  if (!(lowP > 0) && points.length > 0) lowP = Math.min(...points.map(x => x.p));
+  const change = prevClose > 0 ? price - prevClose : 0;
+  const pct = prevClose > 0 ? (change / prevClose) * 100 : 0;
+  return {
+    symbol: sym,
+    name: stockName,
+    price: Number(price.toFixed(2)),
+    prevClose: Number(prevClose.toFixed(2)),
+    open: Number(openP.toFixed(2)),
+    high: Number(highP.toFixed(2)),
+    low: Number(lowP.toFixed(2)),
+    change: Number(change.toFixed(2)),
+    pct: Number(pct.toFixed(2)),
+    points
+  };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const intradaySymbol = String(req.query.intradaySymbol || '').trim().toUpperCase();
   const historySymbol = String(req.query.historySymbol || '').trim();
   const batchHistory = String(req.query.batchHistory || '') === '1';
   const compareSym = String(req.query.compare || '0050').trim();
@@ -589,6 +691,15 @@ module.exports = async function handler(req, res) {
     .split(',').map(s => s.trim()).filter(s => /^(\^[A-Z0-9._-]{1,12}|[A-Z0-9._-]{1,12})$/i.test(s)).slice(0, 30);
 
   try {
+    if (intradaySymbol) {
+      if (!/^[A-Z0-9._-]{2,12}$/i.test(intradaySymbol)) {
+        return res.status(400).json({ error: 'Invalid symbol' });
+      }
+      const intraday = await fetchSingleStockIntraday(intradaySymbol);
+      res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
+      return res.status(200).json(intraday);
+    }
+
     // 單檔近 3 年日線 + 證交所本益比/殖利率/股價淨值比 + 月營收 YoY
     if (historySymbol) {
       const nowMs = Date.now();
