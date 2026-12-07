@@ -7163,23 +7163,32 @@
 
       const rows = (liveUpcomingDivs || []).filter(ev => upcomingDivMode === 'all' || (holdMap[ev.symbol] || 0) > 0);
       let estTotal = 0;
+      let pendingCount = 0;
 
       tbody.innerHTML = rows.map(ev => {
         const sh = holdMap[ev.symbol] || 0;
+        const hasCash = Number(ev.cashPerShare || 0) > 0;
         const gross = sh * (ev.cashPerShare || 0);
-        if (sh > 0) estTotal += gross;
+        if (sh > 0 && hasCash) estTotal += gross;
+        if (!hasCash) pendingCount++;
         const nhiWarn = gross >= 20000 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">觸及二代健保</span>' : '';
+        const divCellHtml = hasCash
+          ? `${ev.cashPerShare.toFixed(2)} 元`
+          : '<span class="text-xs text-amber-500 font-medium whitespace-nowrap">待確定</span>';
+        const estCellHtml = sh > 0
+          ? (hasCash ? fmtMoney(gross) + nhiWarn : '<span class="text-xs text-amber-500 font-medium whitespace-nowrap">待確定</span>')
+          : '--';
         return `
           <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
             <td class="py-2.5 pr-3">
-              <div class="font-bold text-slate-900 dark:text-white">${ev.symbol}</div>
-              <div class="text-xs text-slate-500">${ev.name || TW_STOCK_NAMES[ev.symbol] || ''}</div>
+              <div class="font-bold text-slate-900 dark:text-white">${escHtml(ev.symbol)}</div>
+              <div class="text-xs text-slate-500">${escHtml(ev.name || TW_STOCK_NAMES[ev.symbol] || '')}</div>
             </td>
-            <td class="py-2.5 px-2 text-xs font-semibold text-teal-600 dark:text-teal-400">${ev.exDate}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-500">${ev.lastBuyDate || '--'}</td>
-            <td class="py-2.5 px-2 text-right font-semibold">${ev.cashPerShare > 0 ? ev.cashPerShare.toFixed(2) + ' 元' : '--'}</td>
+            <td class="py-2.5 px-2 text-xs font-semibold text-teal-600 dark:text-teal-400">${escHtml(ev.exDate)}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-500">${escHtml(ev.lastBuyDate || '--')}</td>
+            <td class="py-2.5 px-2 text-right font-semibold">${divCellHtml}</td>
             <td class="py-2.5 px-2 text-right text-slate-500">${sh > 0 ? sh.toLocaleString('zh-TW') : '--'}</td>
-            <td class="py-2.5 pl-2 text-right font-bold text-red-600 dark:text-red-400">${sh > 0 ? fmtMoney(gross) + nhiWarn : '--'}</td>
+            <td class="py-2.5 pl-2 text-right font-bold text-red-600 dark:text-red-400">${estCellHtml}</td>
           </tr>
         `;
       }).join('') || `<tr><td colspan="6" class="py-5 text-center text-xs text-slate-400">${upcomingDivMode === 'mine' ? '目前持股近期尚無已公告之除權息預告' : '查無近期除權息預告資料'}</td></tr>`;
@@ -7190,8 +7199,9 @@
         divSubBtn.textContent = myUpcomingCount > 0 ? `💰 除息與填息 (${myUpcomingCount})` : '💰 除息與填息';
       }
       if (sumEl) {
+        const pendingNote = pendingCount > 0 ? `（另有 ${pendingCount} 檔金額待確定）` : '';
         sumEl.textContent = upcomingDivMode === 'mine'
-          ? (rows.length > 0 ? `近期共 ${rows.length} 檔持股即將除息，依目前股數預估可領 ${fmtMoney(estTotal)}` : '目前持股近期無已公告之除息日程（可切換「全市場預告」檢視）')
+          ? (rows.length > 0 ? `近期共 ${rows.length} 檔持股即將除息，已確定金額預估可領 ${fmtMoney(estTotal)}${pendingNote}` : '目前持股近期無已公告之除息日程（可切換「全市場預告」檢視）')
           : `顯示證交所近期即將除權息標的（共 ${rows.length} 檔）`;
       }
     }
