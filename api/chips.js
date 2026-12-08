@@ -15,6 +15,7 @@ const TWSE_MARGN = 'https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN';
 const TPEX_3INSTI = 'https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading';
 const TWSE_BFI82U = 'https://www.twse.com.tw/rwd/zh/fund/BFI82U';
 const TWSE_NOTICE = 'https://openapi.twse.com.tw/v1/announcement/notice';
+const TWSE_INSIDER_TRANSFER = 'https://openapi.twse.com.tw/v1/opendata/t187ap12_L';
 const TWSE_PUNISH = 'https://openapi.twse.com.tw/v1/announcement/punish';
 const TAIFEX_PC_RATIO = 'https://openapi.taifex.com.tw/v1/PutCallRatio';
 const TAIFEX_INSTI_FUT = 'https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate';
@@ -404,13 +405,14 @@ module.exports = async function handler(req, res) {
 
   try {
     const fetchJsonSafe = (url, ms = 6000) => safeFetch(url, { headers: { Accept: 'application/json' } }, ms).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    const [t86Res, margnRes, bfiRes, tpexRes, noticeRes, punishRes, pcRes, txfOiCsvRes, futInstiRes] = await Promise.all([
+    const [t86Res, margnRes, bfiRes, tpexRes, noticeRes, punishRes, transferRes, pcRes, txfOiCsvRes, futInstiRes] = await Promise.all([
       fetchTwseWithFallback(TWSE_T86, 'ALLBUT0999'),
       fetchTwseWithFallback(TWSE_MARGN, 'ALL'),
       fetchTwseWithFallback(TWSE_BFI82U, '', 'dayDate'),
       fetchJsonSafe(TPEX_3INSTI),
       fetchJsonSafe(TWSE_NOTICE),
       fetchJsonSafe(TWSE_PUNISH),
+      fetchJsonSafe(TWSE_INSIDER_TRANSFER, 7000),
       fetchJsonSafe(TAIFEX_PC_RATIO),
       fetchTaifexForeignOi(),
       fetchJsonSafe(TAIFEX_INSTI_FUT, 8000)
@@ -584,6 +586,24 @@ module.exports = async function handler(req, res) {
       }
     } catch (_) {}
 
+    const insiderTransferList = [];
+    if (Array.isArray(transferRes)) {
+      for (const row of transferRes) {
+        const code = String(row['公司代號'] || row['證券代號'] || row.Code || '').trim();
+        if (!code) continue;
+        const rawLots = Math.round(toNum(row['預定轉讓股數'] || row['申報轉讓股數'] || 0) / 1000);
+        insiderTransferList.push({
+          symbol: code,
+          name: String(row['公司名稱'] || row['證券名稱'] || row.Name || '').trim(),
+          declarer: String(row['申報人姓名'] || row['申報人身分'] || '內部人').trim().slice(0, 24),
+          role: String(row['申報人身分'] || '').trim().slice(0, 16),
+          lots: rawLots,
+          method: String(row['轉讓方式'] || '').trim().slice(0, 20),
+          period: String(row['有效轉讓期間'] || row['申報日期'] || '').trim().slice(0, 24)
+        });
+      }
+    }
+
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({
       chips,
@@ -591,6 +611,7 @@ module.exports = async function handler(req, res) {
       futuresInsti,
       noticeList,
       punishList,
+      insiderTransferList,
       dataDate,
       count: Object.keys(chips).length
     });
