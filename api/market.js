@@ -703,7 +703,7 @@ module.exports = async function handler(req, res) {
     // 單檔近 3 年日線 + 證交所本益比/殖利率/股價淨值比 + 月營收 YoY
     if (historySymbol) {
       const nowMs = Date.now();
-      global.__twseOpenCache = global.__twseOpenCache || { bwTs: 0, bwData: null, revTs: 0, revData: null };
+      global.__twseOpenCache = global.__twseOpenCache || { bwTs: 0, bwData: null, revTs: 0, revData: null, finTs: 0, finData: null, bsTs: 0, bsData: null };
       const cache = global.__twseOpenCache;
       const bwPromise = (cache.bwData && nowMs - cache.bwTs < 600000)
         ? Promise.resolve(cache.bwData)
@@ -725,11 +725,38 @@ module.exports = async function handler(req, res) {
             if (Array.isArray(j) && j.length > 0) { cache.revData = j; cache.revTs = Date.now(); }
             return j;
           }).catch(() => null);
+      const isFinTarget = /^\d{4,6}$/.test(historySymbol) && !/^00/.test(historySymbol);
+      const finPromise = !isFinTarget
+        ? Promise.resolve(null)
+        : ((cache.finData && nowMs - cache.finTs < 600000)
+          ? Promise.resolve(cache.finData)
+          : Promise.all([
+              safeFetch('https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ci', { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 6000).then(r => r.ok ? r.json() : []).catch(() => []),
+              safeFetch('https://openapi.twse.com.tw/v1/opendata/t187ap06_L_fh', { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 6000).then(r => r.ok ? r.json() : []).catch(() => [])
+            ]).then(([ci, fh]) => {
+              const merged = [...(Array.isArray(ci) ? ci : []), ...(Array.isArray(fh) ? fh.map(x => ({ ...x, __isFh: true })) : [])];
+              if (merged.length > 0) { cache.finData = merged; cache.finTs = Date.now(); }
+              return merged;
+            }).catch(() => null));
+      const bsPromise = !isFinTarget
+        ? Promise.resolve(null)
+        : ((cache.bsData && nowMs - cache.bsTs < 600000)
+          ? Promise.resolve(cache.bsData)
+          : safeFetch('https://openapi.twse.com.tw/v1/opendata/t187ap07_L_ci', {
+              headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+            }, 6000).then(async resp => {
+              if (!resp.ok) return null;
+              const j = await resp.json();
+              if (Array.isArray(j) && j.length > 0) { cache.bsData = j; cache.bsTs = Date.now(); }
+              return j;
+            }).catch(() => null));
 
-      const [r, bwRes, revRes] = await Promise.all([
+      const [r, bwRes, revRes, finRes, bsRes] = await Promise.all([
         fetchTwHistory(historySymbol, '3y'),
         bwPromise,
-        revPromise
+        revPromise,
+        finPromise,
+        bsPromise
       ]);
       const series = r ? extractDailySeries(r) : [];
       let valuation = null;
@@ -786,8 +813,53 @@ module.exports = async function handler(req, res) {
           };
         }
       }
+      let fundamentals = null;
+      const pickByKey = (row, kws) => {
+        if (!row) return null;
+        for (const kw of kws) {
+          const k = Object.keys(row).find(key => key.includes(kw));
+          if (k !== undefined && row[k] !== undefined && row[k] !== '') {
+            const n = Number(String(row[k]).replace(/,/g, '').trim());
+            if (!Number.isNaN(n)) return n;
+          }
+        }
+        return null;
+      };
+      const finRow = Array.isArray(finRes) ? finRes.find(row => String(row['公司代號'] || '').trim() === historySymbol) : null;
+      const bsRow = Array.isArray(bsRes) ? bsRes.find(row => String(row['公司代號'] || '').trim() === historySymbol) : null;
+      if (finRow || bsRow) {
+        const revAmt = pickByKey(finRow, ['營業收入', '淨收益']);
+        const grossAmt = pickByKey(finRow, ['營業毛利']);
+        const opAmt = pickByKey(finRow, ['營業利益']);
+        const netAmt = pickByKey(finRow, ['本期淨利', '稅後淨利', '歸屬於母公司業主']);
+        const nonOpAmt = pickByKey(finRow, ['營業外收入及支出']);
+        const epsVal = pickByKey(finRow, ['基本每股盈餘']);
+        const assets = pickByKey(bsRow, ['資產總計', '資產總額']);
+        const liab = pickByKey(bsRow, ['負債總計', '負債總額']);
+        const equity = pickByKey(bsRow, ['權益總計', '權益總額']);
+        const yr = String((finRow || bsRow)['年度'] || '').trim();
+        const qtr = String((finRow || bsRow)['季別'] || '').trim();
+        const qNum = Number(qtr) || 4;
+        const grossMargin = (revAmt && revAmt > 0 && grossAmt !== null) ? Number(((grossAmt / revAmt) * 100).toFixed(1)) : null;
+        const opMargin = (revAmt && revAmt > 0 && opAmt !== null) ? Number(((opAmt / revAmt) * 100).toFixed(1)) : null;
+        const netMargin = (revAmt && revAmt > 0 && netAmt !== null) ? Number(((netAmt / revAmt) * 100).toFixed(1)) : null;
+        const nonOpRatio = (netAmt && Math.abs(netAmt) > 0 && nonOpAmt !== null) ? Number(((Math.abs(nonOpAmt) / Math.abs(netAmt)) * 100).toFixed(1)) : null;
+        const debtRatio = (assets && assets > 0 && liab !== null) ? Number(((liab / assets) * 100).toFixed(1)) : null;
+        const roeEst = (equity && equity > 0 && netAmt !== null) ? Number((((netAmt * (4 / Math.max(1, Math.min(4, qNum)))) / equity) * 100).toFixed(1)) : null;
+        fundamentals = {
+          period: yr && qtr ? `${yr}Q${qtr}` : '',
+          isFinancial: Boolean(finRow?.__isFh),
+          eps: epsVal,
+          grossMargin,
+          opMargin,
+          netMargin,
+          nonOpRatio,
+          debtRatio,
+          roeEst
+        };
+      }
       res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
-      return res.status(200).json({ symbol: historySymbol, series, valuation, revenue });
+      return res.status(200).json({ symbol: historySymbol, series, valuation, revenue, fundamentals });
     }
 
     const backtestMode = String(req.query.backtest || '') === '1';
