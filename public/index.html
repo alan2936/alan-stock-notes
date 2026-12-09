@@ -1552,9 +1552,15 @@
                   </label>
                 </div>
 
-                <div>
-                  <label class="block text-xs text-slate-500 mb-1">交易日期</label>
-                  <input id="tx-date" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">交易日期</label>
+                    <input id="tx-date" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                  <div id="tx-fee-wrap">
+                    <label class="block text-xs text-slate-500 mb-1">手續費／稅金（選填）</label>
+                    <input id="tx-fee" type="number" min="0" step="1" placeholder="留空自動試算" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums" />
+                  </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
@@ -2913,17 +2919,28 @@
         return;
       }
       if (Array.isArray(data) && data.length > 0) {
-        state.transactions = data.map(r => ({
-          id: r.id,
-          symbol: r.symbol,
-          name: r.name || TW_STOCK_NAMES[r.symbol] || r.symbol,
-          type: r.type,
-          date: r.date,
-          shares: Number(r.shares),
-          price: Number(r.price),
-          account: r.account || '',
-          note: r.note || ''
-        }));
+        state.transactions = data.map(r => {
+          let rawNote = String(r.note || '');
+          let parsedFee = (r.fee !== undefined && r.fee !== null && r.fee !== '') ? Number(r.fee) : undefined;
+          const feeMatch = rawNote.match(/\s*\[fee:(\d+(?:\.\d+)?)\]/);
+          if (feeMatch) {
+            if (parsedFee === undefined || Number.isNaN(parsedFee)) parsedFee = Number(feeMatch[1]);
+            rawNote = rawNote.replace(/\s*\[fee:(\d+(?:\.\d+)?)\]/, '').trim();
+          }
+          const item = {
+            id: r.id,
+            symbol: r.symbol,
+            name: r.name || TW_STOCK_NAMES[r.symbol] || r.symbol,
+            type: r.type,
+            date: r.date,
+            shares: Number(r.shares),
+            price: Number(r.price),
+            account: r.account || '',
+            note: rawNote
+          };
+          if (parsedFee !== undefined && !Number.isNaN(parsedFee)) item.fee = parsedFee;
+          return item;
+        });
         saveState();
         renderAll();
         showToast('已從雲端同步 ' + data.length + ' 筆交易紀錄');
@@ -2943,6 +2960,11 @@
 
     async function pushTransactionsBatchToCloud(txList) {
       if (!supabaseClient || !currentUser || !Array.isArray(txList) || txList.length === 0) return;
+      const encodeCloudNote = tx => {
+        const cleanNote = String(tx.note || '').replace(/\s*\[fee:\d+(?:\.\d+)?\]/g, '').trim();
+        const hasFee = tx.fee !== undefined && tx.fee !== null && tx.fee !== '' && Number.isFinite(Number(tx.fee)) && Number(tx.fee) >= 0;
+        return hasFee ? `${cleanNote} [fee:${Number(tx.fee)}]`.trim() : cleanNote;
+      };
       const rows = txList.map(tx => ({
         id: tx.id,
         user_id: currentUser.id,
@@ -2953,7 +2975,7 @@
         shares: tx.shares,
         price: tx.price,
         account: tx.account || '',
-        note: tx.note || ''
+        note: encodeCloudNote(tx)
       }));
       const { error } = await supabaseClient.from('transactions').upsert(rows);
       if (error) showToast('雲端批次寫入失敗：' + error.message);
@@ -2986,18 +3008,22 @@
 
     async function uploadAllLocalToCloud() {
       if (!supabaseClient || !currentUser) return;
-      const rows = state.transactions.map(tx => ({
-        id: tx.id,
-        user_id: currentUser.id,
-        symbol: tx.symbol,
-        name: tx.name || '',
-        type: tx.type,
-        date: tx.date,
-        shares: tx.shares,
-        price: tx.price,
-        account: tx.account || '',
-        note: tx.note || ''
-      }));
+      const rows = state.transactions.map(tx => {
+        const cleanNote = String(tx.note || '').replace(/\s*\[fee:\d+(?:\.\d+)?\]/g, '').trim();
+        const hasFee = tx.fee !== undefined && tx.fee !== null && tx.fee !== '' && Number.isFinite(Number(tx.fee)) && Number(tx.fee) >= 0;
+        return {
+          id: tx.id,
+          user_id: currentUser.id,
+          symbol: tx.symbol,
+          name: tx.name || '',
+          type: tx.type,
+          date: tx.date,
+          shares: tx.shares,
+          price: tx.price,
+          account: tx.account || '',
+          note: hasFee ? `${cleanNote} [fee:${Number(tx.fee)}]`.trim() : cleanNote
+        };
+      });
       const { error } = await supabaseClient.from('transactions').upsert(rows);
       if (error) {
         showToast('批次上傳失敗：' + error.message);
@@ -3252,8 +3278,9 @@
         }
 
         const gross = tx.shares * tx.price;
+        const hasExplicitFee = tx.fee !== undefined && tx.fee !== null && tx.fee !== '' && Number.isFinite(Number(tx.fee)) && Number(tx.fee) >= 0;
         if (tx.type === '買入') {
-          const fee = calcFee(gross);
+          const fee = hasExplicitFee ? Number(tx.fee) : calcFee(gross);
           const outlay = gross + fee;
           s.shares += tx.shares;
           s.totalCost += outlay;
@@ -3263,17 +3290,16 @@
           s.cashflows.push({ date: tx.date, amount: -outlay });
           allCashflows.push({ date: tx.date, amount: -outlay });
         } else if (tx.type === '賣出') {
-          const fee = calcFee(gross);
-          const tax = calcTax(gross, sym);
-          const proceeds = gross - fee - tax;
+          const feeAndTax = hasExplicitFee ? Number(tx.fee) : (calcFee(gross) + calcTax(gross, sym));
+          const proceeds = gross - feeAndTax;
           const avgCost = s.shares > 0 ? s.totalCost / s.shares : 0;
           const costRemoved = avgCost * Math.min(tx.shares, s.shares);
           s.realizedGain += proceeds - costRemoved;
           s.shares = Math.max(0, s.shares - tx.shares);
           s.totalCost = Math.max(0, s.totalCost - costRemoved);
-          s.feesAndTax += (fee + tax);
+          s.feesAndTax += feeAndTax;
           annual[year].sell += gross;
-          annual[year].cost += (fee + tax);
+          annual[year].cost += feeAndTax;
           s.cashflows.push({ date: tx.date, amount: proceeds });
           allCashflows.push({ date: tx.date, amount: proceeds });
         } else if (tx.type === '股利') {
@@ -7544,7 +7570,7 @@
             <td class="hidden sm:table-cell py-2.5 px-2 text-xs text-slate-500">${escHtml(t.date)}</td>
             <td class="py-2.5 px-2 text-right">${t.shares.toLocaleString('zh-TW')}</td>
             <td class="py-2.5 px-2 text-right">${t.price}</td>
-            <td class="py-2.5 px-2 text-right font-medium">${fmtMoney(amt)}</td>
+            <td class="py-2.5 px-2 text-right font-medium">${fmtMoney(amt)}${(t.fee !== undefined && t.fee !== null && t.fee !== '') ? `<div class="text-[10px] text-slate-400 font-normal">費稅 ${fmtMoney(Number(t.fee))}</div>` : ''}</td>
             <td class="py-2.5 pl-2 text-right whitespace-nowrap">
               <button type="button" data-edit-id="${escHtml(t.id)}" class="edit-tx-btn p-1 rounded hover:bg-teal-50 dark:hover:bg-teal-950/50 text-slate-400 hover:text-teal-600 mr-1" title="編輯">✎</button>
               <button type="button" data-del-id="${escHtml(t.id)}" class="del-tx-btn p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600" title="刪除">×</button>
@@ -8116,8 +8142,11 @@
               <input type="text" value="${it.symbol || ''}" data-ai-sym="${idx}" placeholder="代碼" class="ai-edit-sym w-16 px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold text-xs" />
               <span>${it.name || TW_STOCK_NAMES[it.symbol] || ''} · <span class="text-teal-600 dark:text-teal-400">${it.type || '買入'}</span></span>
             </div>
-            <div class="flex items-center gap-2 tabular-nums">
+            <div class="flex flex-wrap items-center gap-2 tabular-nums">
               <span>${Number(it.shares).toLocaleString('zh-TW')} 股 @ ${it.price} (${it.date})</span>
+              <label class="inline-flex items-center gap-1 text-[11px] text-slate-500">費稅
+                <input type="number" min="0" step="1" value="${(it.fee !== undefined && it.fee !== null && it.fee !== '') ? it.fee : ''}" placeholder="自動" data-ai-fee="${idx}" class="ai-edit-fee w-12 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-right" />
+              </label>
               <button type="button" data-ai-del="${idx}" class="ai-del-row text-slate-400 hover:text-rose-500 font-bold px-1" title="移除此筆">×</button>
             </div>
           </div>
@@ -8131,6 +8160,13 @@
           const sym = inp.value.trim();
           aiParsedItems[idx].symbol = sym;
           if (TW_STOCK_NAMES[sym]) aiParsedItems[idx].name = TW_STOCK_NAMES[sym];
+          return;
+        }
+        const feeInp = e.target.closest('.ai-edit-fee');
+        if (feeInp) {
+          const idx = Number(feeInp.dataset.aiFee);
+          const raw = feeInp.value.trim();
+          aiParsedItems[idx].fee = raw === '' ? null : Number(raw);
         }
       });
 
@@ -8188,7 +8224,7 @@
             ? `\n特別注意：若圖片中沒有顯示股票代碼或名稱，請統一帶入股票代碼「${fallbackSym}」（名稱「${TW_STOCK_NAMES[fallbackSym] || fallbackSym}」）。`
             : '';
           const promptText = `你是一個專業的台股對帳單與庫存截圖解析器。請一次辨識這 ${files.length} 張圖片中的所有台灣股票庫存或交易明細（若多張截圖有重疊同一筆資料請自動合併去重），並嚴格只回傳 JSON 陣列（不要其他文字），每個元素格式為：
-{"symbol":"股票代碼(若圖中只有中文名稱請自動推算對應台股代碼，如華南金=2880、光寶科=2301、聯發科=2454、寶雅*=5904、佳格=1227、偉訓=3032、富邦媒=8454、國泰永續高股息=00878、主動統一台股增長=00981A、主動群益台灣強棒=00982A)","name":"股票名稱","type":"買入或賣出或股利","date":"YYYY-MM-DD(若圖中無日期請用${toLocalIso(new Date())})","shares":股數整數(若圖中單位是張請乘以1000),"price":均價或成交單價數字,"note":"截圖AI辨識"}${fallbackHint}`;
+{"symbol":"股票代碼(若圖中只有中文名稱請自動推算對應台股代碼，如華南金=2880、光寶科=2301、聯發科=2454、寶雅*=5904、佳格=1227、偉訓=3032、富邦媒=8454、國泰永續高股息=00878、主動統一台股增長=00981A、主動群益台灣強棒=00982A)","name":"股票名稱","type":"買入或賣出或股利","date":"YYYY-MM-DD(若圖中無日期請用${toLocalIso(new Date())})","shares":股數整數(若圖中單位是張請乘以1000),"price":均價或成交單價數字,"fee":手續費與交易稅合計數字(若圖中無手續費/稅金欄位則填null),"note":"截圖AI辨識"}${fallbackHint}`;
 
           const callModel = async (modelId, allowThinkingFallback = true) => {
             const cleanId = modelId.replace(/^models\//, '');
@@ -8305,6 +8341,9 @@
             account: (document.getElementById('ai-import-account')?.value || '').trim() || '預設帳戶',
             note: it.note || '截圖AI辨識'
           };
+          if (it.fee !== undefined && it.fee !== null && it.fee !== '' && Number.isFinite(Number(it.fee)) && Number(it.fee) >= 0) {
+            tx.fee = Number(it.fee);
+          }
           if (tx.symbol && tx.shares > 0) {
             state.transactions.push(tx);
             if (!state.prices[sym] && tx.price > 0) state.prices[sym] = tx.price;
@@ -10743,6 +10782,8 @@
             state.selectedTxType === '股利' ? '每股現金股利（元）' : '每股價格（元）';
           const cashWrap = document.getElementById('tx-add-cash-wrap');
           if (cashWrap) cashWrap.classList.toggle('hidden', state.selectedTxType !== '股利');
+          const feeWrap = document.getElementById('tx-fee-wrap');
+          if (feeWrap) feeWrap.classList.toggle('opacity-50', state.selectedTxType === '股利' || state.selectedTxType === '配股');
         });
       });
 
@@ -10758,6 +10799,7 @@
         const rawNote = document.getElementById('tx-note').value.trim();
         const note = strat ? (rawNote.includes(strat) ? rawNote : `${strat} ${rawNote}`.trim()) : rawNote;
 
+        const rawFee = (document.getElementById('tx-fee')?.value || '').trim();
         const newTx = {
           id: 't_' + Date.now(),
           symbol,
@@ -10769,6 +10811,9 @@
           account,
           note: note || (account !== '預設帳戶' ? account : '')
         };
+        if (rawFee !== '' && Number.isFinite(Number(rawFee)) && Number(rawFee) >= 0 && (state.selectedTxType === '買入' || state.selectedTxType === '賣出')) {
+          newTx.fee = Number(rawFee);
+        }
         state.transactions.push(newTx);
         pushTransactionToCloud(newTx);
         if (state.selectedTxType === '股利' && document.getElementById('tx-add-cash')?.checked) {
@@ -10872,7 +10917,10 @@
               <div><label class="block text-xs text-slate-500 mb-1">股票代碼</label><input id="edit-tx-symbol" type="text" value="${escHtml(tx.symbol)}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 uppercase font-semibold" /></div>
               <div><label class="block text-xs text-slate-500 mb-1">類型</label><select id="edit-tx-type" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"><option value="買入" ${tx.type==='買入'?'selected':''}>買入</option><option value="賣出" ${tx.type==='賣出'?'selected':''}>賣出</option><option value="股利" ${tx.type==='股利'?'selected':''}>股利</option><option value="配股" ${tx.type==='配股'?'selected':''}>配股</option></select></div>
             </div>
-            <div><label class="block text-xs text-slate-500 mb-1">日期</label><input id="edit-tx-date" type="date" value="${tx.date}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block text-xs text-slate-500 mb-1">日期</label><input id="edit-tx-date" type="date" value="${tx.date}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+              <div><label class="block text-xs text-slate-500 mb-1">手續費／稅金（選填）</label><input id="edit-tx-fee" type="number" min="0" step="1" placeholder="留空自動試算" value="${(tx.fee !== undefined && tx.fee !== null && tx.fee !== '') ? tx.fee : ''}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums" /></div>
+            </div>
             <div class="grid grid-cols-2 gap-2.5">
               <div><label class="block text-xs text-slate-500 mb-1">股數</label><input id="edit-tx-shares" type="number" step="1" value="${tx.shares}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums" /></div>
               <div><label class="block text-xs text-slate-500 mb-1">單價／每股股利</label><input id="edit-tx-price" type="number" step="0.0001" value="${tx.price}" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums" /></div>
@@ -10895,6 +10943,12 @@
             tx.date = document.getElementById('edit-tx-date').value;
             tx.shares = Number(document.getElementById('edit-tx-shares').value) || 0;
             tx.price = Number(document.getElementById('edit-tx-price').value) || 0;
+            const editFeeRaw = (document.getElementById('edit-tx-fee')?.value || '').trim();
+            if (editFeeRaw !== '' && Number.isFinite(Number(editFeeRaw)) && Number(editFeeRaw) >= 0) {
+              tx.fee = Number(editFeeRaw);
+            } else {
+              delete tx.fee;
+            }
             tx.account = document.getElementById('edit-tx-account').value.trim() || '預設帳戶';
             tx.note = document.getElementById('edit-tx-note').value.trim();
             pushTransactionToCloud(tx);
@@ -10930,8 +10984,11 @@
       };
 
       document.getElementById('export-csv-btn').addEventListener('click', () => {
-        const lines = ['代碼,名稱,類型,日期,股數,價格,備註'];
-        state.transactions.forEach(t => lines.push(`${t.symbol},${t.name || ''},${t.type},${t.date},${t.shares},${t.price},${(t.note || '').replace(/,/g, ' ')}`));
+        const lines = ['代碼,名稱,類型,日期,股數,價格,手續費稅金,備註'];
+        state.transactions.forEach(t => {
+          const f = (t.fee !== undefined && t.fee !== null && t.fee !== '') ? t.fee : '';
+          lines.push(`${t.symbol},${t.name || ''},${t.type},${t.date},${t.shares},${t.price},${f},${(t.note || '').replace(/,/g, ' ')}`);
+        });
         downloadCsv(lines, 'tw_stock_records.csv');
       });
 
