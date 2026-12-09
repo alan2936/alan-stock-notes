@@ -373,6 +373,30 @@
             <button id="manage-accounts-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap" title="新增或修改帳戶名稱">✎ 管理帳戶</button>
           </div>
         </div>
+        <!-- 三竹風格：盤中大盤雙指標迷你行情條 & 到價警示橫幅 -->
+        <div id="market-tape-bar" class="mb-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-3 py-2 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-600 dark:text-slate-300">加權</span>
+              <span id="tape-twii-price" class="font-bold text-slate-900 dark:text-white">--</span>
+              <span id="tape-twii-chg" class="font-semibold text-slate-400">--</span>
+              <span id="tape-twii-vol" class="text-[11px] text-slate-400 hidden sm:inline"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-600 dark:text-slate-300">櫃買</span>
+              <span id="tape-twoii-price" class="font-bold text-slate-900 dark:text-white">--</span>
+              <span id="tape-twoii-chg" class="font-semibold text-slate-400">--</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="enable-browser-notif-btn" type="button" class="text-[11px] px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-teal-600 hover:border-teal-400 transition-colors" title="開啟瀏覽器到價通知">🔔 到價通知</button>
+          </div>
+        </div>
+        <div id="global-price-alert-banner" class="hidden mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-700/60 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm">
+          <div id="global-price-alert-text" class="flex flex-wrap items-center gap-2 text-amber-900 dark:text-amber-100"></div>
+          <button id="dismiss-price-alert-btn" type="button" class="text-amber-700 dark:text-amber-300 hover:underline font-semibold shrink-0">暫時關閉</button>
+        </div>
+
         <!-- TAB 1: 資產 (ASSETS) -->
         <section id="tab-assets" class="tab-panel space-y-6">
           <!-- #1 資產頁單排橫向快速跳轉膠囊列 -->
@@ -2380,6 +2404,19 @@
               <canvas id="stock-tech-subchart"></canvas>
             </div>
           </div>
+
+          <!-- 三竹風格看盤面板：最佳五檔 & 盤中分價量表 -->
+          <div id="scm-mitake-panel" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-900/70 p-0.5">
+                <button type="button" data-mitake-tab="orderbook" class="scm-mitake-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">最佳五檔</button>
+                <button type="button" data-mitake-tab="vp" class="scm-mitake-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">分價量表</button>
+              </div>
+              <button id="scm-refresh-mitake-btn" type="button" class="text-[11px] px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500">↻ 更新五檔</button>
+            </div>
+            <div id="scm-mitake-orderbook" class="space-y-2 text-xs tabular-nums"></div>
+            <div id="scm-mitake-vp" class="hidden space-y-1.5 text-xs tabular-nums"></div>
+          </div>
         </div>
 
         <!-- #3 五維度健檢雷達圖 & 雙股 PK 對比 -->
@@ -2946,6 +2983,7 @@
         showToast('已從雲端同步 ' + data.length + ' 筆交易紀錄');
         if (window.location.protocol.startsWith('http')) {
           syncLivePrices(true);
+        fetchMarketTape();
           fetchMarketData(true);
         }
         fetchBatchHistory();
@@ -3744,6 +3782,7 @@
       renderRebalancePanel(data);
       updateHoldingsLiveBadge();
       renderWatchlistTab();
+      checkGlobalPriceAlerts();
       renderRecordsTab();
       renderNewsTab();
       if (window.lucide) lucide.createIcons();
@@ -6334,11 +6373,12 @@
         }
       });
 
-      // Render volume subchart aligned to 1D slots
-      const subCanvas = document.getElementById('stock-sub-chart');
+      // Render volume subchart aligned to 1D slots & refresh 分價量表
+      renderScmVolumeProfile(sym, data);
+      const subCanvas = document.getElementById('stock-tech-subchart');
       if (subCanvas) {
-        if (stockSubChart) stockSubChart.destroy();
-        stockSubChart = new Chart(subCanvas.getContext('2d'), {
+        if (stockTechSubChart) stockTechSubChart.destroy();
+        stockTechSubChart = new Chart(subCanvas.getContext('2d'), {
           type: 'bar',
           data: {
             labels: slots,
@@ -7162,6 +7202,226 @@
       if (!silent) showToast('已完成存股條件篩選');
     }
 
+    let scmMitakeTab = 'orderbook';
+    let dismissedPriceAlertsKey = '';
+    let lastNotifiedAlertKey = '';
+
+    async function fetchScmOrderbook(sym) {
+      const box = document.getElementById('scm-mitake-orderbook');
+      if (!box || !sym) return;
+      if (/^\^/.test(sym)) {
+        box.innerHTML = '<div class="text-slate-400 text-center py-2">大盤指數無個別五檔委買委賣</div>';
+        return;
+      }
+      box.innerHTML = '<div class="text-slate-400 text-center py-2">載入即時最佳五檔中...</div>';
+      if (!window.location.protocol.startsWith('http')) {
+        box.innerHTML = '<div class="text-slate-400 text-center py-2">離線模式無法讀取即時五檔報價</div>';
+        return;
+      }
+      try {
+        const res = await fetch('/api/prices?orderbook=' + encodeURIComponent(sym));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const ob = await res.json();
+        if (!scmCurrentContext || scmCurrentContext.sym !== sym) return;
+        const bids = Array.isArray(ob.bids) ? ob.bids : [];
+        const asks = Array.isArray(ob.asks) ? ob.asks : [];
+        if (bids.length === 0 && asks.length === 0) {
+          box.innerHTML = '<div class="text-slate-400 text-center py-2">目前非盤中撮合時段或暫無五檔揭示資料</div>';
+          return;
+        }
+        const totalBid = bids.reduce((a, b) => a + (Number(b.qty) || 0), 0);
+        const totalAsk = asks.reduce((a, b) => a + (Number(b.qty) || 0), 0);
+        const totSide = totalBid + totalAsk;
+        const bidPct = totSide > 0 ? Math.round((totalBid / totSide) * 100) : 50;
+        const askPct = 100 - bidPct;
+        const maxQ = Math.max(1, ...bids.map(x => Number(x.qty) || 0), ...asks.map(x => Number(x.qty) || 0));
+        const prev = Number(ob.prevClose || 0);
+        const pColor = p => {
+          if (typeof p !== 'number' || !prev) return 'text-slate-700 dark:text-slate-200';
+          if (p > prev) return 'text-red-500';
+          if (p < prev) return 'text-emerald-500';
+          return 'text-slate-700 dark:text-slate-200';
+        };
+        const rowsHtml = [0, 1, 2, 3, 4].map(i => {
+          const b = bids[i];
+          const a = asks[i];
+          const bW = b ? Math.round((b.qty / maxQ) * 100) : 0;
+          const aW = a ? Math.round((a.qty / maxQ) * 100) : 0;
+          return `
+            <div class="grid grid-cols-2 gap-2 items-center">
+              <div class="relative flex items-center justify-between px-2 py-1 rounded bg-white dark:bg-slate-900/70 overflow-hidden">
+                <div class="absolute inset-y-0 right-0 bg-red-500/15 dark:bg-red-500/20" style="width:${bW}%"></div>
+                <span class="relative text-slate-500">${b ? b.qty.toLocaleString('zh-TW') : '--'}</span>
+                <span class="relative font-bold ${b ? pColor(b.price) : 'text-slate-400'}">${b ? b.price : '--'}</span>
+              </div>
+              <div class="relative flex items-center justify-between px-2 py-1 rounded bg-white dark:bg-slate-900/70 overflow-hidden">
+                <div class="absolute inset-y-0 left-0 bg-emerald-500/15 dark:bg-emerald-500/20" style="width:${aW}%"></div>
+                <span class="relative font-bold ${a ? pColor(a.price) : 'text-slate-400'}">${a ? a.price : '--'}</span>
+                <span class="relative text-slate-500">${a ? a.qty.toLocaleString('zh-TW') : '--'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>總量 <b>${Number(ob.totalVol || 0).toLocaleString('zh-TW')}</b> 張${ob.lastVol ? ` · 單盤 ${ob.lastVol} 張` : ''}</span>
+            <span>買盤 <b class="text-red-500">${totalBid.toLocaleString('zh-TW')}</b> (${bidPct}%) vs 賣盤 <b class="text-emerald-500">${totalAsk.toLocaleString('zh-TW')}</b> (${askPct}%)</span>
+          </div>
+          <div class="h-2 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700">
+            <div class="bg-red-500 transition-all" style="width:${bidPct}%"></div>
+            <div class="bg-emerald-500 transition-all" style="width:${askPct}%"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-400 px-1">
+            <div class="flex justify-between"><span>委買量</span><span>委買價</span></div>
+            <div class="flex justify-between"><span>委賣價</span><span>委賣量</span></div>
+          </div>
+          <div class="space-y-1">${rowsHtml}</div>
+        `;
+      } catch (_) {
+        box.innerHTML = '<div class="text-slate-400 text-center py-2">五檔資料載入失敗，請稍後再試</div>';
+      }
+    }
+
+    async function renderScmVolumeProfile(sym, intradayData) {
+      const box = document.getElementById('scm-mitake-vp');
+      if (!box || !sym) return;
+      let data = intradayData || scmCurrentContext?.intradayCache?.[sym];
+      if (!data && window.location.protocol.startsWith('http')) {
+        box.innerHTML = '<div class="text-slate-400 text-center py-2">載入盤中分價量表中...</div>';
+        try {
+          const res = await fetch('/api/market?intradaySymbol=' + encodeURIComponent(sym));
+          if (res.ok) {
+            data = await res.json();
+            if (scmCurrentContext && scmCurrentContext.sym === sym) {
+              scmCurrentContext.intradayCache = scmCurrentContext.intradayCache || {};
+              scmCurrentContext.intradayCache[sym] = data;
+            }
+          }
+        } catch (_) {}
+      }
+      const pts = Array.isArray(data?.points) ? data.points : [];
+      if (pts.length === 0) {
+        box.innerHTML = '<div class="text-slate-400 text-center py-2">目前無當日盤中分價量資料（開盤日 09:00 起提供）</div>';
+        return;
+      }
+      const minP = Math.min(...pts.map(p => Number(p.p)).filter(n => n > 0));
+      const maxP = Math.max(...pts.map(p => Number(p.p)).filter(n => n > 0));
+      const binsCount = maxP === minP ? 1 : 8;
+      const step = maxP === minP ? 1 : (maxP - minP) / binsCount;
+      const bins = Array.from({ length: binsCount }, (_, i) => ({
+        low: minP + i * step,
+        high: minP + (i + 1) * step,
+        mid: minP + (i + 0.5) * step,
+        vol: 0
+      }));
+      let totalVol = 0;
+      pts.forEach(pt => {
+        const p = Number(pt.p);
+        const v = Number(pt.v) || 0;
+        if (!(p > 0) || v <= 0) return;
+        const idx = maxP === minP ? 0 : Math.min(binsCount - 1, Math.floor((p - minP) / step));
+        bins[idx].vol += v;
+        totalVol += v;
+      });
+      const maxBinVol = Math.max(1, ...bins.map(b => b.vol));
+      const avgCost = Number(scmCurrentContext?.avgCost || 0);
+      const curP = Number(data.price || pts[pts.length - 1]?.p || 0);
+      box.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <span>盤中分價量分布（共 ${totalVol.toLocaleString('zh-TW')} 張）</span>
+          <span>橘色為最大量價區 (POC)</span>
+        </div>
+      ` + bins.slice().reverse().map(b => {
+        const pct = totalVol > 0 ? ((b.vol / totalVol) * 100).toFixed(1) : '0.0';
+        const w = Math.round((b.vol / maxBinVol) * 100);
+        const isPoc = b.vol === maxBinVol && b.vol > 0;
+        const hasAvg = avgCost > 0 && avgCost >= b.low && avgCost <= b.high;
+        const hasCur = curP > 0 && curP >= b.low && curP <= b.high;
+        const rangeLabel = binsCount === 1 ? b.low.toFixed(2) : `${b.low.toFixed(2)}–${b.high.toFixed(2)}`;
+        return `
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="w-28 shrink-0 font-medium ${isPoc ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-600 dark:text-slate-300'}">${rangeLabel}</span>
+            <div class="flex-1 h-4 rounded bg-white dark:bg-slate-900/70 overflow-hidden relative flex items-center">
+              <div class="h-full ${isPoc ? 'bg-amber-400/70 dark:bg-amber-500/60' : 'bg-teal-500/45 dark:bg-teal-400/40'}" style="width:${w}%"></div>
+              <span class="absolute right-1.5 text-[10px] text-slate-600 dark:text-slate-300">${b.vol.toLocaleString('zh-TW')} 張 (${pct}%)</span>
+            </div>
+            <span class="w-12 text-right shrink-0">${hasCur ? '<span class="px-1 rounded bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300 text-[10px]">現</span>' : ''}${hasAvg ? '<span class="ml-0.5 px-1 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 text-[10px]">均</span>' : ''}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function fetchMarketTape() {
+      if (!window.location.protocol.startsWith('http')) return;
+      try {
+        const res = await fetch('/api/prices?marketTape=1');
+        if (!res.ok) return;
+        const json = await res.json();
+        const fmtTape = (idPrefix, d, showEstVol = false) => {
+          const pEl = document.getElementById(`${idPrefix}-price`);
+          const cEl = document.getElementById(`${idPrefix}-chg`);
+          const vEl = document.getElementById(`${idPrefix}-vol`);
+          if (!pEl || !cEl || !d || !(d.price > 0)) return;
+          const up = Number(d.change || 0) >= 0;
+          const cls = up ? 'text-red-500' : 'text-emerald-500';
+          pEl.textContent = Number(d.price).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          pEl.className = `font-bold ${cls}`;
+          cEl.textContent = `${up ? '▲' : '▼'} ${Math.abs(Number(d.change || 0)).toFixed(2)} (${up ? '+' : ''}${Number(d.pct || 0).toFixed(2)}%)`;
+          cEl.className = `font-semibold ${cls}`;
+          if (vEl && showEstVol) {
+            if (d.estVolume) vEl.textContent = `預估 ${Number(d.estVolume).toLocaleString('zh-TW')} 億`;
+            else if (d.volume) vEl.textContent = `成交 ${Number(d.volume).toLocaleString('zh-TW')} 億`;
+          }
+        };
+        fmtTape('tape-twii', json.twii, true);
+        fmtTape('tape-twoii', json.twoii, false);
+      } catch (_) {}
+    }
+
+    function checkGlobalPriceAlerts() {
+      const banner = document.getElementById('global-price-alert-banner');
+      const textEl = document.getElementById('global-price-alert-text');
+      if (!banner || !textEl) return;
+      const hits = [];
+      (state.watchlist || []).forEach(w => {
+        const curP = Number(state.prices[w.symbol] || 0);
+        const tgt = Number(w.targetPrice || 0);
+        if (curP > 0 && tgt > 0 && curP <= tgt) {
+          hits.push({ symbol: w.symbol, name: w.name || TW_STOCK_NAMES[w.symbol] || w.symbol, msg: `現價 ${curP} ≤ 買進目標 ${tgt}` });
+        }
+      });
+      Object.entries(state.alerts || {}).forEach(([sym, cfg]) => {
+        const curP = Number(state.prices[sym] || 0);
+        if (!(curP > 0) || !cfg) return;
+        const nm = TW_STOCK_NAMES[sym] || sym;
+        if (cfg.low && curP <= Number(cfg.low)) hits.push({ symbol: sym, name: nm, msg: `跌破低點提醒 ${curP} ≤ ${cfg.low}` });
+        if (cfg.high && curP >= Number(cfg.high)) hits.push({ symbol: sym, name: nm, msg: `突破高點提醒 ${curP} ≥ ${cfg.high}` });
+      });
+      if (hits.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const alertKey = hits.map(h => `${h.symbol}:${h.msg}`).join('|');
+      if (dismissedPriceAlertsKey === alertKey) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      textEl.innerHTML = `<span class="font-bold">🎯 到價／抄底提醒：</span>` + hits.slice(0, 4).map(h =>
+        `<button type="button" data-chart-sym="${escHtml(h.symbol)}" class="open-chart-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 font-semibold hover:border-teal-500">${escHtml(h.symbol)} ${escHtml(h.name)} <span class="text-red-600 dark:text-red-400">${escHtml(h.msg)}</span></button>`
+      ).join('') + (hits.length > 4 ? `<span class="text-amber-700 dark:text-amber-300">等共 ${hits.length} 檔</span>` : '');
+
+      if (lastNotifiedAlertKey !== alertKey && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        lastNotifiedAlertKey = alertKey;
+        try {
+          new Notification('Alan 的存股筆記：到價提醒', {
+            body: hits.slice(0, 3).map(h => `${h.symbol} ${h.name}：${h.msg}`).join('\n')
+          });
+        } catch (_) {}
+      }
+    }
+
     async function openStockChartModal(sym) {
       if (sym) {
         if (!state.recentViews || typeof state.recentViews !== 'object') state.recentViews = {};
@@ -7206,6 +7466,8 @@
       scmPkContext = null;
       scmCurrentContext = { sym, name, fullSeries, valuation, revenue, isReal, userTxs, avgCost: stock?.avgCost || 0 };
       renderScmActiveChart();
+      fetchScmOrderbook(sym);
+      if (scmMitakeTab === 'vp') renderScmVolumeProfile(sym, null);
 
       document.getElementById('scm-trades-summary').innerHTML = userTxs.length > 0
         ? `<div class="font-semibold text-slate-700 dark:text-slate-200 mb-1">此標的歷史買賣紀錄（${userTxs.length} 筆）：</div>` +
@@ -9525,6 +9787,8 @@
               updatedCount++;
             }
           });
+          fetchMarketTape();
+          checkGlobalPriceAlerts();
           if (updatedCount > 0) {
             const nowT = new Date();
             const hhmm = `${String(nowT.getHours()).padStart(2, '0')}:${String(nowT.getMinutes()).padStart(2, '0')}`;
@@ -11395,6 +11659,67 @@
         b.addEventListener('click', () => showGuide(b.dataset.guide));
       });
       document.getElementById('open-settings-btn').addEventListener('click', () => openModal('settings-modal'));
+      document.querySelectorAll('.scm-mitake-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          scmMitakeTab = btn.dataset.mitakeTab;
+          document.querySelectorAll('.scm-mitake-btn').forEach(b => {
+            const act = b.dataset.mitakeTab === scmMitakeTab;
+            b.className = act
+              ? 'scm-mitake-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
+              : 'scm-mitake-btn px-2.5 py-1 rounded-md text-slate-500 font-medium';
+          });
+          document.getElementById('scm-mitake-orderbook')?.classList.toggle('hidden', scmMitakeTab !== 'orderbook');
+          document.getElementById('scm-mitake-vp')?.classList.toggle('hidden', scmMitakeTab !== 'vp');
+          const refBtn = document.getElementById('scm-refresh-mitake-btn');
+          if (refBtn) refBtn.textContent = scmMitakeTab === 'orderbook' ? '↻ 更新五檔' : '↻ 更新分價量';
+          if (scmCurrentContext?.sym) {
+            if (scmMitakeTab === 'orderbook') fetchScmOrderbook(scmCurrentContext.sym);
+            else renderScmVolumeProfile(scmCurrentContext.sym, null);
+          }
+        });
+      });
+
+      document.getElementById('scm-refresh-mitake-btn')?.addEventListener('click', () => {
+        if (!scmCurrentContext?.sym) return;
+        if (scmMitakeTab === 'orderbook') fetchScmOrderbook(scmCurrentContext.sym);
+        else {
+          if (scmCurrentContext.intradayCache) delete scmCurrentContext.intradayCache[scmCurrentContext.sym];
+          renderScmVolumeProfile(scmCurrentContext.sym, null);
+        }
+      });
+
+      document.getElementById('dismiss-price-alert-btn')?.addEventListener('click', () => {
+        const banner = document.getElementById('global-price-alert-banner');
+        const hits = [];
+        (state.watchlist || []).forEach(w => {
+          const curP = Number(state.prices[w.symbol] || 0);
+          const tgt = Number(w.targetPrice || 0);
+          if (curP > 0 && tgt > 0 && curP <= tgt) hits.push(`${w.symbol}:現價 ${curP} ≤ 買進目標 ${tgt}`);
+        });
+        Object.entries(state.alerts || {}).forEach(([sym, cfg]) => {
+          const curP = Number(state.prices[sym] || 0);
+          if (!(curP > 0) || !cfg) return;
+          if (cfg.low && curP <= Number(cfg.low)) hits.push(`${sym}:跌破低點提醒 ${curP} ≤ ${cfg.low}`);
+          if (cfg.high && curP >= Number(cfg.high)) hits.push(`${sym}:突破高點提醒 ${curP} ≥ ${cfg.high}`);
+        });
+        dismissedPriceAlertsKey = hits.join('|');
+        if (banner) banner.classList.add('hidden');
+      });
+
+      document.getElementById('enable-browser-notif-btn')?.addEventListener('click', async () => {
+        if (typeof Notification === 'undefined') {
+          showToast('此瀏覽器不支援桌面／手機通知');
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          showToast('已開啟到價提醒通知！觸發目標價時將主動推播');
+          checkGlobalPriceAlerts();
+        } else {
+          showToast('未授權通知權限，仍可於網站頂部看到黃色到價提醒橫幅');
+        }
+      });
+
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
         btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
       });
