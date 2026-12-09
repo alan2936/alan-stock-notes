@@ -7471,7 +7471,16 @@
       if (!(curP > 0)) { box.classList.add('hidden'); return; }
       box.classList.remove('hidden');
 
-      // 1. 股利法 (近5年平均年現金股利 * 15/20/30)
+      const pe = valuation?.pe > 0 ? Number(valuation.pe) : null;
+      const pb = valuation?.pb > 0 ? Number(valuation.pb) : null;
+      const yld = valuation?.yield > 0 ? Number(valuation.yield) : null;
+      const epsNow = pe ? curP / pe : null;
+      const bpsNow = pb ? curP / pb : null;
+      const roePct = fundamentals?.roeEst !== null && fundamentals?.roeEst !== undefined
+        ? Number(fundamentals.roeEst)
+        : (pe && pb ? Number(((pb / pe) * 100).toFixed(1)) : null);
+
+      // 1. 股利法 (近5年平均現金股利 * 15/20/30)
       const byYear = {};
       (divEvents || []).forEach(ev => {
         const y = String(ev.exDate || '').slice(0, 4);
@@ -7480,35 +7489,76 @@
       });
       const divYears = Object.keys(byYear).sort().slice(-5);
       const avgDiv = divYears.length > 0 ? divYears.reduce((a, y) => a + byYear[y], 0) / divYears.length : 0;
-      const divModel = avgDiv > 0 ? { cheap: avgDiv * 15, fair: avgDiv * 20, exp: avgDiv * 30 } : null;
+      const divBand = avgDiv > 0 ? { name: '股利法', low: avgDiv * 15, high: avgDiv * 30, desc: `均息 ${avgDiv.toFixed(2)} 元 (15–30x)` } : null;
 
-      // 2. 本益比法 & 淨值比法 (以近3年中位基準推算)
-      const closes = (fullSeries || []).map(d => d.close).filter(n => n > 0);
-      const midPrice = closes.length > 0 ? closes.reduce((a, b) => a + b, 0) / closes.length : curP;
-      const peModel = (!isEtf(sym) && valuation?.pe > 0)
-        ? { cheap: midPrice * 0.85, fair: midPrice * 1.0, exp: midPrice * 1.25 }
+      // 2. EPS 本益比法 (最新近四季 EPS * 依成長性調整之合理 PE 區間)
+      const isHighGrowth = !isEtf(sym) && ((roePct !== null && roePct >= 18) || (fundamentals?.grossMargin >= 35) || (revenue?.yoy >= 15) || (yld !== null && yld < 2.5 && pe !== null));
+      let epsBand = null;
+      if (!isEtf(sym) && epsNow > 0) {
+        const peLow = isHighGrowth ? 18 : 12;
+        const peHigh = isHighGrowth ? 25 : 18;
+        epsBand = { name: 'EPS 法', low: epsNow * peLow, high: epsNow * peHigh, desc: `近4季EPS ${epsNow.toFixed(2)} (${peLow}–${peHigh}x)` };
+      }
+
+      // 3. ROE 價值法 (依 ROE 倍數推算合理淨值比)
+      let roeBand = null;
+      if (!isEtf(sym) && bpsNow > 0 && roePct !== null && roePct > 0) {
+        const multLow = roePct >= 20 ? 1.6 : 0.9;
+        const multHigh = roePct >= 20 ? 3.5 : 1.4;
+        const lowPb = Math.max(0.8, (roePct / 10) * multLow);
+        const highPb = Math.max(1.2, (roePct / 10) * multHigh);
+        roeBand = { name: 'ROE 法', low: bpsNow * lowPb, high: bpsNow * highPb, desc: `ROE ${roePct.toFixed(1)}% (${lowPb.toFixed(1)}–${highPb.toFixed(1)}x PB)` };
+      }
+
+      // 4. 淨值法 (傳統 0.9x - 1.5x 淨值，適合金融/景氣股)
+      const pbBand = (!isEtf(sym) && bpsNow > 0)
+        ? { name: '淨值法', low: bpsNow * 0.9, high: bpsNow * 1.5, desc: `淨值 ${bpsNow.toFixed(1)} 元 (0.9–1.5x)` }
         : null;
-      const pbModel = (!isEtf(sym) && valuation?.pb > 0)
-        ? { cheap: midPrice * 0.82, fair: midPrice * 1.0, exp: midPrice * 1.22 }
-        : null;
 
-      const models = [divModel, peModel, pbModel].filter(Boolean);
-      const cheapP = models.length > 0 ? models.reduce((a, m) => a + m.cheap, 0) / models.length : curP * 0.85;
-      const fairP = models.length > 0 ? models.reduce((a, m) => a + m.fair, 0) / models.length : curP;
-      const expP = models.length > 0 ? models.reduce((a, m) => a + m.exp, 0) / models.length : curP * 1.25;
-      const marginPct = fairP > 0 ? ((fairP - curP) / fairP) * 100 : 0;
+      // 5. 依股性自動選取「綜合評估」主力模型
+      let primaryModels = [];
+      let styleLabel = '均衡評估';
+      if (isEtf(sym)) {
+        const closes = (fullSeries || []).map(d => d.close).filter(n => n > 0);
+        const midP = closes.length > 0 ? closes.reduce((a, b) => a + b, 0) / closes.length : curP;
+        const trendBand = { name: '年線區間', low: midP * 0.88, high: midP * 1.15 };
+        primaryModels = [divBand, trendBand].filter(Boolean);
+        styleLabel = 'ETF 配息＋位階';
+      } else if (isHighGrowth && (roeBand || epsBand)) {
+        primaryModels = [roeBand, epsBand].filter(Boolean);
+        styleLabel = '高成長／高ROE主導';
+      } else if (fundamentals?.isFinancial) {
+        primaryModels = [pbBand, divBand, epsBand].filter(Boolean);
+        styleLabel = '金融股淨值＋股利';
+      } else {
+        primaryModels = [epsBand, divBand, roeBand].filter(Boolean);
+        styleLabel = '穩健價值存股';
+      }
 
-      let judgeText = '合理區', judgeCls = 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
-      if (curP <= cheapP) { judgeText = '🟢 便宜區'; judgeCls = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'; }
-      else if (curP >= expP) { judgeText = '🔴 昂貴區'; judgeCls = 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300'; }
-      else { judgeText = '🟡 合理區'; }
+      const compLow = primaryModels.length > 0 ? primaryModels.reduce((a, m) => a + m.low, 0) / primaryModels.length : curP * 0.85;
+      const compHigh = primaryModels.length > 0 ? primaryModels.reduce((a, m) => a + m.high, 0) / primaryModels.length : curP * 1.15;
+      const compMid = (compLow + compHigh) / 2;
 
-      // 3. 8 項體質掃雷健檢
+      const judgeBand = (p, lo, hi) => {
+        const mid = (lo + hi) / 2;
+        if (p < lo) return { text: '便宜', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300' };
+        if (p <= mid) return { text: '合理偏低', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/60 dark:text-teal-300' };
+        if (p <= hi) return { text: '合理偏高', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300' };
+        return { text: '昂貴', cls: 'bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300' };
+      };
+      const mainJudge = judgeBand(curP, compLow, compHigh);
+      const allBands = [roeBand, epsBand, divBand, pbBand].filter(Boolean);
+
+      // 6. 體質評分與掃雷健檢 (區分成長股特性，不誤判台積電這類低殖利率高ROE股)
       const checks = [
         { label: '連年穩定配息', pass: divYears.length >= 4, val: `${divYears.length} 年` },
-        { label: '殖利率 ≥ 4%', pass: valuation?.yield ? valuation.yield >= 4 : null, val: valuation?.yield ? `${valuation.yield}%` : '--' },
-        { label: '本益比 ≤ 20x', pass: valuation?.pe ? valuation.pe <= 20 : null, val: valuation?.pe ? `${valuation.pe}x` : '--' },
-        { label: '淨值比 ≤ 2.5x', pass: valuation?.pb ? valuation.pb <= 2.5 : null, val: valuation?.pb ? `${valuation.pb}x` : '--' },
+        isHighGrowth
+          ? { label: 'ROE ≥ 15%', pass: roePct !== null ? roePct >= 15 : null, val: roePct !== null ? `${roePct.toFixed(1)}%` : '--' }
+          : { label: '殖利率 ≥ 4%', pass: yld !== null ? yld >= 4 : null, val: yld !== null ? `${yld}%` : '--' },
+        { label: isHighGrowth ? 'PE ≤ 28x' : 'PE ≤ 20x', pass: pe !== null ? pe <= (isHighGrowth ? 28 : 20) : null, val: pe !== null ? `${pe}x` : '--' },
+        isHighGrowth
+          ? { label: '淨利率 ≥ 10%', pass: fundamentals?.netMargin !== null && fundamentals?.netMargin !== undefined ? fundamentals.netMargin >= 10 : null, val: fundamentals?.netMargin !== null && fundamentals?.netMargin !== undefined ? `${fundamentals.netMargin}%` : '--' }
+          : { label: 'PB ≤ 2.5x', pass: pb !== null ? pb <= 2.5 : null, val: pb !== null ? `${pb}x` : '--' },
         { label: '月營收 YoY > 0', pass: revenue?.yoy !== null && revenue?.yoy !== undefined ? revenue.yoy > 0 : null, val: revenue?.yoy !== null && revenue?.yoy !== undefined ? `${revenue.yoy > 0 ? '+' : ''}${revenue.yoy}%` : '--' },
         { label: '毛利率 ≥ 15%', pass: fundamentals?.grossMargin !== null && fundamentals?.grossMargin !== undefined ? fundamentals.grossMargin >= 15 : null, val: fundamentals?.grossMargin !== null && fundamentals?.grossMargin !== undefined ? `${fundamentals.grossMargin}%` : '--' },
         { label: '業外依賴 < 20%', pass: fundamentals?.nonOpRatio !== null && fundamentals?.nonOpRatio !== undefined ? fundamentals.nonOpRatio < 20 : null, val: fundamentals?.nonOpRatio !== null && fundamentals?.nonOpRatio !== undefined ? `${fundamentals.nonOpRatio}%` : '--' },
@@ -7520,24 +7570,31 @@
       box.innerHTML = `
         <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="font-bold text-slate-800 dark:text-slate-100">💎 價值K線估價模型（綜合股利 / PE / PB）</div>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${judgeCls}">${judgeText}（安全邊際 ${marginPct >= 0 ? '+' : ''}${marginPct.toFixed(1)}%）</span>
+            <div>
+              <div class="font-bold text-slate-800 dark:text-slate-100">💎 多模型價值評估（${styleLabel}）</div>
+              <div class="text-[11px] text-slate-400">綜合合理區間：<b class="text-slate-700 dark:text-slate-200">${compLow.toFixed(0)} ～ ${compHigh.toFixed(0)}</b>（中軸 ${compMid.toFixed(0)}）</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${mainJudge.cls}">現價 ${curP} · ${mainJudge.text}</span>
           </div>
-          <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
-            <div class="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 p-2">
-              <div class="text-[11px] text-emerald-600 dark:text-emerald-300">便宜價</div>
-              <div class="text-sm font-bold text-emerald-700 dark:text-emerald-200">${cheapP.toFixed(1)}</div>
+          ${allBands.length > 0 ? `
+            <div class="divide-y divide-slate-200/60 dark:divide-slate-700/60 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-700/60 overflow-hidden tabular-nums">
+              ${allBands.map(m => {
+                const j = judgeBand(curP, m.low, m.high);
+                return `
+                  <div class="flex items-center justify-between gap-2 px-2.5 py-1.5">
+                    <div>
+                      <span class="font-semibold text-slate-700 dark:text-slate-200">${m.name}</span>
+                      <span class="text-[10px] text-slate-400 ml-1">${m.desc}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="font-semibold text-slate-600 dark:text-slate-300">${m.low.toFixed(1)}–${m.high.toFixed(1)}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${j.cls}">${j.text}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
-            <div class="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/50 p-2">
-              <div class="text-[11px] text-amber-600 dark:text-amber-300">合理價</div>
-              <div class="text-sm font-bold text-amber-700 dark:text-amber-200">${fairP.toFixed(1)}</div>
-            </div>
-            <div class="rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200/70 dark:border-red-800/50 p-2">
-              <div class="text-[11px] text-red-600 dark:text-red-300">昂貴價</div>
-              <div class="text-sm font-bold text-red-700 dark:text-red-200">${expP.toFixed(1)}</div>
-            </div>
-          </div>
-          ${divModel ? `<div class="text-[11px] text-slate-500">近 ${divYears.length} 年平均現金股利 <b>${avgDiv.toFixed(2)}</b> 元（15x=${divModel.cheap.toFixed(1)} / 20x=${divModel.fair.toFixed(1)} / 30x=${divModel.exp.toFixed(1)}）</div>` : ''}
+          ` : ''}
         </div>
 
         <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2">
