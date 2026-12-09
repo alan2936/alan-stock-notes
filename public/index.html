@@ -8166,14 +8166,14 @@
               const rawUrl = r.result;
               const img = new Image();
               img.onload = () => {
-                const maxSide = 1280;
+                const maxSide = 960;
                 const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
                 const w = Math.max(1, Math.round((img.width || 800) * scale));
                 const h = Math.max(1, Math.round((img.height || 800) * scale));
                 const cv = document.createElement('canvas');
                 cv.width = w; cv.height = h;
                 cv.getContext('2d').drawImage(img, 0, 0, w, h);
-                const jpegUrl = cv.toDataURL('image/jpeg', 0.85);
+                const jpegUrl = cv.toDataURL('image/jpeg', 0.75);
                 resolve({ inlineData: { mimeType: 'image/jpeg', data: jpegUrl.split(',')[1] } });
               };
               img.onerror = () => resolve({ inlineData: { mimeType: file.type || 'image/png', data: rawUrl.split(',')[1] } });
@@ -8190,11 +8190,18 @@
           const promptText = `你是一個專業的台股對帳單與庫存截圖解析器。請一次辨識這 ${files.length} 張圖片中的所有台灣股票庫存或交易明細（若多張截圖有重疊同一筆資料請自動合併去重），並嚴格只回傳 JSON 陣列（不要其他文字），每個元素格式為：
 {"symbol":"股票代碼(若圖中只有中文名稱請自動推算對應台股代碼，如華南金=2880、光寶科=2301、聯發科=2454、寶雅*=5904、佳格=1227、偉訓=3032、富邦媒=8454、國泰永續高股息=00878、主動統一台股增長=00981A、主動群益台灣強棒=00982A)","name":"股票名稱","type":"買入或賣出或股利","date":"YYYY-MM-DD(若圖中無日期請用${toLocalIso(new Date())})","shares":股數整數(若圖中單位是張請乘以1000),"price":均價或成交單價數字,"note":"截圖AI辨識"}${fallbackHint}`;
 
-          const callModel = async (modelId) => {
+          const callModel = async (modelId, allowThinkingFallback = true) => {
             const cleanId = modelId.replace(/^models\//, '');
             const ctrl = new AbortController();
-            const abortTimer = setTimeout(() => ctrl.abort(), 20000);
+            const abortTimer = setTimeout(() => ctrl.abort(), 8000);
             try {
+              const genCfg = {
+                temperature: 0.1,
+                responseMimeType: 'application/json'
+              };
+              if (allowThinkingFallback && /2\.5|3\./.test(cleanId)) {
+                genCfg.thinkingConfig = { thinkingBudget: 0 };
+              }
               const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.geminiApiKey },
@@ -8202,13 +8209,17 @@
                 body: JSON.stringify({
                   contents: [{
                     parts: [{ text: promptText }, ...imageParts]
-                  }]
+                  }],
+                  generationConfig: genCfg
                 })
               });
               const data = await res.json();
-              return { ok: res.ok, status: res.status, data };
+              if (!res.ok && res.status === 400 && allowThinkingFallback && genCfg.thinkingConfig) {
+                return await callModel(cleanId, false);
+              }
+              return { ok: res.ok, status: res.status, data, cleanId };
             } catch (err) {
-              return { ok: false, status: 0, data: { error: { message: err.name === 'AbortError' ? '連線逾時 (20秒)' : err.message } } };
+              return { ok: false, status: 0, data: { error: { message: err.name === 'AbortError' ? '連線逾時 (8秒)' : err.message } }, cleanId };
             } finally {
               clearTimeout(abortTimer);
             }
@@ -8216,11 +8227,15 @@
 
           let rawText = '';
           let firstErr = '';
-          const fallbackModels = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+          let cachedModel = '';
+          try { cachedModel = localStorage.getItem('alan_gemini_fast_model') || ''; } catch (_) {}
+          const baseModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+          const fallbackModels = [...new Set([cachedModel, ...baseModels].filter(Boolean))];
           for (const mId of fallbackModels) {
             const r = await callModel(mId);
             if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
               rawText = r.data.candidates[0].content.parts[0].text;
+              try { localStorage.setItem('alan_gemini_fast_model', r.cleanId); } catch (_) {}
               break;
             }
             if (!firstErr) firstErr = r.data?.error?.message || `HTTP ${r.status}`;
@@ -8233,13 +8248,14 @@
                 const candidates = (listJson.models || [])
                   .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
                   .map(m => m.name)
-                  .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/2\.0|1\.5|1\.0/i.test(name))
+                  .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/1\.5|1\.0/i.test(name))
                   .reverse();
                 for (const mName of candidates.slice(0, 3)) {
                   if (fallbackModels.some(fm => mName.includes(fm))) continue;
                   const r2 = await callModel(mName);
                   if (r2.ok && r2.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
                     rawText = r2.data.candidates[0].content.parts[0].text;
+                    try { localStorage.setItem('alan_gemini_fast_model', r2.cleanId); } catch (_) {}
                     break;
                   }
                 }
@@ -8259,7 +8275,8 @@
           if (!Array.isArray(aiParsedItems) || aiParsedItems.length === 0) throw new Error('未辨識到任何股票資料');
 
           renderAiParsedList();
-          showToast(`已從 ${files.length} 張截圖辨識出 ${aiParsedItems.length} 筆資料`);
+          const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+          showToast(`已從 ${files.length} 張截圖辨識出 ${aiParsedItems.length} 筆資料（耗時 ${elapsedSec}s）`);
         } catch (err) {
           showToast('截圖辨識失敗：' + err.message);
         } finally {
