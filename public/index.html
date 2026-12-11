@@ -10222,7 +10222,15 @@
 
       // Tab Switching (Desktop Sidebar + Mobile Bottom Nav)
       const tabTitles = { assets: '資產總覽', holdings: '持倉明細', pulse: '今日庫存動向', records: '交易與配息紀錄', watchlist: '自選股觀察清單', backtest: '多檔績效回測對決', news: '台股新聞搜尋' };
-      function activateMainTab(tab) {
+      const appTabHistory = [];
+      function activateMainTab(tab, opts = {}) {
+        const prevTab = state.activeTab;
+        if (!opts.fromBack && prevTab && prevTab !== tab) {
+          if (appTabHistory[appTabHistory.length - 1] !== prevTab) {
+            appTabHistory.push(prevTab);
+            if (appTabHistory.length > 20) appTabHistory.shift();
+          }
+        }
         state.activeTab = tab;
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
         const target = document.getElementById(`tab-${tab}`);
@@ -10293,6 +10301,74 @@
       };
       document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
       document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+
+      // Android / 瀏覽器返回鍵三層接管：全螢幕/彈窗/側邊欄 → 上一個分頁 → 首頁 2 秒內再按一次退出
+      if (!window.__alanBackGuardInit && window.history && typeof window.history.pushState === 'function') {
+        window.__alanBackGuardInit = true;
+        const armBackGuard = () => {
+          try { window.history.pushState({ __alanGuard: 'trap' }, ''); } catch (_) {}
+        };
+        try {
+          window.history.replaceState({ __alanGuard: 'base' }, '');
+          armBackGuard();
+        } catch (_) {}
+
+        let lastBackExitPromptAt = 0;
+        const backModalOrder = ['action-modal', 'wl-batch-modal', 'cloud-modal', 'settings-modal', 'guide-modal', 'stock-chart-modal'];
+
+        window.addEventListener('popstate', () => {
+          // 第 1 層：先退出橫向全螢幕
+          const fsStage = document.getElementById('scm-chart-stage');
+          if (fsStage && fsStage.classList.contains('scm-stage-fs')) {
+            setScmFullscreen(false);
+            armBackGuard();
+            return;
+          }
+          // 第 1 層：關閉最上層開啟中的彈窗
+          for (const mid of backModalOrder) {
+            const mEl = document.getElementById(mid);
+            if (mEl && !mEl.classList.contains('hidden')) {
+              if (mid === 'stock-chart-modal') {
+                setScmFullscreen(false);
+                setScmCrosshairLock(false);
+              }
+              closeModal(mid);
+              armBackGuard();
+              return;
+            }
+          }
+          // 第 1 層：關閉手機側邊欄
+          const sbEl = document.getElementById('sidebar');
+          if (sbEl && !sbEl.classList.contains('-translate-x-full')) {
+            closeSidebar();
+            armBackGuard();
+            return;
+          }
+          // 第 2 層：退回上一個瀏覽的分頁（或退回資產首頁）
+          let prevTab = null;
+          while (appTabHistory.length > 0) {
+            const cand = appTabHistory.pop();
+            if (cand && cand !== state.activeTab) { prevTab = cand; break; }
+          }
+          if (!prevTab && state.activeTab && state.activeTab !== 'assets') {
+            prevTab = 'assets';
+          }
+          if (prevTab) {
+            activateMainTab(prevTab, { fromBack: true });
+            armBackGuard();
+            return;
+          }
+          // 第 3 層：已在資產首頁，第一次按返回跳 2 秒防誤關提示，2 秒內再按一次才真正退出
+          const now = Date.now();
+          if (now - lastBackExitPromptAt > 2000) {
+            lastBackExitPromptAt = now;
+            showToast('再按一次返回鍵退出');
+            armBackGuard();
+          } else {
+            try { window.history.back(); } catch (_) {}
+          }
+        });
+      }
 
       // Theme & Privacy
       document.getElementById('theme-toggle-btn').addEventListener('click', () => {
