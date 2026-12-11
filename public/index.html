@@ -407,6 +407,7 @@
             <button type="button" data-jump-id="sec-assets-trend" class="asset-jump-pill shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium">走勢日曆</button>
             <button type="button" data-jump-id="account-compare-card" class="asset-jump-pill shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium">多帳戶 & AI</button>
           </div>
+          <p class="lg:hidden -mt-3 text-[11px] text-slate-400 dark:text-slate-500">💡 資產總覽已是首頁，連續按手機返回鍵將退出 App（其餘分頁與彈窗會退回上一層）</p>
           <!-- Top Hero KPI Card + 3 Secondary KPI Cards -->
           <div id="sec-assets-kpi" class="scroll-mt-20"></div>
           <div class="space-y-3 sm:space-y-4">
@@ -10302,26 +10303,40 @@
       document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
       document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
 
-      // Android / 瀏覽器返回鍵三層接管：全螢幕/彈窗/側邊欄 → 上一個分頁 → 首頁 2 秒內再按一次退出
+      // Android / 瀏覽器返回鍵三層接管（配合 Chrome 使用者手勢規則，點擊互動後即時武裝防誤關）
       if (!window.__alanBackGuardInit && window.history && typeof window.history.pushState === 'function') {
         window.__alanBackGuardInit = true;
-        const armBackGuard = () => {
-          try { window.history.pushState({ __alanGuard: 'trap' }, ''); } catch (_) {}
+        let backGuardUserArmed = false;
+        const armBackGuard = (fromUserGesture = false) => {
+          try {
+            window.history.pushState({ __alanGuard: 'trap', u: fromUserGesture ? 1 : 0 }, '');
+            if (fromUserGesture) backGuardUserArmed = true;
+          } catch (_) {}
         };
         try {
           window.history.replaceState({ __alanGuard: 'base' }, '');
-          armBackGuard();
+          armBackGuard(false);
         } catch (_) {}
+
+        // 只要使用者在頁面內點擊或滑動（真實手勢），若尚未有手勢武裝紀錄就補一筆，避免 Chrome 略過未互動的 pushState
+        const ensureUserArmed = () => {
+          if (!backGuardUserArmed) {
+            armBackGuard(true);
+          }
+        };
+        document.addEventListener('pointerdown', ensureUserArmed, { capture: true, passive: true });
+        document.addEventListener('click', ensureUserArmed, { capture: true, passive: true });
 
         let lastBackExitPromptAt = 0;
         const backModalOrder = ['action-modal', 'wl-batch-modal', 'cloud-modal', 'settings-modal', 'guide-modal', 'stock-chart-modal'];
 
         window.addEventListener('popstate', () => {
+          backGuardUserArmed = false;
           // 第 1 層：先退出橫向全螢幕
           const fsStage = document.getElementById('scm-chart-stage');
           if (fsStage && fsStage.classList.contains('scm-stage-fs')) {
             setScmFullscreen(false);
-            armBackGuard();
+            armBackGuard(false);
             return;
           }
           // 第 1 層：關閉最上層開啟中的彈窗
@@ -10333,7 +10348,7 @@
                 setScmCrosshairLock(false);
               }
               closeModal(mid);
-              armBackGuard();
+              armBackGuard(false);
               return;
             }
           }
@@ -10341,7 +10356,7 @@
           const sbEl = document.getElementById('sidebar');
           if (sbEl && !sbEl.classList.contains('-translate-x-full')) {
             closeSidebar();
-            armBackGuard();
+            armBackGuard(false);
             return;
           }
           // 第 2 層：退回上一個瀏覽的分頁（或退回資產首頁）
@@ -10355,15 +10370,15 @@
           }
           if (prevTab) {
             activateMainTab(prevTab, { fromBack: true });
-            armBackGuard();
+            armBackGuard(false);
             return;
           }
           // 第 3 層：已在資產首頁，第一次按返回跳 2 秒防誤關提示，2 秒內再按一次才真正退出
           const now = Date.now();
           if (now - lastBackExitPromptAt > 2000) {
             lastBackExitPromptAt = now;
-            showToast('再按一次返回鍵退出');
-            armBackGuard();
+            showToast('已在首頁，再按一次返回鍵退出');
+            armBackGuard(false);
           } else {
             try { window.history.back(); } catch (_) {}
           }
