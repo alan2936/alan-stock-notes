@@ -407,7 +407,6 @@
             <button type="button" data-jump-id="sec-assets-trend" class="asset-jump-pill shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium">走勢日曆</button>
             <button type="button" data-jump-id="account-compare-card" class="asset-jump-pill shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-500 text-slate-600 dark:text-slate-300 font-medium">多帳戶 & AI</button>
           </div>
-          <p class="lg:hidden -mt-3 text-[11px] text-slate-400 dark:text-slate-500">💡 資產總覽已是首頁，連續按手機返回鍵將退出 App（其餘分頁與彈窗會退回上一層）</p>
           <!-- Top Hero KPI Card + 3 Secondary KPI Cards -->
           <div id="sec-assets-kpi" class="scroll-mt-20"></div>
           <div class="space-y-3 sm:space-y-4">
@@ -9003,6 +9002,7 @@
       const m = document.getElementById(id);
       m.classList.remove('hidden');
       m.classList.add('flex');
+      if (typeof window.__armAlanBackLayer === 'function') window.__armAlanBackLayer('modal');
     }
 
     function closeModal(id) {
@@ -10231,6 +10231,7 @@
             appTabHistory.push(prevTab);
             if (appTabHistory.length > 20) appTabHistory.shift();
           }
+          if (typeof window.__armAlanBackLayer === 'function') window.__armAlanBackLayer('tab');
         }
         state.activeTab = tab;
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
@@ -10303,40 +10304,50 @@
       document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
       document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
 
-      // Android / 瀏覽器返回鍵三層接管（配合 Chrome 使用者手勢規則，點擊互動後即時武裝防誤關）
+      // Android / 瀏覽器返回鍵三層接管（使用不同 #hash + 真實 click/touchend 手勢武裝，避免 Chrome 略過返回攔截）
       if (!window.__alanBackGuardInit && window.history && typeof window.history.pushState === 'function') {
         window.__alanBackGuardInit = true;
-        let backGuardUserArmed = false;
-        const armBackGuard = (fromUserGesture = false) => {
+        const hashForLayer = { trap: '#app', tab: '#tab', modal: '#modal' };
+        let lastArmAt = 0;
+
+        window.__armAlanBackLayer = (layer = 'trap') => {
+          const cur = window.history.state?.__alanGuard;
+          if (cur === layer) return;
+          // 維持最多 3 層（base -> trap -> tab -> modal），不因重複開關彈窗堆積
+          if (layer === 'trap' && (cur === 'tab' || cur === 'modal')) return;
+          if (layer === 'tab' && cur === 'modal') return;
           try {
-            window.history.pushState({ __alanGuard: 'trap', u: fromUserGesture ? 1 : 0 }, '');
-            if (fromUserGesture) backGuardUserArmed = true;
+            const baseUrl = window.location.pathname + window.location.search;
+            window.history.pushState({ __alanGuard: layer }, '', baseUrl + (hashForLayer[layer] || '#app'));
+            lastArmAt = Date.now();
           } catch (_) {}
         };
+
         try {
-          window.history.replaceState({ __alanGuard: 'base' }, '');
-          armBackGuard(false);
+          if (!window.history.state || !window.history.state.__alanGuard) {
+            const baseUrl = window.location.pathname + window.location.search;
+            window.history.replaceState({ __alanGuard: 'base' }, '', baseUrl);
+          }
         } catch (_) {}
 
-        // 只要使用者在頁面內點擊或滑動（真實手勢），若尚未有手勢武裝紀錄就補一筆，避免 Chrome 略過未互動的 pushState
-        const ensureUserArmed = () => {
-          if (!backGuardUserArmed) {
-            armBackGuard(true);
+        // 使用真實 click / touchend 手勢（Chrome 認定有效使用者互動）武裝首頁防誤關 #app
+        const armOnRealGesture = () => {
+          if (Date.now() - lastArmAt < 180) return;
+          if (!window.history.state || window.history.state.__alanGuard === 'base') {
+            window.__armAlanBackLayer('trap');
           }
         };
-        document.addEventListener('pointerdown', ensureUserArmed, { capture: true, passive: true });
-        document.addEventListener('click', ensureUserArmed, { capture: true, passive: true });
+        document.addEventListener('click', armOnRealGesture, { capture: true, passive: true });
+        document.addEventListener('touchend', armOnRealGesture, { capture: true, passive: true });
 
         let lastBackExitPromptAt = 0;
         const backModalOrder = ['action-modal', 'wl-batch-modal', 'cloud-modal', 'settings-modal', 'guide-modal', 'stock-chart-modal'];
 
         window.addEventListener('popstate', () => {
-          backGuardUserArmed = false;
           // 第 1 層：先退出橫向全螢幕
           const fsStage = document.getElementById('scm-chart-stage');
           if (fsStage && fsStage.classList.contains('scm-stage-fs')) {
             setScmFullscreen(false);
-            armBackGuard(false);
             return;
           }
           // 第 1 層：關閉最上層開啟中的彈窗
@@ -10348,7 +10359,6 @@
                 setScmCrosshairLock(false);
               }
               closeModal(mid);
-              armBackGuard(false);
               return;
             }
           }
@@ -10356,7 +10366,6 @@
           const sbEl = document.getElementById('sidebar');
           if (sbEl && !sbEl.classList.contains('-translate-x-full')) {
             closeSidebar();
-            armBackGuard(false);
             return;
           }
           // 第 2 層：退回上一個瀏覽的分頁（或退回資產首頁）
@@ -10370,15 +10379,18 @@
           }
           if (prevTab) {
             activateMainTab(prevTab, { fromBack: true });
-            armBackGuard(false);
             return;
           }
           // 第 3 層：已在資產首頁，第一次按返回跳 2 秒防誤關提示，2 秒內再按一次才真正退出
           const now = Date.now();
           if (now - lastBackExitPromptAt > 2000) {
             lastBackExitPromptAt = now;
-            showToast('已在首頁，再按一次返回鍵退出');
-            armBackGuard(false);
+            showToast('再按一次返回鍵退出');
+            // 嘗試補回 #app，若使用者在 2 秒後再觸碰畫面也會由 click/touchend 補武裝
+            try {
+              const baseUrl = window.location.pathname + window.location.search;
+              window.history.pushState({ __alanGuard: 'trap' }, '', baseUrl + '#app');
+            } catch (_) {}
           } else {
             try { window.history.back(); } catch (_) {}
           }
