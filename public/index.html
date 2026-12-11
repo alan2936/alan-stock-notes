@@ -2384,33 +2384,83 @@
                 <button type="button" data-scm-range="1Y" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">1Y</button>
                 <button type="button" data-scm-range="ALL" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">全部</button>
               </div>
-              <button id="scm-fs-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:border-teal-500 shrink-0">⤢ 橫向全螢幕</button>
-            </div>
-            <div id="scm-ohlc-bar" class="hidden text-[11px] font-medium tabular-nums flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-slate-500 dark:text-slate-300"></div>
-            <div class="scm-canvas-box relative h-64">
-              <canvas id="stock-kline-chart"></canvas>
-            </div>
-          </div>
-          <!-- #2 近期訊號與歷史 5 日勝率統計 -->
-          <div id="scm-pattern-stats" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 text-xs space-y-2"></div>
-
-          <!-- #2 技術指標副圖切換列 -->
-          <div id="scm-subchart-wrap" class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="font-semibold text-slate-500">技術指標副圖：</span>
-              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
-                <button type="button" data-sub-ind="vol" class="scm-sub-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm">成交量</button>
-                <button type="button" data-sub-ind="kd" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">KD (9,3,3)</button>
-                <button type="button" data-sub-ind="macd" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">MACD</button>
-                <button type="button" data-sub-ind="rsi" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">RSI (14)</button>
-                <button type="button" data-sub-ind="off" class="scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium">隱藏</button>
+              <div class="inline-flex items-center gap-1.5 shrink-0">
+                <button id="scm-crosshair-lock-btn" type="button" title="開啟後可在圖表上按住左右滑動查價，不會誤觸頁面上下捲動" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500">⌖ 查價</button>
+                <button id="scm-fs-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:border-teal-500">⤢ 橫向全螢幕</button>
               </div>
             </div>
-            <div id="scm-sub-readout" class="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-300 flex flex-wrap items-center gap-x-2.5"></div>
-            <div id="scm-subchart-canvas-box" class="relative h-32">
-              <canvas id="stock-tech-subchart"></canvas>
+            <div id="scm-ohlc-bar" class="hidden text-[11px] font-medium tabular-nums flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-slate-500 dark:text-slate-300"></div>
+            <div class="scm-canvas-box relative h-56 sm:h-64">
+              <canvas id="stock-kline-chart"></canvas>
+            </div>
+
+            <!-- 副圖 1（與主圖共用垂直查價線） -->
+            <div id="scm-subchart-wrap" class="space-y-1 pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                <select id="scm-sub1-select" class="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[11px] focus:outline-none">
+                  <optgroup label="技術與量能">
+                    <option value="vol">成交量</option>
+                    <option value="kd">KD (9,3,3)</option>
+                    <option value="kdj">KDJ (9,3,3)</option>
+                    <option value="macd">MACD</option>
+                    <option value="rsi">RSI (14)</option>
+                    <option value="bias">乖離率 (20MA)</option>
+                  </optgroup>
+                  <optgroup label="籌碼與信用 (近10日官版)">
+                    <option value="total">三大法人</option>
+                    <option value="foreign">外資</option>
+                    <option value="trust">投信</option>
+                    <option value="dealer">自營商</option>
+                    <option value="dealerSelf">自營商(自有)</option>
+                    <option value="dealerHedge">自營商(避險)</option>
+                    <option value="margin">融資增減</option>
+                    <option value="short">融券增減</option>
+                    <option value="daytrade">現股當沖</option>
+                  </optgroup>
+                  <option value="off">隱藏此副圖</option>
+                </select>
+                <div id="scm-sub-readout" class="font-medium tabular-nums text-slate-500 dark:text-slate-300 flex flex-wrap items-center gap-x-2"></div>
+              </div>
+              <div id="scm-subchart-canvas-box" class="relative h-24">
+                <canvas id="stock-tech-subchart"></canvas>
+              </div>
+            </div>
+
+            <!-- 副圖 2（與主圖共用垂直查價線） -->
+            <div id="scm-subchart2-wrap" class="space-y-1 pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                <select id="scm-sub2-select" class="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[11px] focus:outline-none">
+                  <optgroup label="技術與量能">
+                    <option value="vol">成交量</option>
+                    <option value="kd">KD (9,3,3)</option>
+                    <option value="kdj">KDJ (9,3,3)</option>
+                    <option value="macd">MACD</option>
+                    <option value="rsi">RSI (14)</option>
+                    <option value="bias">乖離率 (20MA)</option>
+                  </optgroup>
+                  <optgroup label="籌碼與信用 (近10日官版)">
+                    <option value="total">三大法人</option>
+                    <option value="foreign">外資</option>
+                    <option value="trust">投信</option>
+                    <option value="dealer">自營商</option>
+                    <option value="dealerSelf">自營商(自有)</option>
+                    <option value="dealerHedge">自營商(避險)</option>
+                    <option value="margin">融資增減</option>
+                    <option value="short">融券增減</option>
+                    <option value="daytrade">現股當沖</option>
+                  </optgroup>
+                  <option value="off">隱藏此副圖</option>
+                </select>
+                <div id="scm-sub2-readout" class="font-medium tabular-nums text-slate-500 dark:text-slate-300 flex flex-wrap items-center gap-x-2"></div>
+              </div>
+              <div id="scm-subchart2-canvas-box" class="relative h-24">
+                <canvas id="stock-tech-subchart-2"></canvas>
+              </div>
             </div>
           </div>
+
+          <!-- #2 近期訊號與歷史 5 日勝率統計（移至雙副圖下方，確保K線與副圖同屏對照） -->
+          <div id="scm-pattern-stats" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 text-xs space-y-2"></div>
 
           <!-- 三竹風格看盤面板：最佳五檔 & 盤中分價量表 -->
           <div id="scm-mitake-panel" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2.5">
@@ -2745,8 +2795,14 @@
     let btHasRunOnce = false;
     let btSeriesCache = {};
     let stockTechSubChart = null;
+    let stockTechSubChart2 = null;
     let chipsTrendChart = null;
     let scmSubInd = 'vol';
+    let scmSubInd2 = 'kd';
+    let scmSyncHoverIndex = null;
+    let scmSyncCallbacks = { main: null, sub1: null, sub2: null };
+    let scmLastViewSeries = [];
+    let scmLastViewOffset = 0;
     let scmAiChats = {};
     let futureDivChart = null;
     let liveEtfNavMap = {};
@@ -6110,135 +6166,335 @@
       `;
     }
 
-    function renderScmSubChart(viewSeries, viewOffset, fullSeries) {
-      const subWrap = document.getElementById('scm-subchart-wrap');
-      const canvasBox = document.getElementById('scm-subchart-canvas-box');
-      if (!subWrap || !canvasBox) return;
-      document.querySelectorAll('.scm-sub-btn').forEach(b => {
-        b.className = b.dataset.subInd === scmSubInd
-          ? 'scm-sub-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 font-semibold shadow-sm'
-          : 'scm-sub-btn px-2.5 py-1 rounded-md text-slate-500 font-medium';
+    const scmCrosshairPlugin = {
+      id: 'scmCrosshair',
+      afterDatasetsDraw(chart) {
+        if (scmSyncHoverIndex === null || scmSyncHoverIndex === undefined) return;
+        const xScale = chart.scales.x;
+        const { top, bottom } = chart.chartArea || {};
+        const labels = chart.data?.labels || [];
+        if (!xScale || top === undefined || bottom === undefined) return;
+        if (scmSyncHoverIndex < 0 || scmSyncHoverIndex >= labels.length) return;
+        const x = xScale.getPixelForValue(scmSyncHoverIndex);
+        if (!Number.isFinite(x)) return;
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = state.darkMode ? 'rgba(226, 232, 240, 0.8)' : 'rgba(15, 23, 42, 0.75)';
+        ctx.stroke();
+        if (chart.canvas?.id === 'stock-kline-chart' && scmLastViewSeries[scmSyncHoverIndex]?.date) {
+          const dTxt = scmLastViewSeries[scmSyncHoverIndex].date.replace(/-/g, '/');
+          ctx.font = 'bold 10px system-ui, sans-serif';
+          const tw = ctx.measureText(dTxt).width + 10;
+          const bx = Math.max(chart.chartArea.left, Math.min(chart.chartArea.right - tw, x - tw / 2));
+          ctx.fillStyle = state.darkMode ? '#F8FAFC' : '#0F172A';
+          ctx.fillRect(bx, bottom - 15, tw, 15);
+          ctx.fillStyle = state.darkMode ? '#0F172A' : '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(dTxt, bx + tw / 2, bottom - 7.5);
+        }
+        ctx.restore();
+      }
+    };
+
+    function syncScmCrosshair(idx) {
+      if (idx === null || idx === undefined || idx < 0 || idx >= scmLastViewSeries.length) return;
+      if (scmSyncHoverIndex === idx) return;
+      scmSyncHoverIndex = idx;
+      if (typeof scmSyncCallbacks.main === 'function') scmSyncCallbacks.main(idx);
+      if (typeof scmSyncCallbacks.sub1 === 'function') scmSyncCallbacks.sub1(idx);
+      if (typeof scmSyncCallbacks.sub2 === 'function') scmSyncCallbacks.sub2(idx);
+      if (stockKlineChart) stockKlineChart.draw();
+      if (stockTechSubChart) stockTechSubChart.draw();
+      if (stockTechSubChart2) stockTechSubChart2.draw();
+    }
+
+    let scmCrosshairLock = false;
+    function setScmCrosshairLock(on) {
+      scmCrosshairLock = !!on;
+      const btn = document.getElementById('scm-crosshair-lock-btn');
+      if (btn) {
+        btn.textContent = scmCrosshairLock ? '⌖ 查價中' : '⌖ 查價';
+        btn.className = scmCrosshairLock
+          ? 'px-2 py-1 rounded-lg border border-amber-500 bg-amber-500 text-white font-semibold shadow-sm'
+          : 'px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500';
+      }
+      ['stock-kline-chart', 'stock-tech-subchart', 'stock-tech-subchart-2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.touchAction = scmCrosshairLock ? 'none' : '';
       });
+    }
+
+    function bindScmCrosshairDrag() {
+      const getChartById = id => id === 'stock-kline-chart' ? stockKlineChart : (id === 'stock-tech-subchart' ? stockTechSubChart : stockTechSubChart2);
+      const handleClientX = (canvasEl, clientX) => {
+        if (scmActiveTab !== 'ma' || scmChartRange === '1D' || !scmLastViewSeries.length) return;
+        const chart = getChartById(canvasEl.id);
+        const xScale = chart?.scales?.x;
+        if (!xScale) return;
+        const rect = canvasEl.getBoundingClientRect();
+        const relX = clientX - rect.left;
+        const rawIdx = xScale.getValueForPixel(relX);
+        if (!Number.isFinite(rawIdx)) return;
+        const idx = Math.max(0, Math.min(scmLastViewSeries.length - 1, Math.round(rawIdx)));
+        syncScmCrosshair(idx);
+      };
+      ['stock-kline-chart', 'stock-tech-subchart', 'stock-tech-subchart-2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el || el.dataset.crosshairDragBound) return;
+        el.dataset.crosshairDragBound = '1';
+        el.addEventListener('touchstart', e => {
+          if (!scmCrosshairLock || !e.touches?.length) return;
+          e.preventDefault();
+          handleClientX(el, e.touches[0].clientX);
+        }, { passive: false });
+        el.addEventListener('touchmove', e => {
+          if (!scmCrosshairLock || !e.touches?.length) return;
+          e.preventDefault();
+          handleClientX(el, e.touches[0].clientX);
+        }, { passive: false });
+        el.addEventListener('pointermove', e => {
+          if (!scmCrosshairLock) return;
+          if (e.pointerType === 'touch') return;
+          handleClientX(el, e.clientX);
+        });
+      });
+    }
+
+    const CHIP_SUB_INDS = new Set(['total', 'foreign', 'trust', 'dealer', 'dealerSelf', 'dealerHedge', 'margin', 'short', 'daytrade']);
+
+    async function ensureScmKlineChips(sym) {
+      if (!sym || !scmCurrentContext || scmCurrentContext.sym !== sym) return null;
+      if (scmCurrentContext.klineChipsLoaded) return scmCurrentContext.klineChipsMap || {};
+      if (scmCurrentContext.klineChipsLoading) return null;
+      scmCurrentContext.klineChipsLoading = true;
+      const map = {};
+      if (window.location.protocol.startsWith('http') && !/^\^/.test(sym)) {
+        try {
+          const r = await fetch('/api/chips?klineChips=' + encodeURIComponent(sym));
+          if (r.ok) {
+            const j = await r.json();
+            (j.series || []).forEach(row => { if (row.date) map[row.date] = row; });
+            if (scmCurrentContext && scmCurrentContext.sym === sym) {
+              scmCurrentContext.klineChipsMarket = j.market || 'UNKNOWN';
+            }
+          }
+        } catch (_) {}
+      }
+      if (scmCurrentContext && scmCurrentContext.sym === sym) {
+        scmCurrentContext.klineChipsMap = map;
+        scmCurrentContext.klineChipsLoaded = true;
+        scmCurrentContext.klineChipsLoading = false;
+        if (scmActiveTab === 'ma' && scmChartRange !== '1D' && scmLastViewSeries.length > 0) {
+          renderScmSubChart(scmLastViewSeries, scmLastViewOffset, scmCurrentContext.fullSeries);
+        }
+      }
+      return map;
+    }
+
+    function renderSingleSubChart(slot, ind, viewSeries, viewOffset, fullSeries) {
+      const isSlot1 = slot === 1;
+      const wrap = document.getElementById(isSlot1 ? 'scm-subchart-wrap' : 'scm-subchart2-wrap');
+      const canvasBox = document.getElementById(isSlot1 ? 'scm-subchart-canvas-box' : 'scm-subchart2-canvas-box');
+      const readoutEl = document.getElementById(isSlot1 ? 'scm-sub-readout' : 'scm-sub2-readout');
+      const selEl = document.getElementById(isSlot1 ? 'scm-sub1-select' : 'scm-sub2-select');
+      const canvasEl = document.getElementById(isSlot1 ? 'stock-tech-subchart' : 'stock-tech-subchart-2');
+      if (selEl) selEl.value = ind;
+      if (!wrap || !canvasBox || !canvasEl) return;
+
+      const destroyInst = () => {
+        if (isSlot1 && stockTechSubChart) { stockTechSubChart.destroy(); stockTechSubChart = null; }
+        if (!isSlot1 && stockTechSubChart2) { stockTechSubChart2.destroy(); stockTechSubChart2 = null; }
+      };
+      const setInst = inst => { if (isSlot1) stockTechSubChart = inst; else stockTechSubChart2 = inst; };
+
       if (scmActiveTab !== 'ma') {
-        subWrap.classList.add('hidden');
+        wrap.classList.add('hidden');
+        destroyInst();
         return;
       }
-      subWrap.classList.remove('hidden');
-      if (scmSubInd === 'off') {
+      wrap.classList.remove('hidden');
+      if (ind === 'off' || !viewSeries.length) {
         canvasBox.classList.add('hidden');
-        if (stockTechSubChart) { stockTechSubChart.destroy(); stockTechSubChart = null; }
+        if (readoutEl) readoutEl.innerHTML = '';
+        scmSyncCallbacks[isSlot1 ? 'sub1' : 'sub2'] = null;
+        destroyInst();
         return;
       }
       canvasBox.classList.remove('hidden');
+      destroyInst();
 
       const closes = fullSeries.map(d => d.close);
       const labels = viewSeries.map(d => d.date.slice(2, 7));
-      const readoutEl = document.getElementById('scm-sub-readout');
-      const ctx = document.getElementById('stock-tech-subchart').getContext('2d');
-      if (stockTechSubChart) stockTechSubChart.destroy();
+      const ctx = canvasEl.getContext('2d');
+      const sym = scmCurrentContext?.sym || '';
+      const subTooltip = { enabled: false };
+      const commonY = extra => ({
+        position: 'right',
+        afterFit: s => { s.width = 48; },
+        grid: { color: 'rgba(148,163,184,0.12)' },
+        ticks: { maxTicksLimit: 3, font: { size: 9 } },
+        ...extra
+      });
+      const commonOpts = (onIdx, yExtra = {}) => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        onHover: (_, active) => { if (active && active.length > 0) syncScmCrosshair(active[0].index); },
+        onClick: (_, active) => { if (active && active.length > 0) syncScmCrosshair(active[0].index); },
+        plugins: { legend: { display: false }, tooltip: subTooltip },
+        scales: {
+          x: { display: !isSlot1, grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 9 } } },
+          y: commonY(yExtra)
+        }
+      });
 
-      const subTooltip = { callbacks: { title: items => viewSeries[items[0]?.dataIndex]?.date || '' } };
-      const bindSubHover = fmtFn => (_, active) => {
-        if (!readoutEl || !viewSeries.length) return;
-        const idx = active && active.length > 0 ? active[0].index : viewSeries.length - 1;
-        readoutEl.innerHTML = fmtFn(idx);
+      const registerReadout = fmtFn => {
+        const cb = idx => { if (readoutEl) readoutEl.innerHTML = fmtFn(idx); };
+        scmSyncCallbacks[isSlot1 ? 'sub1' : 'sub2'] = cb;
+        cb(scmSyncHoverIndex !== null && scmSyncHoverIndex < viewSeries.length ? scmSyncHoverIndex : viewSeries.length - 1);
       };
 
-      if (scmSubInd === 'vol') {
-        const isIdx = /^\^/.test(scmCurrentContext?.sym || '');
+      if (ind === 'vol') {
+        const isIdx = /^\^/.test(sym);
         const unit = isIdx ? '億' : '張';
         const vols = viewSeries.map(d => isIdx ? Math.round((d.volume || 0) / 1e8) : Math.round((d.volume || 0) / 1000));
         const barColors = viewSeries.map((d, i) => {
           const o = typeof d.open === 'number' ? d.open : (i > 0 ? viewSeries[i - 1].close : d.close);
           return d.close >= o ? 'rgba(239, 68, 68, 0.85)' : 'rgba(16, 185, 129, 0.85)';
         });
-        const fmtVol = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span>成交量 <strong>${(vols[idx] || 0).toLocaleString('zh-TW')} ${unit}</strong></span>`;
-        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtVol(viewSeries.length - 1);
-        stockTechSubChart = new Chart(ctx, {
+        registerReadout(idx => `<span><strong>${(vols[idx] || 0).toLocaleString('zh-TW')}</strong> ${unit}</span>`);
+        setInst(new Chart(ctx, {
           type: 'bar',
-          data: {
-            labels,
-            datasets: [{ label: `成交量(${unit})`, data: vols, backgroundColor: barColors, borderRadius: 2 }]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            onHover: bindSubHover(fmtVol),
-            plugins: { legend: { display: false }, tooltip: subTooltip },
-            scales: {
-              x: { grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 9 } } },
-              y: { grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { maxTicksLimit: 3, font: { size: 9 } } }
-            }
-          }
-        });
-      } else if (scmSubInd === 'kd') {
+          data: { labels, datasets: [{ label: '成交量', data: vols, backgroundColor: barColors, borderRadius: 1 }] },
+          plugins: [scmCrosshairPlugin],
+          options: commonOpts()
+        }));
+      } else if (ind === 'kd' || ind === 'kdj') {
         const { kArr, dArr } = calcKdSeries(closes, 9);
         const kView = kArr.slice(viewOffset);
         const dView = dArr.slice(viewOffset);
-        const fmtKd = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span class="text-amber-500">K(9) <strong>${kView[idx] ?? '--'}</strong></span><span class="text-blue-400">D(9) <strong>${dView[idx] ?? '--'}</strong></span>`;
-        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtKd(viewSeries.length - 1);
-        stockTechSubChart = new Chart(ctx, {
+        const jView = kView.map((k, i) => (k != null && dView[i] != null) ? Number((3 * k - 2 * dView[i]).toFixed(2)) : null);
+        registerReadout(idx => `<span class="text-amber-500">K <strong>${kView[idx] ?? '--'}</strong></span><span class="text-blue-400">D <strong>${dView[idx] ?? '--'}</strong></span>${ind === 'kdj' ? `<span class="text-purple-400">J <strong>${jView[idx] ?? '--'}</strong></span>` : ''}`);
+        const ds = [
+          { label: 'K(9)', data: kView, borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0, tension: 0.2 },
+          { label: 'D(9)', data: dView, borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0, tension: 0.2 }
+        ];
+        if (ind === 'kdj') ds.push({ label: 'J(9)', data: jView, borderColor: '#A855F7', borderWidth: 1.3, pointRadius: 0, tension: 0.2 });
+        setInst(new Chart(ctx, {
           type: 'line',
-          data: {
-            labels,
-            datasets: [
-              { label: 'K(9)', data: kView, borderColor: '#F59E0B', borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, tension: 0.2 },
-              { label: 'D(9)', data: dView, borderColor: '#3B82F6', borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, tension: 0.2 }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            onHover: bindSubHover(fmtKd),
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: subTooltip },
-            scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.12)' } } }
-          }
-        });
-      } else if (scmSubInd === 'macd') {
+          data: { labels, datasets: ds },
+          plugins: [scmCrosshairPlugin],
+          options: commonOpts(null, ind === 'kd' ? { min: 0, max: 100 } : {})
+        }));
+      } else if (ind === 'macd') {
         const { dif, dea, osc } = calcMacdSeries(closes);
         const difView = dif.slice(viewOffset);
         const deaView = dea.slice(viewOffset);
         const oscView = osc.slice(viewOffset);
-        const fmtMacd = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span class="text-amber-500">DIF <strong>${difView[idx] ?? '--'}</strong></span><span class="text-blue-400">MACD <strong>${deaView[idx] ?? '--'}</strong></span><span>OSC <strong>${oscView[idx] ?? '--'}</strong></span>`;
-        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtMacd(viewSeries.length - 1);
-        stockTechSubChart = new Chart(ctx, {
+        registerReadout(idx => `<span class="text-amber-500">DIF <strong>${difView[idx] ?? '--'}</strong></span><span class="text-blue-400">MACD <strong>${deaView[idx] ?? '--'}</strong></span><span>OSC <strong>${oscView[idx] ?? '--'}</strong></span>`);
+        setInst(new Chart(ctx, {
           data: {
             labels,
             datasets: [
-              { type: 'bar', label: 'OSC 柱狀', data: oscView, backgroundColor: oscView.map(v => v >= 0 ? 'rgba(239,68,68,0.65)' : 'rgba(16,185,129,0.65)') },
-              { type: 'line', label: 'DIF', data: difView, borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4 },
-              { type: 'line', label: 'MACD', data: deaView, borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4 }
+              { type: 'bar', label: 'OSC', data: oscView, backgroundColor: oscView.map(v => v >= 0 ? 'rgba(239,68,68,0.65)' : 'rgba(16,185,129,0.65)') },
+              { type: 'line', label: 'DIF', data: difView, borderColor: '#F59E0B', borderWidth: 1.4, pointRadius: 0 },
+              { type: 'line', label: 'MACD', data: deaView, borderColor: '#3B82F6', borderWidth: 1.4, pointRadius: 0 }
             ]
           },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            onHover: bindSubHover(fmtMacd),
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: subTooltip },
-            scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { grid: { color: 'rgba(148,163,184,0.12)' } } }
-          }
-        });
-      } else {
+          plugins: [scmCrosshairPlugin],
+          options: commonOpts()
+        }));
+      } else if (ind === 'rsi') {
         const rsi = calcRsiSeries(closes, 14).slice(viewOffset);
-        const fmtRsi = idx => `<span class="text-slate-400">${viewSeries[idx]?.date || ''}</span><span class="text-purple-400">RSI(14) <strong>${rsi[idx] ?? '--'}</strong></span>`;
-        if (readoutEl && viewSeries.length) readoutEl.innerHTML = fmtRsi(viewSeries.length - 1);
-        stockTechSubChart = new Chart(ctx, {
+        registerReadout(idx => `<span class="text-purple-400">RSI(14) <strong>${rsi[idx] ?? '--'}</strong></span>`);
+        setInst(new Chart(ctx, {
           type: 'line',
+          data: { labels, datasets: [{ label: 'RSI(14)', data: rsi, borderColor: '#8B5CF6', borderWidth: 1.6, pointRadius: 0, tension: 0.2 }] },
+          plugins: [scmCrosshairPlugin],
+          options: commonOpts(null, { min: 0, max: 100 })
+        }));
+      } else if (ind === 'bias') {
+        const ma20 = calcSmaSeries(closes, 20);
+        const biasView = closes.map((c, i) => ma20[i] ? Number((((c - ma20[i]) / ma20[i]) * 100).toFixed(2)) : null).slice(viewOffset);
+        registerReadout(idx => {
+          const v = biasView[idx];
+          return `<span class="${v >= 0 ? 'text-red-500' : 'text-emerald-500'}">20MA 乖離 <strong>${v !== null && v !== undefined ? `${v >= 0 ? '+' : ''}${v}%` : '--'}</strong></span>`;
+        });
+        setInst(new Chart(ctx, {
+          type: 'bar',
+          data: { labels, datasets: [{ label: '乖離率(%)', data: biasView, backgroundColor: biasView.map(v => (v || 0) >= 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)') }] },
+          plugins: [scmCrosshairPlugin],
+          options: commonOpts()
+        }));
+      } else if (CHIP_SUB_INDS.has(ind)) {
+        if (!scmCurrentContext?.klineChipsLoaded) {
+          if (readoutEl) readoutEl.innerHTML = '<span class="text-slate-400">載入上市/上櫃近 10 日籌碼中...</span>';
+          ensureScmKlineChips(sym);
+          return;
+        }
+        const cmap = scmCurrentContext.klineChipsMap || {};
+        const keyMap = {
+          total: { k: 'total', lbl: '三大法人', unit: '張' },
+          foreign: { k: 'foreign', lbl: '外資', unit: '張' },
+          trust: { k: 'trust', lbl: '投信', unit: '張' },
+          dealer: { k: 'dealer', lbl: '自營商', unit: '張' },
+          dealerSelf: { k: 'dealerSelf', lbl: '自營(自有)', unit: '張' },
+          dealerHedge: { k: 'dealerHedge', lbl: '自營(避險)', unit: '張' },
+          margin: { k: 'marginDiff', lbl: '融資增減', unit: '張' },
+          short: { k: 'shortDiff', lbl: '融券增減', unit: '張' },
+          daytrade: { k: 'dayTradeVol', lbl: '現股當沖', unit: '張' }
+        };
+        const meta = keyMap[ind];
+        const vals = viewSeries.map(d => {
+          const row = cmap[d.date];
+          return row && row[meta.k] !== null && row[meta.k] !== undefined ? Number(row[meta.k]) : null;
+        });
+        const hasAny = vals.some(v => v !== null);
+        registerReadout(idx => {
+          if (!hasAny) {
+            if (ind === 'daytrade' && scmCurrentContext?.klineChipsMarket === 'TPEx') {
+              return '<span class="text-slate-400">上櫃暫無官版日序列當沖</span>';
+            }
+            return '<span class="text-slate-400">查無上市/上櫃近 10 日資料</span>';
+          }
+          const v = vals[idx];
+          if (v === null || v === undefined) return `<span class="text-slate-400">${meta.lbl} 無當日資料</span>`;
+          if (ind === 'daytrade') {
+            const totalVol = Math.round((viewSeries[idx]?.volume || 0) / 1000);
+            const pct = totalVol > 0 ? ` (${Math.min(100, Math.round((v / totalVol) * 100))}%)` : '';
+            return `<span class="text-amber-500">當沖 <strong>${v.toLocaleString('zh-TW')}</strong> 張${pct}</span>`;
+          }
+          const cls = v > 0 ? 'text-red-500' : (v < 0 ? 'text-emerald-500' : 'text-slate-400');
+          return `<span class="${cls}">${meta.lbl} <strong>${v > 0 ? '+' : ''}${v.toLocaleString('zh-TW')}</strong> ${meta.unit}</span>`;
+        });
+        setInst(new Chart(ctx, {
+          type: 'bar',
           data: {
             labels,
-            datasets: [
-              { label: 'RSI(14)', data: rsi, borderColor: '#8B5CF6', borderWidth: 1.8, pointRadius: 0, pointHoverRadius: 4, tension: 0.2 }
-            ]
+            datasets: [{
+              label: meta.lbl,
+              data: vals,
+              backgroundColor: vals.map(v => ind === 'daytrade' ? 'rgba(245, 158, 11, 0.85)' : ((v || 0) >= 0 ? 'rgba(239, 68, 68, 0.8)' : 'rgba(16, 185, 129, 0.8)')),
+              borderRadius: 1
+            }]
           },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            onHover: bindSubHover(fmtRsi),
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: subTooltip },
-            scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } }, y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.12)' } } }
-          }
-        });
+          plugins: [scmCrosshairPlugin],
+          options: commonOpts()
+        }));
       }
+    }
+
+    function renderScmSubChart(viewSeries, viewOffset, fullSeries) {
+      scmLastViewSeries = viewSeries || [];
+      scmLastViewOffset = viewOffset || 0;
+      renderSingleSubChart(1, scmSubInd, viewSeries || [], viewOffset || 0, fullSeries || []);
+      renderSingleSubChart(2, scmSubInd2, viewSeries || [], viewOffset || 0, fullSeries || []);
     }
 
     function renderScmAiChatLog(sym) {
@@ -6386,6 +6642,8 @@
 
       // Render volume subchart aligned to 1D slots & refresh 分價量表
       renderScmVolumeProfile(sym, data);
+      document.getElementById('scm-subchart2-wrap')?.classList.add('hidden');
+      if (stockTechSubChart2) { stockTechSubChart2.destroy(); stockTechSubChart2 = null; }
       const subCanvas = document.getElementById('stock-tech-subchart');
       if (subCanvas) {
         if (stockTechSubChart) stockTechSubChart.destroy();
@@ -6785,6 +7043,8 @@
           }
         );
 
+        scmSyncHoverIndex = viewSeries.length - 1;
+        scmSyncCallbacks.main = updateOhlcBar;
         renderScmSubChart(viewSeries, offset, fullSeries);
         stockKlineChart = new Chart(ctx, {
           type: 'line',
@@ -6792,13 +7052,17 @@
             labels: viewSeries.map(d => d.date.slice(2, 7)),
             datasets
           },
-          plugins: [klineOverlayPlugin],
+          plugins: [klineOverlayPlugin, scmCrosshairPlugin],
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: false,
             interaction: { mode: 'index', intersect: false },
             onHover: (_, active) => {
-              if (active && active.length > 0) updateOhlcBar(active[0].index);
+              if (active && active.length > 0) syncScmCrosshair(active[0].index);
+            },
+            onClick: (_, active) => {
+              if (active && active.length > 0) syncScmCrosshair(active[0].index);
             },
             plugins: {
               legend: { display: false },
@@ -6825,11 +7089,14 @@
               }
             },
             scales: {
-              x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } },
+              x: { display: false, grid: { display: false } },
               y: {
+                position: 'right',
+                afterFit: s => { s.width = 48; },
                 suggestedMin: Math.max(0, minLow - yPad),
                 suggestedMax: maxHigh + yPad,
-                grid: { color: 'rgba(148,163,184,0.15)' }
+                grid: { color: 'rgba(148,163,184,0.15)' },
+                ticks: { font: { size: 9 } }
               }
             }
           }
@@ -7616,6 +7883,7 @@
     }
 
     async function openStockChartModal(sym) {
+      setScmCrosshairLock(false);
       if (sym) {
         if (!state.recentViews || typeof state.recentViews !== 'object') state.recentViews = {};
         const prev = state.recentViews[sym] || { count: 0, lastAt: '' };
@@ -11989,13 +12257,23 @@
         chipsTrendSel.addEventListener('change', () => loadChipsTrendChart(chipsTrendSel.value));
       }
 
-      // #2 技術指標副圖切換
-      document.querySelectorAll('.scm-sub-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          scmSubInd = btn.dataset.subInd;
-          renderScmActiveChart();
-        });
+      // #2 雙副圖下拉切換（即時重繪並保持垂直查價線同步）
+      document.getElementById('scm-sub1-select')?.addEventListener('change', e => {
+        scmSubInd = e.target.value;
+        if (scmCurrentContext && scmActiveTab === 'ma' && scmChartRange !== '1D') {
+          renderScmSubChart(scmLastViewSeries, scmLastViewOffset, scmCurrentContext.fullSeries);
+        }
       });
+      document.getElementById('scm-sub2-select')?.addEventListener('change', e => {
+        scmSubInd2 = e.target.value;
+        if (scmCurrentContext && scmActiveTab === 'ma' && scmChartRange !== '1D') {
+          renderScmSubChart(scmLastViewSeries, scmLastViewOffset, scmCurrentContext.fullSeries);
+        }
+      });
+      document.getElementById('scm-crosshair-lock-btn')?.addEventListener('click', () => {
+        setScmCrosshairLock(!scmCrosshairLock);
+      });
+      bindScmCrosshairDrag();
 
       // #1 個股一鍵 AI 買賣評估
       const scmEvalBtn = document.getElementById('scm-ai-eval-btn');
