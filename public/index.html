@@ -2363,6 +2363,11 @@
           <div id="scm-zone-badge" class="hidden shrink-0 px-2.5 py-1 rounded-full text-xs font-bold"></div>
         </div>
 
+        <!-- Muse 風格頂部多空膠囊、60日位階條與除息/新聞速覽 -->
+        <div id="scm-signal-badges" class="hidden flex flex-wrap items-center gap-1.5 text-[11px] font-semibold"></div>
+        <div id="scm-range60-bar" class="hidden space-y-1 text-[11px] tabular-nums"></div>
+        <div id="scm-div-news-strip" class="hidden rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 px-3 py-2 text-[11px] space-y-1"></div>
+
         <div id="scm-ma-badges" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 text-xs tabular-nums"></div>
         <div id="scm-tech-strip" class="hidden text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums"></div>
 
@@ -2458,6 +2463,15 @@
               <span id="scm-crosshair-hint">長按圖表 0.3 秒出現對齊線並左右滑動；點「查價」開詳細框</span>
               <button id="scm-crosshair-lock-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500 shrink-0">📋 查價</button>
             </div>
+          </div>
+
+          <!-- Muse 風格可收合：2x2 技術指標摘要卡 + 近5日多空反轉信號診斷 -->
+          <div id="scm-muse-diag-card" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 text-xs space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div id="scm-muse-diag-header" class="font-bold text-slate-700 dark:text-slate-200 flex flex-wrap items-center gap-1.5">📊 技術摘要與多空反轉診斷</div>
+              <button id="scm-muse-diag-toggle" type="button" class="px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-500 hover:text-teal-600 dark:text-slate-400 dark:hover:text-teal-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0">收起 ▲</button>
+            </div>
+            <div id="scm-muse-diag-body" class="space-y-2.5"></div>
           </div>
 
           <!-- #2 近期訊號與歷史 5 日勝率統計（移至雙副圖下方，確保K線與副圖同屏對照） -->
@@ -6167,6 +6181,36 @@
       `;
     }
 
+    const scmKdZonesPlugin = {
+      id: 'scmKdZones',
+      beforeDatasetsDraw(chart) {
+        const yScale = chart.scales?.y;
+        const area = chart.chartArea;
+        if (!yScale || !area) return;
+        const ctx = chart.ctx;
+        const y100 = yScale.getPixelForValue(100);
+        const y80 = yScale.getPixelForValue(80);
+        const y20 = yScale.getPixelForValue(20);
+        const y0 = yScale.getPixelForValue(0);
+        ctx.save();
+        if (Number.isFinite(y100) && Number.isFinite(y80)) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.08)';
+          ctx.fillRect(area.left, Math.max(area.top, y100), area.right - area.left, Math.max(0, y80 - Math.max(area.top, y100)));
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+          ctx.beginPath(); ctx.moveTo(area.left, y80); ctx.lineTo(area.right, y80); ctx.stroke();
+        }
+        if (Number.isFinite(y20) && Number.isFinite(y0)) {
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+          ctx.fillRect(area.left, y20, area.right - area.left, Math.max(0, Math.min(area.bottom, y0) - y20));
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+          ctx.beginPath(); ctx.moveTo(area.left, y20); ctx.lineTo(area.right, y20); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    };
+
     const scmCrosshairPlugin = {
       id: 'scmCrosshair',
       afterDatasetsDraw(chart) {
@@ -6524,15 +6568,19 @@
         const dView = dArr.slice(viewOffset);
         const jView = kView.map((k, i) => (k != null && dView[i] != null) ? Number((3 * k - 2 * dView[i]).toFixed(2)) : null);
         registerReadout(idx => `<span class="text-amber-500">K <strong>${kView[idx] ?? '--'}</strong></span><span class="text-blue-400">D <strong>${dView[idx] ?? '--'}</strong></span>${ind === 'kdj' ? `<span class="text-purple-400">J <strong>${jView[idx] ?? '--'}</strong></span>` : ''}`);
+        const gcPts = kView.map((k, i) => (i > 0 && k != null && dView[i] != null && kView[i - 1] != null && dView[i - 1] != null && kView[i - 1] <= dView[i - 1] && k > dView[i]) ? k : null);
+        const dcPts = kView.map((k, i) => (i > 0 && k != null && dView[i] != null && kView[i - 1] != null && dView[i - 1] != null && kView[i - 1] >= dView[i - 1] && k < dView[i]) ? k : null);
         const ds = [
           { label: 'K(9)', data: kView, borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0, tension: 0.2 },
-          { label: 'D(9)', data: dView, borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0, tension: 0.2 }
+          { label: 'D(9)', data: dView, borderColor: '#3B82F6', borderWidth: 1.5, pointRadius: 0, tension: 0.2 },
+          { label: '黃金交叉', data: gcPts, showLine: false, pointRadius: 3.3, pointBackgroundColor: '#EF4444', pointBorderColor: '#FFFFFF', pointBorderWidth: 0.8 },
+          { label: '死亡交叉', data: dcPts, showLine: false, pointRadius: 3.3, pointBackgroundColor: '#10B981', pointBorderColor: '#FFFFFF', pointBorderWidth: 0.8 }
         ];
         if (ind === 'kdj') ds.push({ label: 'J(9)', data: jView, borderColor: '#A855F7', borderWidth: 1.3, pointRadius: 0, tension: 0.2 });
         setInst(new Chart(ctx, {
           type: 'line',
           data: { labels, datasets: ds },
-          plugins: [scmCrosshairPlugin],
+          plugins: [scmKdZonesPlugin, scmCrosshairPlugin],
           options: commonOpts(null, ind === 'kd' ? { min: 0, max: 100 } : {})
         }));
       } else if (ind === 'macd') {
@@ -6541,13 +6589,17 @@
         const deaView = dea.slice(viewOffset);
         const oscView = osc.slice(viewOffset);
         registerReadout(idx => `<span class="text-amber-500">DIF <strong>${difView[idx] ?? '--'}</strong></span><span class="text-blue-400">MACD <strong>${deaView[idx] ?? '--'}</strong></span><span>OSC <strong>${oscView[idx] ?? '--'}</strong></span>`);
+        const macdGc = difView.map((v, i) => (i > 0 && v != null && deaView[i] != null && difView[i - 1] != null && deaView[i - 1] != null && difView[i - 1] <= deaView[i - 1] && v > deaView[i]) ? v : null);
+        const macdDc = difView.map((v, i) => (i > 0 && v != null && deaView[i] != null && difView[i - 1] != null && deaView[i - 1] != null && difView[i - 1] >= deaView[i - 1] && v < deaView[i]) ? v : null);
         setInst(new Chart(ctx, {
           data: {
             labels,
             datasets: [
               { type: 'bar', label: 'OSC', data: oscView, backgroundColor: oscView.map(v => v >= 0 ? 'rgba(239,68,68,0.65)' : 'rgba(16,185,129,0.65)') },
               { type: 'line', label: 'DIF', data: difView, borderColor: '#F59E0B', borderWidth: 1.4, pointRadius: 0 },
-              { type: 'line', label: 'MACD', data: deaView, borderColor: '#3B82F6', borderWidth: 1.4, pointRadius: 0 }
+              { type: 'line', label: 'MACD', data: deaView, borderColor: '#3B82F6', borderWidth: 1.4, pointRadius: 0 },
+              { type: 'line', label: '黃金交叉', data: macdGc, showLine: false, pointRadius: 3.3, pointBackgroundColor: '#EF4444', pointBorderColor: '#FFFFFF', pointBorderWidth: 0.8 },
+              { type: 'line', label: '死亡交叉', data: macdDc, showLine: false, pointRadius: 3.3, pointBackgroundColor: '#10B981', pointBorderColor: '#FFFFFF', pointBorderWidth: 0.8 }
             ]
           },
           plugins: [scmCrosshairPlugin],
@@ -6638,6 +6690,292 @@
       scmLastViewOffset = viewOffset || 0;
       renderSingleSubChart(1, scmSubInd, viewSeries || [], viewOffset || 0, fullSeries || []);
       renderSingleSubChart(2, scmSubInd2, viewSeries || [], viewOffset || 0, fullSeries || []);
+    }
+
+    window.__scmNewsCache = window.__scmNewsCache || {};
+    function renderScmMuseInsights(sym, name, fullSeries, divEvents) {
+      const sigEl = document.getElementById('scm-signal-badges');
+      const r60El = document.getElementById('scm-range60-bar');
+      const dnEl = document.getElementById('scm-div-news-strip');
+      const cardEl = document.getElementById('scm-muse-diag-card');
+      const hdrEl = document.getElementById('scm-muse-diag-header');
+      const bodyEl = document.getElementById('scm-muse-diag-body');
+      const showAll = scmActiveTab === 'ma' && Array.isArray(fullSeries) && fullSeries.length >= 20;
+      [sigEl, r60El, dnEl, cardEl].forEach(el => { if (el) el.classList.toggle('hidden', !showAll); });
+      if (!showAll) return;
+
+      const closes = fullSeries.map(d => d.close);
+      const n = closes.length;
+      const last = fullSeries[n - 1];
+      const lastC = last.close;
+      const ma5Arr = calcSmaSeries(closes, 5);
+      const ma20Arr = calcSmaSeries(closes, 20);
+      const ma60Arr = calcSmaSeries(closes, 60);
+      const { kArr, dArr } = calcKdSeries(closes, 9);
+      const { dif, dea, osc } = calcMacdSeries(closes);
+
+      const ma5Now = ma5Arr[n - 1], ma20Now = ma20Arr[n - 1], ma60Now = ma60Arr[n - 1];
+      const kNow = kArr[n - 1], dNow = dArr[n - 1];
+      const difNow = dif[n - 1], deaNow = dea[n - 1], oscNow = osc[n - 1];
+      const bias20 = ma20Now ? Number((((lastC - ma20Now) / ma20Now) * 100).toFixed(1)) : null;
+
+      // 近 5 個交易日多空反轉條件掃描（7 大技術條件）
+      const bullConds = [];
+      const bearConds = [];
+      const scanStart = Math.max(2, n - 5);
+      for (let i = n - 1; i >= scanStart; i--) {
+        const dt = String(fullSeries[i].date || '').slice(5);
+        // 1. MACD 黃金/死亡交叉
+        if (dif[i] != null && dea[i] != null && dif[i - 1] != null && dea[i - 1] != null) {
+          if (dif[i - 1] <= dea[i - 1] && dif[i] > dea[i]) {
+            bullConds.push(`${dt} MACD黃金交叉：DIF 上穿訊號線（${dif[i] >= 0 ? '零軸上方' : '零軸下方'}）`);
+          } else if (dif[i - 1] >= dea[i - 1] && dif[i] < dea[i]) {
+            bearConds.push(`${dt} MACD死亡交叉：DIF 下穿訊號線（${dif[i] >= 0 ? '零軸上方' : '零軸下方'}）`);
+          }
+        }
+        // 2. KD 低檔黃金交叉 / 高檔死亡交叉
+        if (kArr[i] != null && dArr[i] != null && kArr[i - 1] != null && dArr[i - 1] != null) {
+          if (kArr[i - 1] <= dArr[i - 1] && kArr[i] > dArr[i] && kArr[i] < 50) {
+            bullConds.push(`${dt} KD低檔黃金交叉：K 上穿 D（K=${kArr[i].toFixed(1)}）`);
+          } else if (kArr[i - 1] >= dArr[i - 1] && kArr[i] < dArr[i] && kArr[i] > 50) {
+            bearConds.push(`${dt} KD高檔死亡交叉：K 下穿 D（K=${kArr[i].toFixed(1)}）`);
+          }
+        }
+        // 3. 收盤站上 / 跌破 MA20
+        if (ma20Arr[i] != null && ma20Arr[i - 1] != null) {
+          if (closes[i - 1] < ma20Arr[i - 1] && closes[i] >= ma20Arr[i]) {
+            bullConds.push(`${dt} 收盤站上 MA20（收 ${closes[i].toFixed(2)} ≥ MA20 ${ma20Arr[i].toFixed(2)}）`);
+          } else if (closes[i - 1] > ma20Arr[i - 1] && closes[i] <= ma20Arr[i]) {
+            bearConds.push(`${dt} 收盤跌破 MA20（收 ${closes[i].toFixed(2)} < MA20 ${ma20Arr[i].toFixed(2)}）`);
+          }
+        }
+        // 4. MA5 與 MA20 交叉
+        if (ma5Arr[i] != null && ma20Arr[i] != null && ma5Arr[i - 1] != null && ma20Arr[i - 1] != null) {
+          if (ma5Arr[i - 1] <= ma20Arr[i - 1] && ma5Arr[i] > ma20Arr[i]) {
+            bullConds.push(`${dt} MA5 上穿 MA20（短均線轉強）`);
+          } else if (ma5Arr[i - 1] >= ma20Arr[i - 1] && ma5Arr[i] < ma20Arr[i]) {
+            bearConds.push(`${dt} MA5 下穿 MA20（短均線轉弱）`);
+          }
+        }
+        // 5. KD 超賣回升 / 超買回落
+        if (kArr[i] != null && kArr[i - 1] != null) {
+          if (kArr[i - 1] <= 20 && kArr[i] > kArr[i - 1]) {
+            bullConds.push(`${dt} KD超賣回升（K 由 ${kArr[i - 1].toFixed(1)} 回升至 ${kArr[i].toFixed(1)}）`);
+          } else if (kArr[i - 1] >= 80 && kArr[i] < kArr[i - 1]) {
+            bearConds.push(`${dt} KD超買回落（K 由 ${kArr[i - 1].toFixed(1)} 回落至 ${kArr[i].toFixed(1)}）`);
+          }
+        }
+      }
+      // 6. MACD 柱狀圖連續收斂（近 3 日）
+      if (n >= 4 && osc[n - 1] != null && osc[n - 2] != null && osc[n - 3] != null) {
+        const dtNow = String(last.date || '').slice(5);
+        if (osc[n - 1] < 0 && osc[n - 2] < 0 && osc[n - 3] < 0 && osc[n - 1] > osc[n - 2] && osc[n - 2] > osc[n - 3]) {
+          bullConds.push(`${dtNow} MACD綠柱連續收斂（空方力道減弱）`);
+        } else if (osc[n - 1] > 0 && osc[n - 2] > 0 && osc[n - 3] > 0 && osc[n - 1] < osc[n - 2] && osc[n - 2] < osc[n - 3]) {
+          bearConds.push(`${dtNow} MACD紅柱連續收斂（多方動能減弱）`);
+        }
+      }
+      // 7. MACD 簡易底背離 / 頂背離（近 5 日 vs 前 15 日）
+      if (n >= 22) {
+        const prevWinC = closes.slice(n - 20, n - 5);
+        const prevWinD = dif.slice(n - 20, n - 5).filter(v => v != null);
+        const recWinC = closes.slice(n - 5);
+        const recWinD = dif.slice(n - 5).filter(v => v != null);
+        if (prevWinD.length && recWinD.length) {
+          const dtNow = String(last.date || '').slice(5);
+          if (Math.min(...recWinC) < Math.min(...prevWinC) && Math.min(...recWinD) > Math.min(...prevWinD)) {
+            bullConds.push(`${dtNow} MACD底背離（股價破近15日低點但 DIF 未破低）`);
+          }
+          if (Math.max(...recWinC) > Math.max(...prevWinC) && Math.max(...recWinD) < Math.max(...prevWinD)) {
+            bearConds.push(`${dtNow} MACD頂背離（股價創近15日高點但 DIF 未創高）`);
+          }
+        }
+      }
+
+      // 綜合多空判定
+      let score = 0;
+      if (ma20Now) score += lastC >= ma20Now ? 1 : -1;
+      if (ma60Now) score += lastC >= ma60Now ? 1 : -1;
+      if (oscNow != null) score += oscNow >= 0 ? 1 : -1;
+      if (kNow != null && dNow != null) score += kNow >= dNow ? 1 : -1;
+      const overallTxt = score >= 2 ? '綜合 偏多' : (score <= -2 ? '綜合 偏空' : '綜合 盤整');
+      const overallCls = score >= 2
+        ? 'border-red-400/70 text-red-500 bg-red-500/10'
+        : (score <= -2 ? 'border-emerald-400/70 text-emerald-500 bg-emerald-500/10' : 'border-slate-400/60 text-slate-500 dark:text-slate-300 bg-slate-500/10');
+
+      const bCnt = bullConds.length, sCnt = bearConds.length;
+      let revBadgeHtml = '';
+      let revTitleHtml = '<span class="text-slate-400">無明顯反轉信號</span>';
+      if (bCnt >= 2 && bCnt > sCnt) {
+        revBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white">▲ 多頭反轉信號 (多${bCnt}・空${sCnt})</span>`;
+        revTitleHtml = '<span class="text-red-500 font-bold">▲ 多頭反轉信號</span>';
+      } else if (sCnt >= 2 && sCnt > bCnt) {
+        revBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white">▼ 空頭反轉信號 (多${bCnt}・空${sCnt})</span>`;
+        revTitleHtml = '<span class="text-emerald-500 font-bold">▼ 空頭反轉信號</span>';
+      } else if (bCnt === 1 && sCnt === 0) {
+        revBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-500 border border-red-400/50">▲ 多頭初步跡象 (多1・空0)</span>`;
+        revTitleHtml = '<span class="text-red-500 font-bold">▲ 多頭初步跡象</span>';
+      } else if (sCnt === 1 && bCnt === 0) {
+        revBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-400/50">▼ 空頭初步跡象 (多0・空1)</span>`;
+        revTitleHtml = '<span class="text-emerald-500 font-bold">▼ 空頭初步跡象</span>';
+      }
+
+      // 均線排列 & KD 狀態
+      let maOrderHtml = '';
+      if (ma5Now && ma20Now && ma60Now) {
+        if (ma5Now > ma20Now && ma20Now > ma60Now) {
+          maOrderHtml = '<span class="px-2 py-0.5 rounded-full border border-red-300/70 dark:border-red-500/40 text-red-500 bg-red-500/5">多頭排列</span>';
+        } else if (ma5Now < ma20Now && ma20Now < ma60Now) {
+          maOrderHtml = '<span class="px-2 py-0.5 rounded-full border border-emerald-300/70 dark:border-emerald-500/40 text-emerald-500 bg-emerald-500/5">空頭排列</span>';
+        } else {
+          maOrderHtml = '<span class="px-2 py-0.5 rounded-full border border-slate-300/70 dark:border-slate-600 text-slate-500 dark:text-slate-300">均線糾結</span>';
+        }
+      }
+      let kdZoneHtml = '';
+      if (kNow != null) {
+        if (kNow <= 20) kdZoneHtml = '<span class="px-2 py-0.5 rounded-full border border-emerald-400/70 text-emerald-500 bg-emerald-500/10">KD超賣區</span>';
+        else if (kNow >= 80) kdZoneHtml = '<span class="px-2 py-0.5 rounded-full border border-red-400/70 text-red-500 bg-red-500/10">KD超買區</span>';
+      }
+
+      // 除息資訊（整合 liveUpcomingDivs 與 divEvents）
+      const todayIso = toLocalIso(new Date());
+      const allDivs = [];
+      (divEvents || []).forEach(ev => {
+        if (ev?.exDate) allDivs.push({ exDate: String(ev.exDate).slice(0, 10), cash: Number(ev.cashPerShare || 0) });
+      });
+      (typeof liveUpcomingDivs !== 'undefined' && Array.isArray(liveUpcomingDivs) ? liveUpcomingDivs : [])
+        .filter(ev => ev.symbol === sym && ev.exDate)
+        .forEach(ev => {
+          const d = String(ev.exDate).slice(0, 10);
+          if (!allDivs.some(x => x.exDate === d)) allDivs.push({ exDate: d, cash: Number(ev.cashPerShare || 0) });
+        });
+      allDivs.sort((a, b) => a.exDate.localeCompare(b.exDate));
+      const nextDiv = allDivs.find(d => d.exDate >= todayIso) || null;
+      const prevDiv = allDivs.filter(d => d.exDate < todayIso).slice(-1)[0] || null;
+      const divBadgeHtml = nextDiv
+        ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/90 text-white">除息 ${nextDiv.exDate.slice(5).replace('-', '/')}</span>`
+        : '';
+
+      if (sigEl) {
+        sigEl.innerHTML = [
+          `<span class="px-2 py-0.5 rounded-full border ${overallCls}">${overallTxt}</span>`,
+          revBadgeHtml,
+          divBadgeHtml,
+          maOrderHtml,
+          kdZoneHtml
+        ].filter(Boolean).join('');
+      }
+
+      // 60 日高低位階條
+      const recent60 = fullSeries.slice(-60);
+      const low60 = Math.min(...recent60.map(d => typeof d.low === 'number' ? d.low : d.close));
+      const high60 = Math.max(...recent60.map(d => typeof d.high === 'number' ? d.high : d.close));
+      const pct60 = high60 > low60 ? Math.max(0, Math.min(100, ((lastC - low60) / (high60 - low60)) * 100)) : 50;
+      const dotCls = pct60 <= 30 ? 'bg-emerald-500' : (pct60 >= 75 ? 'bg-red-500' : 'bg-teal-500');
+      if (r60El) {
+        r60El.innerHTML = `
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span>60日最低 <strong class="text-emerald-500">${low60.toFixed(2)}</strong></span>
+            <span class="text-[10px]">位階 ${Math.round(pct60)}%</span>
+            <span>60日最高 <strong class="text-red-500">${high60.toFixed(2)}</strong></span>
+          </div>
+          <div class="relative h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/80">
+            <div class="absolute top-0 left-0 h-1.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-red-500 opacity-50" style="width:${pct60.toFixed(1)}%"></div>
+            <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full ${dotCls} ring-2 ring-white dark:ring-slate-900 shadow" style="left:${pct60.toFixed(1)}%"></span>
+          </div>
+        `;
+      }
+
+      // 除息倒數 + 1 行最新個股新聞
+      const renderDivNews = newsItem => {
+        if (!dnEl) return;
+        const rows = [];
+        if (nextDiv) {
+          const daysLeft = Math.max(0, Math.round((new Date(nextDiv.exDate + 'T00:00:00') - new Date(todayIso + 'T00:00:00')) / 86400000));
+          const cashStr = nextDiv.cash > 0 ? `，現金股利 <strong>${nextDiv.cash}</strong> 元` : '（金額待公告）';
+          rows.push(`<div class="text-slate-700 dark:text-slate-200 font-medium">📅 下次除息 <strong>${nextDiv.exDate.replace(/-/g, '/')}</strong>（還有 <strong>${daysLeft}</strong> 天）${cashStr}</div>`);
+        }
+        if (prevDiv) {
+          rows.push(`<div class="text-slate-400">前次除息 ${prevDiv.exDate.replace(/-/g, '/')}${prevDiv.cash > 0 ? `，現金股利 ${prevDiv.cash} 元` : ''}</div>`);
+        }
+        if (newsItem && newsItem.title) {
+          const safeLink = safeHttpUrl(newsItem.link);
+          const timeTag = newsItem.date ? `<span class="text-slate-400 shrink-0 ml-1">${escapeHtmlSimple(newsItem.date)}</span>` : '';
+          rows.push(`<a href="${escapeHtmlSimple(safeLink)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300 hover:text-teal-500 transition-colors pt-0.5"><span class="truncate">📰 ${escapeHtmlSimple(newsItem.title)}</span>${timeTag}</a>`);
+        }
+        if (rows.length === 0) {
+          dnEl.classList.add('hidden');
+        } else {
+          dnEl.classList.remove('hidden');
+          dnEl.innerHTML = rows.join('');
+        }
+      };
+
+      const cachedNews = window.__scmNewsCache[sym];
+      if (cachedNews && Date.now() - cachedNews.ts < 600000) {
+        renderDivNews(cachedNews.item);
+      } else {
+        renderDivNews(null);
+        if (window.location.protocol.startsWith('http') && !/^\^/.test(sym)) {
+          fetch('/api/news?q=' + encodeURIComponent(`${sym} ${name || ''}`.trim()))
+            .then(r => r.ok ? r.json() : null)
+            .then(j => {
+              const first = Array.isArray(j?.items) && j.items.length > 0 ? j.items[0] : null;
+              window.__scmNewsCache[sym] = { ts: Date.now(), item: first };
+              if (scmCurrentContext?.sym === sym && scmActiveTab === 'ma') renderDivNews(first);
+            })
+            .catch(() => {});
+        }
+      }
+
+      // 2x2 技術指標摘要卡 + 近 5 日多空反轉信號診斷卡
+      if (hdrEl) {
+        hdrEl.innerHTML = `<span>📊 反轉信號：</span>${revTitleHtml}<span class="text-[11px] font-normal text-slate-400">多${bCnt}・空${sCnt} (近5日)</span>`;
+      }
+      if (bodyEl) {
+        const oscCls = (oscNow || 0) >= 0 ? 'text-red-500' : 'text-emerald-500';
+        const kdState = kNow == null ? '--' : (kNow <= 20 ? '偏空（低檔）' : (kNow >= 80 ? '偏多（高檔）' : (kNow >= dNow ? '偏多' : '偏空')));
+        const kdCls = (kNow != null && dNow != null && kNow >= dNow) ? 'text-red-500' : 'text-emerald-500';
+        const biasStr = bias20 !== null ? `乖離 ${bias20 >= 0 ? '+' : ''}${bias20}%` : '--';
+
+        bodyEl.innerHTML = `
+          <div class="grid grid-cols-2 gap-2 tabular-nums">
+            <div class="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 p-2.5 space-y-0.5">
+              <div class="text-[11px] text-slate-400">MACD 柱狀圖</div>
+              <div class="text-sm font-bold ${oscCls}">${oscNow != null ? (oscNow >= 0 ? '+' : '') + oscNow.toFixed(2) : '--'}</div>
+              <div class="text-[11px] ${oscCls}">${oscNow == null ? '--' : (oscNow >= 0 ? '偏多' : '偏空')}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 p-2.5 space-y-0.5">
+              <div class="text-[11px] text-slate-400">DIF / MACD</div>
+              <div class="text-sm font-bold text-slate-800 dark:text-slate-100">${difNow != null ? difNow.toFixed(2) : '--'} / ${deaNow != null ? deaNow.toFixed(2) : '--'}</div>
+              <div class="text-[11px] text-slate-400">快線 / 訊號線</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 p-2.5 space-y-0.5">
+              <div class="text-[11px] text-slate-400">KD 值 (9,3,3)</div>
+              <div class="text-sm font-bold text-slate-800 dark:text-slate-100">K ${kNow != null ? kNow.toFixed(1) : '--'} · D ${dNow != null ? dNow.toFixed(1) : '--'}</div>
+              <div class="text-[11px] ${kdCls}">${kdState}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 p-2.5 space-y-0.5">
+              <div class="text-[11px] text-slate-400">移動平均線</div>
+              <div class="text-sm font-bold text-slate-800 dark:text-slate-100">MA20 ${ma20Now != null ? ma20Now.toFixed(2) : '--'}</div>
+              <div class="text-[11px] text-slate-400">MA60 ${ma60Now != null ? ma60Now.toFixed(2) : '--'} · ${biasStr}</div>
+            </div>
+          </div>
+          <div class="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 p-2.5 space-y-2 text-[11px]">
+            <div class="space-y-1">
+              <div class="font-bold text-red-500">▲ 多頭反轉條件</div>
+              ${bullConds.length ? `<ul class="list-disc pl-4 space-y-0.5 text-slate-700 dark:text-slate-200">${bullConds.map(c => `<li>${escapeHtmlSimple(c)}</li>`).join('')}</ul>` : '<div class="text-slate-400">目前未出現</div>'}
+            </div>
+            <div class="space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+              <div class="font-bold text-emerald-500">▼ 空頭反轉條件</div>
+              ${bearConds.length ? `<ul class="list-disc pl-4 space-y-0.5 text-slate-700 dark:text-slate-200">${bearConds.map(c => `<li>${escapeHtmlSimple(c)}</li>`).join('')}</ul>` : '<div class="text-slate-400">目前未出現</div>'}
+            </div>
+            <div class="text-[10px] leading-relaxed text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+              判斷方式：近 5 個交易日內的 MACD 黃金／死亡交叉、KD 低檔金叉／高檔死叉、MACD 底／頂背離、站上／跌破 MA20、MA5/20 交叉、MACD 柱狀收斂與 KD 超賣回升／超買回落。2 項以上且多於對方標為反轉信號，1 項為初步跡象。僅為技術指標整理，非買賣建議。
+            </div>
+          </div>
+        `;
+      }
     }
 
     function renderScmAiChatLog(sym) {
@@ -6870,6 +7208,11 @@
       if (rangeBarEl) rangeBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
       if (techStripEl) techStripEl.classList.toggle('hidden', scmActiveTab !== 'ma');
       if (ohlcBarEl) ohlcBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
+      if (scmActiveTab !== 'ma') {
+        ['scm-signal-badges', 'scm-range60-bar', 'scm-div-news-strip', 'scm-muse-diag-card'].forEach(id => {
+          document.getElementById(id)?.classList.add('hidden');
+        });
+      }
       const chBarEl = document.getElementById('scm-crosshair-bar');
       if (chBarEl) chBarEl.classList.toggle('hidden', scmActiveTab !== 'ma' || scmChartRange === '1D');
 
@@ -6978,6 +7321,7 @@
           const sd = Math.sqrt(sl.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / 20);
           return Number((mean - 2 * sd).toFixed(2));
         });
+        renderScmMuseInsights(sym, name, fullSeries, scmCurrentContext.divEvents);
         renderScmPatternStats(fullSeries, closes, ma20All, bbUpperAll, bbLowerAll);
 
         const fmtMaDir = (arr, i) => {
@@ -12546,6 +12890,14 @@
         setScmCrosshairLock(!scmCrosshairLock);
       });
       bindScmCrosshairDrag();
+      document.getElementById('scm-muse-diag-toggle')?.addEventListener('click', () => {
+        const body = document.getElementById('scm-muse-diag-body');
+        const btn = document.getElementById('scm-muse-diag-toggle');
+        if (!body || !btn) return;
+        const willHide = !body.classList.contains('hidden');
+        body.classList.toggle('hidden', willHide);
+        btn.textContent = willHide ? '展開 ▼' : '收起 ▲';
+      });
 
       // #1 個股一鍵 AI 買賣評估
       const scmEvalBtn = document.getElementById('scm-ai-eval-btn');
