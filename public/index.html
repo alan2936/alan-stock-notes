@@ -2376,7 +2376,7 @@
               </div>
             </div>
             <div id="scm-range-bar" class="flex items-center justify-between gap-2 text-[11px]">
-              <div class="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+              <div class="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 whitespace-nowrap">
                 <button type="button" data-scm-range="1D" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">盤中</button>
                 <button type="button" data-scm-range="1M" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">1M</button>
                 <button type="button" data-scm-range="3M" class="scm-range-btn px-2 py-1 rounded-md bg-teal-600 text-white font-semibold">3M</button>
@@ -2384,10 +2384,7 @@
                 <button type="button" data-scm-range="1Y" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">1Y</button>
                 <button type="button" data-scm-range="ALL" class="scm-range-btn px-2 py-1 rounded-md text-slate-500 font-medium">全部</button>
               </div>
-              <div class="inline-flex items-center gap-1.5 shrink-0">
-                <button id="scm-crosshair-lock-btn" type="button" title="開啟後可在圖表上按住左右滑動查價，不會誤觸頁面上下捲動" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500">⌖ 查價</button>
-                <button id="scm-fs-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:border-teal-500">⤢ 橫向全螢幕</button>
-              </div>
+              <button id="scm-fs-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:border-teal-500 shrink-0 whitespace-nowrap">⤢ 橫向全螢幕</button>
             </div>
             <div id="scm-ohlc-bar" class="hidden text-[11px] font-medium tabular-nums flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-slate-500 dark:text-slate-300"></div>
             <div class="scm-canvas-box relative h-56 sm:h-64">
@@ -2456,6 +2453,10 @@
               <div id="scm-subchart2-canvas-box" class="relative h-24">
                 <canvas id="stock-tech-subchart-2"></canvas>
               </div>
+            </div>
+            <div id="scm-crosshair-bar" class="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
+              <span id="scm-crosshair-hint">點右側「查價」可鎖定畫面左右滑動對照</span>
+              <button id="scm-crosshair-lock-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500 shrink-0">⌖ 查價</button>
             </div>
           </div>
 
@@ -6217,16 +6218,42 @@
     function setScmCrosshairLock(on) {
       scmCrosshairLock = !!on;
       const btn = document.getElementById('scm-crosshair-lock-btn');
+      const hint = document.getElementById('scm-crosshair-hint');
       if (btn) {
         btn.textContent = scmCrosshairLock ? '⌖ 查價中' : '⌖ 查價';
         btn.className = scmCrosshairLock
-          ? 'px-2 py-1 rounded-lg border border-amber-500 bg-amber-500 text-white font-semibold shadow-sm'
-          : 'px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500';
+          ? 'px-2.5 py-1 rounded-lg border border-amber-500 bg-amber-500 text-white font-semibold shadow-sm shrink-0'
+          : 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500 shrink-0';
+      }
+      if (hint) {
+        hint.textContent = scmCrosshairLock
+          ? '查價中：按住圖表左右滑動，再點一次解除'
+          : '點右側「查價」可鎖定畫面左右滑動對照';
       }
       ['stock-kline-chart', 'stock-tech-subchart', 'stock-tech-subchart-2'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.touchAction = scmCrosshairLock ? 'none' : '';
       });
+      if (scmActiveTab === 'ma' && scmChartRange !== '1D' && scmLastViewSeries.length > 0) {
+        if (scmCrosshairLock) {
+          const targetIdx = (scmSyncHoverIndex !== null && scmSyncHoverIndex >= 0 && scmSyncHoverIndex < scmLastViewSeries.length)
+            ? scmSyncHoverIndex
+            : scmLastViewSeries.length - 1;
+          scmSyncHoverIndex = null;
+          syncScmCrosshair(targetIdx);
+        } else {
+          scmSyncHoverIndex = null;
+          const lastIdx = scmLastViewSeries.length - 1;
+          if (typeof scmSyncCallbacks.main === 'function') scmSyncCallbacks.main(lastIdx);
+          if (typeof scmSyncCallbacks.sub1 === 'function') scmSyncCallbacks.sub1(lastIdx);
+          if (typeof scmSyncCallbacks.sub2 === 'function') scmSyncCallbacks.sub2(lastIdx);
+          if (stockKlineChart) stockKlineChart.draw();
+          if (stockTechSubChart) stockTechSubChart.draw();
+          if (stockTechSubChart2) stockTechSubChart2.draw();
+        }
+      } else {
+        scmSyncHoverIndex = null;
+      }
     }
 
     function bindScmCrosshairDrag() {
@@ -6345,8 +6372,8 @@
         maintainAspectRatio: false,
         animation: false,
         interaction: { mode: 'index', intersect: false },
-        onHover: (_, active) => { if (active && active.length > 0) syncScmCrosshair(active[0].index); },
-        onClick: (_, active) => { if (active && active.length > 0) syncScmCrosshair(active[0].index); },
+        onHover: (_, active) => { if (scmCrosshairLock && active && active.length > 0) syncScmCrosshair(active[0].index); },
+        onClick: (_, active) => { if (scmCrosshairLock && active && active.length > 0) syncScmCrosshair(active[0].index); },
         plugins: { legend: { display: false }, tooltip: subTooltip },
         scales: {
           x: { display: !isSlot1, grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 9 } } },
@@ -6543,6 +6570,8 @@
       const patStatsEl = document.getElementById('scm-pattern-stats');
       if (patStatsEl) patStatsEl.classList.add('hidden');
       if (techStripEl) techStripEl.classList.add('hidden');
+      const chBar1d = document.getElementById('scm-crosshair-bar');
+      if (chBar1d) chBar1d.classList.add('hidden');
       if (maBadgesEl) {
         maBadgesEl.innerHTML = '<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">紅/綠 現價</span><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">白線 均價線</span><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-medium">虛線 昨收</span>';
       }
@@ -6725,6 +6754,8 @@
       if (rangeBarEl) rangeBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
       if (techStripEl) techStripEl.classList.toggle('hidden', scmActiveTab !== 'ma');
       if (ohlcBarEl) ohlcBarEl.classList.toggle('hidden', scmActiveTab !== 'ma');
+      const chBarEl = document.getElementById('scm-crosshair-bar');
+      if (chBarEl) chBarEl.classList.toggle('hidden', scmActiveTab !== 'ma' || scmChartRange === '1D');
 
       if (scmActiveTab === 'ma' && scmChartRange === '1D') {
         zoneBadge.classList.add('hidden');
@@ -6833,6 +6864,13 @@
         });
         renderScmPatternStats(fullSeries, closes, ma20All, bbUpperAll, bbLowerAll);
 
+        const fmtMaDir = (arr, i) => {
+          const cur = arr[i];
+          if (cur === null || cur === undefined) return '--';
+          const prev = i > 0 ? arr[i - 1] : null;
+          const arrow = (prev !== null && prev !== undefined) ? (cur > prev ? '↑' : (cur < prev ? '↓' : '')) : '';
+          return `${cur}${arrow}`;
+        };
         const updateOhlcBar = idx => {
           if (!ohlcBarEl || !viewSeries.length) return;
           const i = idx >= 0 && idx < viewSeries.length ? idx : viewSeries.length - 1;
@@ -6843,6 +6881,9 @@
           const lo = typeof pt.low === 'number' ? pt.low : Math.min(op, pt.close);
           const chgPct = prevC > 0 ? ((pt.close - prevC) / prevC) * 100 : 0;
           const cCls = pt.close >= op ? 'text-red-500' : 'text-emerald-500';
+          const noteHtml = pointNotes[i]
+            ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 font-semibold">${escapeHtmlSimple(pointNotes[i])}</span>`
+            : '';
           ohlcBarEl.innerHTML = `
             <span class="text-slate-400">${pt.date.slice(5)}</span>
             <span>開 <strong>${op.toFixed(2)}</strong></span>
@@ -6850,7 +6891,17 @@
             <span>低 <strong class="text-emerald-400">${lo.toFixed(2)}</strong></span>
             <span>收 <strong class="${cCls}">${pt.close.toFixed(2)}</strong></span>
             <span class="font-bold ${cCls}">${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%</span>
+            ${noteHtml}
           `;
+          if (techStripEl) {
+            techStripEl.innerHTML = [
+              `<span class="text-amber-500">MA5 ${fmtMaDir(ma5, i)}</span>`,
+              `<span class="text-blue-400">MA20 ${fmtMaDir(ma20, i)}</span>`,
+              `<span class="text-purple-400">MA60 ${fmtMaDir(ma60, i)}</span>`,
+              fmtDeduct(20, deduct20),
+              fmtDeduct(60, deduct60)
+            ].filter(Boolean).join('');
+          }
         };
         updateOhlcBar(viewSeries.length - 1);
 
@@ -7043,7 +7094,7 @@
           }
         );
 
-        scmSyncHoverIndex = viewSeries.length - 1;
+        scmSyncHoverIndex = scmCrosshairLock ? viewSeries.length - 1 : null;
         scmSyncCallbacks.main = updateOhlcBar;
         renderScmSubChart(viewSeries, offset, fullSeries);
         stockKlineChart = new Chart(ctx, {
@@ -7059,34 +7110,14 @@
             animation: false,
             interaction: { mode: 'index', intersect: false },
             onHover: (_, active) => {
-              if (active && active.length > 0) syncScmCrosshair(active[0].index);
+              if (scmCrosshairLock && active && active.length > 0) syncScmCrosshair(active[0].index);
             },
             onClick: (_, active) => {
-              if (active && active.length > 0) syncScmCrosshair(active[0].index);
+              if (scmCrosshairLock && active && active.length > 0) syncScmCrosshair(active[0].index);
             },
             plugins: {
               legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  title: items => viewSeries[items[0].dataIndex]?.date || '',
-                  beforeBody: items => {
-                    const idx = items[0]?.dataIndex;
-                    const pt = viewSeries[idx];
-                    if (!pt) return [];
-                    const op = typeof pt.open === 'number' ? pt.open : pt.close;
-                    const hi = typeof pt.high === 'number' ? pt.high : pt.close;
-                    const lo = typeof pt.low === 'number' ? pt.low : pt.close;
-                    return [`開 ${op.toFixed(2)} · 高 ${hi.toFixed(2)} · 低 ${lo.toFixed(2)} · 收 ${pt.close.toFixed(2)}`];
-                  },
-                  afterBody: items => {
-                    const idx = items[0]?.dataIndex;
-                    const out = [];
-                    if (eventMarkers[idx]) out.push('★ 事件: ' + eventMarkers[idx].label);
-                    if (pointNotes[idx]) out.push('● 交易紀錄: ' + pointNotes[idx]);
-                    return out;
-                  }
-                }
-              }
+              tooltip: { enabled: false }
             },
             scales: {
               x: { display: false, grid: { display: false } },
