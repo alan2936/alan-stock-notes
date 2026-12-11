@@ -2455,8 +2455,8 @@
               </div>
             </div>
             <div id="scm-crosshair-bar" class="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
-              <span id="scm-crosshair-hint">點右側「查價」可鎖定畫面左右滑動對照</span>
-              <button id="scm-crosshair-lock-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500 shrink-0">⌖ 查價</button>
+              <span id="scm-crosshair-hint">長按圖表 0.3 秒出現對齊線並左右滑動；點「查價」開詳細框</span>
+              <button id="scm-crosshair-lock-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500 shrink-0">📋 查價</button>
             </div>
           </div>
 
@@ -6172,84 +6172,145 @@
       afterDatasetsDraw(chart) {
         if (scmSyncHoverIndex === null || scmSyncHoverIndex === undefined) return;
         const xScale = chart.scales.x;
-        const { top, bottom } = chart.chartArea || {};
+        const yScale = chart.scales.y;
+        const { top, bottom, left, right } = chart.chartArea || {};
         const labels = chart.data?.labels || [];
         if (!xScale || top === undefined || bottom === undefined) return;
         if (scmSyncHoverIndex < 0 || scmSyncHoverIndex >= labels.length) return;
         const x = xScale.getPixelForValue(scmSyncHoverIndex);
         if (!Number.isFinite(x)) return;
         const ctx = chart.ctx;
+        const lineColor = state.darkMode ? 'rgba(251, 191, 36, 0.92)' : 'rgba(15, 23, 42, 0.85)';
         ctx.save();
+        // 垂直對齊線（貫穿主圖與雙副圖）
         ctx.beginPath();
         ctx.moveTo(x, top);
         ctx.lineTo(x, bottom);
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = state.darkMode ? 'rgba(226, 232, 240, 0.8)' : 'rgba(15, 23, 42, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = lineColor;
         ctx.stroke();
-        if (chart.canvas?.id === 'stock-kline-chart' && scmLastViewSeries[scmSyncHoverIndex]?.date) {
-          const dTxt = scmLastViewSeries[scmSyncHoverIndex].date.replace(/-/g, '/');
-          ctx.font = 'bold 10px system-ui, sans-serif';
-          const tw = ctx.measureText(dTxt).width + 10;
-          const bx = Math.max(chart.chartArea.left, Math.min(chart.chartArea.right - tw, x - tw / 2));
-          ctx.fillStyle = state.darkMode ? '#F8FAFC' : '#0F172A';
-          ctx.fillRect(bx, bottom - 15, tw, 15);
-          ctx.fillStyle = state.darkMode ? '#0F172A' : '#FFFFFF';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(dTxt, bx + tw / 2, bottom - 7.5);
+
+        // 主圖加畫水平收盤價虛線 + 右側價位膠囊 + 底部日期膠囊
+        if (chart.canvas?.id === 'stock-kline-chart' && scmLastViewSeries[scmSyncHoverIndex]) {
+          const pt = scmLastViewSeries[scmSyncHoverIndex];
+          if (yScale && typeof pt.close === 'number') {
+            const y = yScale.getPixelForValue(pt.close);
+            if (Number.isFinite(y) && y >= top && y <= bottom) {
+              ctx.save();
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(left, y);
+              ctx.lineTo(right, y);
+              ctx.lineWidth = 1;
+              ctx.strokeStyle = state.darkMode ? 'rgba(251, 191, 36, 0.55)' : 'rgba(15, 23, 42, 0.45)';
+              ctx.stroke();
+              ctx.restore();
+
+              const pTxt = pt.close >= 100 ? pt.close.toFixed(1) : pt.close.toFixed(2);
+              ctx.font = 'bold 9.5px system-ui, sans-serif';
+              const pw = Math.max(40, ctx.measureText(pTxt).width + 8);
+              const py = Math.max(top, Math.min(bottom - 14, y - 7));
+              ctx.fillStyle = state.darkMode ? '#FBBF24' : '#0F172A';
+              ctx.fillRect(right + 1, py, Math.min(pw, chart.width - right - 2), 14);
+              ctx.fillStyle = state.darkMode ? '#0F172A' : '#FFFFFF';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(pTxt, right + 1 + Math.min(pw, chart.width - right - 2) / 2, py + 7);
+            }
+          }
+          if (pt.date) {
+            const dTxt = pt.date.replace(/-/g, '/');
+            ctx.font = 'bold 10px system-ui, sans-serif';
+            const tw = ctx.measureText(dTxt).width + 10;
+            const bx = Math.max(left, Math.min(right - tw, x - tw / 2));
+            ctx.fillStyle = state.darkMode ? '#FBBF24' : '#0F172A';
+            ctx.fillRect(bx, bottom - 15, tw, 15);
+            ctx.fillStyle = state.darkMode ? '#0F172A' : '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(dTxt, bx + tw / 2, bottom - 7.5);
+          }
         }
         ctx.restore();
       }
     };
 
-    function syncScmCrosshair(idx) {
+    let scmCrosshairLock = false; // true = 顯示詳細查價浮動框（並允許點選查價）
+    let scmLongPressActive = false;
+
+    function syncMainTooltipToIndex(idx) {
+      if (!stockKlineChart || !stockKlineChart.tooltip) return;
+      if (scmCrosshairLock && idx !== null && idx !== undefined && idx >= 0 && idx < scmLastViewSeries.length) {
+        const activeItems = [];
+        (stockKlineChart.data?.datasets || []).forEach((ds, dIdx) => {
+          if (Array.isArray(ds.data) && ds.data[idx] !== null && ds.data[idx] !== undefined) {
+            activeItems.push({ datasetIndex: dIdx, index: idx });
+          }
+        });
+        if (activeItems.length > 0) {
+          const xPx = stockKlineChart.scales?.x?.getPixelForValue(idx) || 0;
+          const yPx = stockKlineChart.chartArea ? stockKlineChart.chartArea.top + 16 : 0;
+          stockKlineChart.tooltip.setActiveElements(activeItems, { x: xPx, y: yPx });
+        }
+      } else {
+        stockKlineChart.tooltip.setActiveElements([], { x: 0, y: 0 });
+      }
+    }
+
+    function syncScmCrosshair(idx, force = false) {
       if (idx === null || idx === undefined || idx < 0 || idx >= scmLastViewSeries.length) return;
-      if (scmSyncHoverIndex === idx) return;
+      if (!force && scmSyncHoverIndex === idx) return;
       scmSyncHoverIndex = idx;
       if (typeof scmSyncCallbacks.main === 'function') scmSyncCallbacks.main(idx);
       if (typeof scmSyncCallbacks.sub1 === 'function') scmSyncCallbacks.sub1(idx);
       if (typeof scmSyncCallbacks.sub2 === 'function') scmSyncCallbacks.sub2(idx);
+      syncMainTooltipToIndex(idx);
       if (stockKlineChart) stockKlineChart.draw();
       if (stockTechSubChart) stockTechSubChart.draw();
       if (stockTechSubChart2) stockTechSubChart2.draw();
     }
 
-    let scmCrosshairLock = false;
+    function clearScmCrosshair() {
+      scmSyncHoverIndex = null;
+      syncMainTooltipToIndex(null);
+      if (scmLastViewSeries.length > 0) {
+        const lastIdx = scmLastViewSeries.length - 1;
+        if (typeof scmSyncCallbacks.main === 'function') scmSyncCallbacks.main(lastIdx);
+        if (typeof scmSyncCallbacks.sub1 === 'function') scmSyncCallbacks.sub1(lastIdx);
+        if (typeof scmSyncCallbacks.sub2 === 'function') scmSyncCallbacks.sub2(lastIdx);
+      }
+      if (stockKlineChart) stockKlineChart.draw();
+      if (stockTechSubChart) stockTechSubChart.draw();
+      if (stockTechSubChart2) stockTechSubChart2.draw();
+    }
+
     function setScmCrosshairLock(on) {
       scmCrosshairLock = !!on;
       const btn = document.getElementById('scm-crosshair-lock-btn');
       const hint = document.getElementById('scm-crosshair-hint');
       if (btn) {
-        btn.textContent = scmCrosshairLock ? '⌖ 查價中' : '⌖ 查價';
+        btn.textContent = scmCrosshairLock ? '📋 查價中' : '📋 查價';
         btn.className = scmCrosshairLock
           ? 'px-2.5 py-1 rounded-lg border border-amber-500 bg-amber-500 text-white font-semibold shadow-sm shrink-0'
           : 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-teal-500 shrink-0';
       }
       if (hint) {
         hint.textContent = scmCrosshairLock
-          ? '查價中：按住圖表左右滑動，再點一次解除'
-          : '點右側「查價」可鎖定畫面左右滑動對照';
+          ? '詳細查價框已開啟：點選或長按滑動看完整數據'
+          : '長按圖表 0.3 秒出現對齊線並左右滑動；點「查價」開詳細框';
       }
-      ['stock-kline-chart', 'stock-tech-subchart', 'stock-tech-subchart-2'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.style.touchAction = scmCrosshairLock ? 'none' : '';
-      });
+      if (stockKlineChart && stockKlineChart.options?.plugins?.tooltip) {
+        stockKlineChart.options.plugins.tooltip.enabled = scmCrosshairLock;
+      }
       if (scmActiveTab === 'ma' && scmChartRange !== '1D' && scmLastViewSeries.length > 0) {
         if (scmCrosshairLock) {
           const targetIdx = (scmSyncHoverIndex !== null && scmSyncHoverIndex >= 0 && scmSyncHoverIndex < scmLastViewSeries.length)
             ? scmSyncHoverIndex
             : scmLastViewSeries.length - 1;
-          scmSyncHoverIndex = null;
-          syncScmCrosshair(targetIdx);
+          syncScmCrosshair(targetIdx, true);
         } else {
-          scmSyncHoverIndex = null;
-          const lastIdx = scmLastViewSeries.length - 1;
-          if (typeof scmSyncCallbacks.main === 'function') scmSyncCallbacks.main(lastIdx);
-          if (typeof scmSyncCallbacks.sub1 === 'function') scmSyncCallbacks.sub1(lastIdx);
-          if (typeof scmSyncCallbacks.sub2 === 'function') scmSyncCallbacks.sub2(lastIdx);
+          syncMainTooltipToIndex(null);
           if (stockKlineChart) stockKlineChart.draw();
-          if (stockTechSubChart) stockTechSubChart.draw();
-          if (stockTechSubChart2) stockTechSubChart2.draw();
         }
       } else {
         scmSyncHoverIndex = null;
@@ -6270,28 +6331,83 @@
         const idx = Math.max(0, Math.min(scmLastViewSeries.length - 1, Math.round(rawIdx)));
         syncScmCrosshair(idx);
       };
+
       ['stock-kline-chart', 'stock-tech-subchart', 'stock-tech-subchart-2'].forEach(id => {
         const el = document.getElementById(id);
         if (!el || el.dataset.crosshairDragBound) return;
         el.dataset.crosshairDragBound = '1';
+
+        let lpTimer = null;
+        let startX = 0, startY = 0, lastX = 0;
+        let movedBeforeTrigger = false;
+        let mouseDownActive = false;
+
+        const cancelTimer = () => {
+          if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+        };
+
         el.addEventListener('touchstart', e => {
-          if (!scmCrosshairLock || !e.touches?.length) return;
-          e.preventDefault();
-          handleClientX(el, e.touches[0].clientX);
-        }, { passive: false });
+          if (scmActiveTab !== 'ma' || scmChartRange === '1D' || !e.touches?.length) return;
+          const t = e.touches[0];
+          startX = lastX = t.clientX;
+          startY = t.clientY;
+          movedBeforeTrigger = false;
+          scmLongPressActive = false;
+          cancelTimer();
+          lpTimer = setTimeout(() => {
+            lpTimer = null;
+            scmLongPressActive = true;
+            if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+            handleClientX(el, lastX);
+          }, 320);
+        }, { passive: true });
+
         el.addEventListener('touchmove', e => {
-          if (!scmCrosshairLock || !e.touches?.length) return;
-          e.preventDefault();
-          handleClientX(el, e.touches[0].clientX);
+          if (!e.touches?.length) return;
+          const t = e.touches[0];
+          lastX = t.clientX;
+          if (scmLongPressActive) {
+            e.preventDefault();
+            handleClientX(el, t.clientX);
+          } else if (lpTimer) {
+            if (Math.hypot(t.clientX - startX, t.clientY - startY) > 10) {
+              movedBeforeTrigger = true;
+              cancelTimer();
+            }
+          }
         }, { passive: false });
-        el.addEventListener('pointermove', e => {
-          if (!scmCrosshairLock) return;
-          if (e.pointerType === 'touch') return;
+
+        const finishTouch = () => {
+          cancelTimer();
+          if (scmLongPressActive) {
+            scmLongPressActive = false;
+            return;
+          }
+          if (!movedBeforeTrigger && scmActiveTab === 'ma' && scmChartRange !== '1D') {
+            if (scmCrosshairLock) {
+              handleClientX(el, lastX);
+            } else if (scmSyncHoverIndex !== null) {
+              clearScmCrosshair();
+            }
+          }
+        };
+        el.addEventListener('touchend', finishTouch, { passive: true });
+        el.addEventListener('touchcancel', () => { cancelTimer(); scmLongPressActive = false; }, { passive: true });
+        el.addEventListener('contextmenu', e => { if (scmLongPressActive) e.preventDefault(); });
+
+        // 桌機滑鼠支援：按住左鍵拖曳即可滑動對齊線，開啟詳細查價時滑鼠移動也同步
+        el.addEventListener('mousedown', e => {
+          if (scmActiveTab !== 'ma' || scmChartRange === '1D') return;
+          mouseDownActive = true;
           handleClientX(el, e.clientX);
         });
+        el.addEventListener('mousemove', e => {
+          if (scmActiveTab !== 'ma' || scmChartRange === '1D') return;
+          if (mouseDownActive || scmCrosshairLock) handleClientX(el, e.clientX);
+        });
+        window.addEventListener('mouseup', () => { mouseDownActive = false; });
       });
     }
-
     const CHIP_SUB_INDS = new Set(['total', 'foreign', 'trust', 'dealer', 'dealerSelf', 'dealerHedge', 'margin', 'short', 'daytrade']);
 
     async function ensureScmKlineChips(sym) {
@@ -7117,7 +7233,28 @@
             },
             plugins: {
               legend: { display: false },
-              tooltip: { enabled: false }
+              tooltip: {
+                enabled: scmCrosshairLock,
+                callbacks: {
+                  title: items => viewSeries[items[0].dataIndex]?.date || '',
+                  beforeBody: items => {
+                    const idx = items[0]?.dataIndex;
+                    const pt = viewSeries[idx];
+                    if (!pt) return [];
+                    const op = typeof pt.open === 'number' ? pt.open : pt.close;
+                    const hi = typeof pt.high === 'number' ? pt.high : pt.close;
+                    const lo = typeof pt.low === 'number' ? pt.low : pt.close;
+                    return [`開 ${op.toFixed(2)} · 高 ${hi.toFixed(2)} · 低 ${lo.toFixed(2)} · 收 ${pt.close.toFixed(2)}`];
+                  },
+                  afterBody: items => {
+                    const idx = items[0]?.dataIndex;
+                    const extra = [];
+                    if (pointNotes[idx]) extra.push('📝 ' + pointNotes[idx]);
+                    if (eventMarkers[idx]) extra.push('📌 ' + eventMarkers[idx].label);
+                    return extra;
+                  }
+                }
+              }
             },
             scales: {
               x: { display: false, grid: { display: false } },
@@ -7915,6 +8052,7 @@
 
     async function openStockChartModal(sym) {
       setScmCrosshairLock(false);
+      scmSyncHoverIndex = null;
       if (sym) {
         if (!state.recentViews || typeof state.recentViews !== 'object') state.recentViews = {};
         const prev = state.recentViews[sym] || { count: 0, lastAt: '' };
