@@ -12,6 +12,9 @@ async function safeFetch(url, opts = {}, timeoutMs = 5000) {
 // 另支援 ?trendSymbol=2330 查詢近 10 個交易日三大法人買賣超趨勢與連買/連賣天數
 const TWSE_T86 = 'https://www.twse.com.tw/rwd/zh/fund/T86';
 const TWSE_MARGN = 'https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN';
+const TWSE_DAYTRADE = 'https://www.twse.com.tw/rwd/zh/dayTrading/TWTB4U';
+const TPEX_INSTI_DAILY = 'https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade';
+const TPEX_MARGIN_BAL = 'https://www.tpex.org.tw/www/zh-tw/margin/balance';
 const TPEX_3INSTI = 'https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading';
 const TWSE_BFI82U = 'https://www.twse.com.tw/rwd/zh/fund/BFI82U';
 const TWSE_NOTICE = 'https://openapi.twse.com.tw/v1/announcement/notice';
@@ -127,6 +130,199 @@ async function fetch10DayTrend(sym) {
   };
 }
 
+
+async function fetchKlineChipsSeries(sym) {
+  const taipeiNow = new Date(Date.now() + 8 * 3600 * 1000);
+  const candidateYmds = [];
+  for (let offset = 0; offset <= 18 && candidateYmds.length < 12; offset++) {
+    const d = new Date(taipeiNow.getTime() - offset * 86400000);
+    const dow = d.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    candidateYmds.push(formatTaipeiYmd(d));
+  }
+  global.__klineDayCache = global.__klineDayCache || { t86: {}, margn: {}, dt: {}, tpexInsti: {}, tpexMargn: {} };
+  const c = global.__klineDayCache;
+  if (!c.tpexInsti) c.tpexInsti = {};
+  if (!c.tpexMargn) c.tpexMargn = {};
+
+  const pruneBucket = (bucketObj, maxKeys = 15) => {
+    const keys = Object.keys(bucketObj);
+    if (keys.length <= maxKeys) return;
+    keys.sort().slice(0, keys.length - maxKeys).forEach(k => { delete bucketObj[k]; });
+  };
+
+  const getCachedJson = async (bucket, ymd, url, validator) => {
+    const hit = c[bucket][ymd];
+    if (hit && Date.now() - hit.ts < 3600000) return hit.data;
+    try {
+      const r = await safeFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }, 3800);
+      if (!r.ok) return null;
+      const j = await r.json();
+      if (!j || (validator && !validator(j))) return null;
+      c[bucket][ymd] = { ts: Date.now(), data: j };
+      pruneBucket(c[bucket], 15);
+      return j;
+    } catch (_) {
+      return null;
+    }
+  };
+
+  const twseOk = j => j && j.stat === 'OK';
+  const tpexOk = j => j && Array.isArray(j.tables) && j.tables.some(t => Array.isArray(t.data) && t.data.length > 0);
+
+  const fetchOneTwseDay = async ymd => {
+    const [t86, margn, dt] = await Promise.all([
+      getCachedJson('t86', ymd, `${TWSE_T86}?response=json&date=${ymd}&selectType=ALLBUT0999`, twseOk),
+      getCachedJson('margn', ymd, `${TWSE_MARGN}?response=json&date=${ymd}&selectType=ALL`, twseOk),
+      getCachedJson('dt', ymd, `${TWSE_DAYTRADE}?response=json&date=${ymd}`, twseOk)
+    ]);
+    if (!t86 && !margn && !dt) return { marketOpen: false, row: null };
+    const out = {
+      date: `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`,
+      foreign: null, trust: null, dealer: null, dealerSelf: null, dealerHedge: null, total: null,
+      marginDiff: null, shortDiff: null, dayTradeVol: null
+    };
+    let foundAny = false;
+
+    if (t86 && Array.isArray(t86.data)) {
+      const f = t86.fields || [];
+      const iCode = f.findIndex(x => x.includes('證券代號'));
+      const iFor = f.findIndex(x => x.includes('外陸資買賣超股數(不含外資自營商)'));
+      const iTr = f.findIndex(x => x.includes('投信買賣超股數'));
+      const iDlr = f.findIndex(x => x.includes('自營商買賣超股數') && !x.includes('外資') && !x.includes('自行') && !x.includes('避險'));
+      const iDlrSelf = f.findIndex(x => x.includes('自營商買賣超股數(自行買賣)'));
+      const iDlrHedge = f.findIndex(x => x.includes('自營商買賣超股數(避險)'));
+      const iTot = f.findIndex(x => x.includes('三大法人買賣超股數'));
+      const row = t86.data.find(rw => String(rw[iCode >= 0 ? iCode : 0] || '').trim() === sym);
+      if (row) {
+        out.foreign = Math.round(toNum(row[iFor >= 0 ? iFor : 4]) / 1000);
+        out.trust = Math.round(toNum(row[iTr >= 0 ? iTr : 10]) / 1000);
+        out.dealer = Math.round(toNum(row[iDlr >= 0 ? iDlr : 11]) / 1000);
+        if (iDlrSelf >= 0) out.dealerSelf = Math.round(toNum(row[iDlrSelf]) / 1000);
+        if (iDlrHedge >= 0) out.dealerHedge = Math.round(toNum(row[iDlrHedge]) / 1000);
+        out.total = iTot >= 0 ? Math.round(toNum(row[iTot]) / 1000) : (out.foreign + out.trust + out.dealer);
+        foundAny = true;
+      }
+    }
+
+    if (margn && Array.isArray(margn.tables)) {
+      const tbl = margn.tables.find(t => Array.isArray(t.fields) && t.fields.some(x => x.includes('代號')));
+      if (tbl && Array.isArray(tbl.data)) {
+        const f = tbl.fields || [];
+        const iCode = f.findIndex(x => x.includes('代號'));
+        const row = tbl.data.find(rw => String(rw[iCode >= 0 ? iCode : 0] || '').trim() === sym);
+        if (row && row.length >= 13) {
+          out.marginDiff = Math.round(toNum(row[6]) - toNum(row[5]));
+          out.shortDiff = Math.round(toNum(row[12]) - toNum(row[11]));
+          foundAny = true;
+        }
+      }
+    }
+
+    if (dt && Array.isArray(dt.tables)) {
+      const tbl = dt.tables.find(t => Array.isArray(t.fields) && t.fields.some(x => x.includes('證券代號')));
+      if (tbl && Array.isArray(tbl.data)) {
+        const f = tbl.fields || [];
+        const iCode = f.findIndex(x => x.includes('證券代號'));
+        const iVol = f.findIndex(x => x.includes('當日沖銷交易成交股數'));
+        const row = tbl.data.find(rw => String(rw[iCode >= 0 ? iCode : 0] || '').trim() === sym);
+        if (row) {
+          out.dayTradeVol = Math.round(toNum(row[iVol >= 0 ? iVol : 3]) / 1000);
+          foundAny = true;
+        }
+      }
+    }
+    return { marketOpen: true, row: foundAny ? out : null };
+  };
+
+  const fetchOneTpexDay = async ymd => {
+    const slashDate = `${ymd.slice(0, 4)}/${ymd.slice(4, 6)}/${ymd.slice(6, 8)}`;
+    const [insti, margn] = await Promise.all([
+      getCachedJson('tpexInsti', ymd, `${TPEX_INSTI_DAILY}?type=Daily&sect=EW&date=${slashDate}&response=json`, tpexOk),
+      getCachedJson('tpexMargn', ymd, `${TPEX_MARGIN_BAL}?date=${slashDate}&response=json`, tpexOk)
+    ]);
+    if (!insti && !margn) return null;
+    const out = {
+      date: `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`,
+      foreign: null, trust: null, dealer: null, dealerSelf: null, dealerHedge: null, total: null,
+      marginDiff: null, shortDiff: null, dayTradeVol: null
+    };
+    let foundAny = false;
+
+    if (insti && Array.isArray(insti.tables)) {
+      const tbl = insti.tables.find(t => Array.isArray(t.data) && t.data.length > 0);
+      if (tbl) {
+        const row = tbl.data.find(rw => String(rw[0] || '').trim() === sym);
+        if (row && row.length >= 24) {
+          out.foreign = Math.round(toNum(row[10]) / 1000);
+          out.trust = Math.round(toNum(row[13]) / 1000);
+          out.dealerSelf = Math.round(toNum(row[16]) / 1000);
+          out.dealerHedge = Math.round(toNum(row[19]) / 1000);
+          out.dealer = Math.round(toNum(row[22]) / 1000);
+          out.total = Math.round(toNum(row[23]) / 1000);
+          foundAny = true;
+        }
+      }
+    }
+
+    if (margn && Array.isArray(margn.tables)) {
+      const tbl = margn.tables.find(t => Array.isArray(t.fields) && t.fields.some(x => x.includes('代號')));
+      if (tbl && Array.isArray(tbl.data)) {
+        const f = tbl.fields || [];
+        const iCode = f.findIndex(x => x.includes('代號'));
+        const iPrevM = f.findIndex(x => x.includes('前資餘額'));
+        const iCurrM = f.findIndex(x => x.includes('資餘額') && !x.includes('前'));
+        const iPrevS = f.findIndex(x => x.includes('前券餘額'));
+        const iCurrS = f.findIndex(x => x.includes('券餘額') && !x.includes('前'));
+        const row = tbl.data.find(rw => String(rw[iCode >= 0 ? iCode : 0] || '').trim() === sym);
+        if (row) {
+          if (iPrevM >= 0 && iCurrM >= 0) {
+            out.marginDiff = Math.round(toNum(row[iCurrM]) - toNum(row[iPrevM]));
+            foundAny = true;
+          }
+          if (iPrevS >= 0 && iCurrS >= 0) {
+            out.shortDiff = Math.round(toNum(row[iCurrS]) - toNum(row[iPrevS]));
+            foundAny = true;
+          }
+        }
+      }
+    }
+    return foundAny ? out : null;
+  };
+
+  // 先查上市（每批 3 個交易日，避免證交所並發限流）
+  const twseResults = [];
+  let twseOpenDaysChecked = 0;
+  for (let i = 0; i < candidateYmds.length && twseResults.length < 10; i += 3) {
+    const chunk = candidateYmds.slice(i, i + 3);
+    const chunkRes = await Promise.all(chunk.map(fetchOneTwseDay));
+    for (const item of chunkRes) {
+      if (item?.marketOpen) twseOpenDaysChecked++;
+      if (item?.row) twseResults.push(item.row);
+    }
+    // 僅在已確認上市有開盤資料且完全查無此代號時，提前改查上櫃
+    if (twseOpenDaysChecked >= 2 && twseResults.length === 0) break;
+  }
+  if (twseResults.length > 0) {
+    return { symbol: sym, market: 'TWSE', series: twseResults.slice(0, 10).reverse() };
+  }
+
+  // 上市查無此代號 → 自動改查上櫃 (TPEx 櫃買中心)
+  const tpexResults = [];
+  for (let i = 0; i < candidateYmds.length && tpexResults.length < 10; i += 3) {
+    const chunk = candidateYmds.slice(i, i + 3);
+    const chunkRes = await Promise.all(chunk.map(fetchOneTpexDay));
+    for (const item of chunkRes) {
+      if (item) tpexResults.push(item);
+    }
+    if (i === 0 && tpexResults.length === 0) break;
+  }
+  return {
+    symbol: sym,
+    market: tpexResults.length > 0 ? 'TPEx' : 'UNKNOWN',
+    series: tpexResults.slice(0, 10).reverse()
+  };
+}
 
 async function fetchT86DayRows(ymd) {
   if (!global.__twseT86Cache) global.__twseT86Cache = {};
@@ -383,6 +579,20 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(rankData);
     } catch (err) {
       return res.status(502).json({ error: 'Failed to fetch chips rank' });
+    }
+  }
+
+  const klineChipsSym = String(req.query.klineChips || '').trim().toUpperCase();
+  if (klineChipsSym) {
+    if (!/^[A-Z0-9._-]{2,12}$/i.test(klineChipsSym)) {
+      return res.status(400).json({ error: 'Invalid symbol' });
+    }
+    try {
+      const kc = await fetchKlineChipsSeries(klineChipsSym);
+      res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+      return res.status(200).json(kc);
+    } catch (err) {
+      return res.status(502).json({ error: 'Failed to fetch kline chips' });
     }
   }
 
