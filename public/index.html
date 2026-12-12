@@ -722,13 +722,19 @@
                   <input id="tax-nhi-base-input" type="number" min="0" step="1000" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 tabular-nums font-semibold" />
                 </div>
                 <div>
-                  <label class="block text-xs text-slate-500 mb-1">綜所稅邊際稅率</label>
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <label class="block text-xs text-slate-500">綜所稅邊際稅率</label>
+                    <select id="tax-bracket-year" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                      <option value="115" selected>115–116 年度</option>
+                      <option value="114">114 年度(舊制)</option>
+                    </select>
+                  </div>
                   <select id="tax-marginal-rate" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-                    <option value="0.05">5%（年所得淨額 59 萬以下）</option>
-                    <option value="0.12" selected>12%（年所得淨額 59~133 萬）</option>
-                    <option value="0.20">20%（年所得淨額 133~266 萬）</option>
-                    <option value="0.30">30%（年所得淨額 266~498 萬）</option>
-                    <option value="0.40">40%（年所得淨額 498 萬以上）</option>
+                    <option value="0.05">5%（年所得淨額 61 萬以下）</option>
+                    <option value="0.12" selected>12%（年所得淨額 61~138 萬）</option>
+                    <option value="0.20">20%（年所得淨額 138~277 萬）</option>
+                    <option value="0.30">30%（年所得淨額 277~519 萬）</option>
+                    <option value="0.40">40%（年所得淨額 519 萬以上）</option>
                   </select>
                 </div>
               </div>
@@ -2082,8 +2088,8 @@
                   <div>
                     <label class="block text-slate-500 mb-1">券商追繳維持率門檻</label>
                     <select id="pledge-line-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-                      <option value="130" selected>130%（常見傳統追繳線）</option>
-                      <option value="120">120%（2026 新制最低門檻）</option>
+                      <option value="130" selected>130%（券商股票質押常見追繳線）</option>
+                      <option value="120">120%（僅適用信用融資新制，質押請依券商為準）</option>
                       <option value="140">140%（保守自設警戒線）</option>
                     </select>
                   </div>
@@ -2292,6 +2298,15 @@
         <div class="flex items-center justify-between">
           <span>預設隱藏金額（隱私模式）</span>
           <input id="setting-privacy-default" type="checkbox" class="w-4 h-4 rounded text-teal-600" />
+        </div>
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">💾 完整資料備份與還原（JSON）</div>
+          <p class="text-[11px] text-slate-400">包含交易紀錄、自選股、自訂帳戶、價位警示與偏好設定（不含 API 金鑰，可安心存檔）。</p>
+          <div class="flex gap-2">
+            <button id="export-full-backup-btn" type="button" class="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">匯出完整備份</button>
+            <button id="import-full-backup-btn" type="button" class="flex-1 py-2 rounded-xl border border-teal-500/70 text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/30 text-xs font-semibold">匯入還原備份</button>
+            <input id="import-full-backup-input" type="file" accept=".json,application/json" class="hidden" />
+          </div>
         </div>
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
           <button id="reset-demo-data-btn" type="button" class="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium">恢復預設台股示範資料</button>
@@ -12883,7 +12898,106 @@
         saveState();
         renderAll();
       });
+      document.getElementById('tax-bracket-year')?.addEventListener('change', e => {
+        const yr = e.target.value;
+        const rateSel = document.getElementById('tax-marginal-rate');
+        if (!rateSel) return;
+        const labels = yr === '114'
+          ? [
+              '5%（年所得淨額 59 萬以下）',
+              '12%（年所得淨額 59~133 萬）',
+              '20%（年所得淨額 133~266 萬）',
+              '30%（年所得淨額 266~498 萬）',
+              '40%（年所得淨額 498 萬以上）'
+            ]
+          : [
+              '5%（年所得淨額 61 萬以下）',
+              '12%（年所得淨額 61~138 萬）',
+              '20%（年所得淨額 138~277 萬）',
+              '30%（年所得淨額 277~519 萬）',
+              '40%（年所得淨額 519 萬以上）'
+            ];
+        Array.from(rateSel.options).forEach((opt, idx) => {
+          if (labels[idx]) opt.textContent = labels[idx];
+        });
+      });
+
+      document.getElementById('export-full-backup-btn')?.addEventListener('click', () => {
+        const payload = {
+          app: 'alan-stock-notes',
+          backupVersion: 2,
+          exportedAt: new Date().toISOString(),
+          transactions: state.transactions || [],
+          watchlist: state.watchlist || [],
+          watchlistGroups: state.watchlistGroups || [],
+          customAccounts: state.customAccounts || [],
+          alerts: state.alerts || {},
+          targetWeights: state.targetWeights || {},
+          settings: {
+            feeDiscount: state.feeDiscount,
+            minFee: state.minFee,
+            calcFeeTax: state.calcFeeTax,
+            privacyMode: state.privacyMode,
+            darkMode: state.darkMode,
+            cashBalance: state.cashBalance,
+            pledgeLoan: state.pledgeLoan,
+            pledgeRate: state.pledgeRate,
+            pledgeLine: state.pledgeLine
+          }
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `alan-stock-notes-backup-${toLocalIso(new Date())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`已匯出完整備份（${payload.transactions.length} 筆交易、${payload.watchlist.length} 檔自選）`);
+      });
+
+      document.getElementById('import-full-backup-btn')?.addEventListener('click', () => {
+        const inp = document.getElementById('import-full-backup-input');
+        if (inp) { inp.value = ''; inp.click(); }
+      });
+
+      document.getElementById('import-full-backup-input')?.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!data || !Array.isArray(data.transactions)) {
+            showToast('備份檔格式不正確（缺少交易紀錄陣列）');
+            return;
+          }
+          const wlCnt = Array.isArray(data.watchlist) ? data.watchlist.length : 0;
+          const ok = window.confirm(`確定要還原這份備份嗎？\n將覆蓋目前資料為：${data.transactions.length} 筆交易、${wlCnt} 檔自選股（匯出時間：${String(data.exportedAt || '').slice(0, 10) || '未知'}）`);
+          if (!ok) return;
+          state.transactions = data.transactions;
+          if (Array.isArray(data.watchlist)) state.watchlist = data.watchlist;
+          if (Array.isArray(data.watchlistGroups)) state.watchlistGroups = data.watchlistGroups;
+          if (Array.isArray(data.customAccounts)) state.customAccounts = data.customAccounts;
+          if (data.alerts && typeof data.alerts === 'object') state.alerts = data.alerts;
+          if (data.targetWeights && typeof data.targetWeights === 'object') state.targetWeights = data.targetWeights;
+          if (data.settings && typeof data.settings === 'object') {
+            ['feeDiscount', 'minFee', 'calcFeeTax', 'privacyMode', 'darkMode', 'cashBalance', 'pledgeLoan', 'pledgeRate', 'pledgeLine'].forEach(k => {
+              if (data.settings[k] !== undefined) state[k] = data.settings[k];
+            });
+            document.documentElement.classList.toggle('dark', Boolean(state.darkMode));
+          }
+          saveState();
+          closeModal('settings-modal');
+          renderAll();
+          showToast(`已成功還原 ${state.transactions.length} 筆交易與完整設定`);
+        } catch (err) {
+          showToast('還原失敗：JSON 檔案無法解析');
+        }
+      });
+
       document.getElementById('reset-demo-data-btn').addEventListener('click', () => {
+        if (!window.confirm('確定要清除目前的交易紀錄，恢復成預設台股示範資料嗎？\n（建議先按上方「匯出完整備份」留存目前帳本）')) return;
         state.transactions = JSON.parse(JSON.stringify(DEMO_TRANSACTIONS));
         state.prices = { ...DEMO_PRICES };
         state.alerts = {};
