@@ -1,62 +1,62 @@
 {
-  "updatedAt": "2026-12-11T04:22:24.804Z",
-  "dataDate": "2026-12-11",
+  "updatedAt": "2026-12-12T04:09:09.112Z",
+  "dataDate": "2026-12-12",
   "isSeed": false,
   "etfs": {
     "00981A": {
       "symbol": "00981A",
       "name": "主動統一台股增長",
-      "dataDate": "2026-12-11",
+      "dataDate": "2026-12-12",
       "holdings": [
         {
           "symbol": "2330",
           "name": "台積電(.TW)",
-          "weight": 16.29
+          "weight": 16.94
         },
         {
           "symbol": "2454",
           "name": "聯發科(.TW)",
-          "weight": 8.71
+          "weight": 8.24
         },
         {
           "symbol": "2383",
           "name": "台光電(.TW)",
-          "weight": 8.23
+          "weight": 8.13
         },
         {
           "symbol": "3017",
           "name": "奇鋐(.TW)",
-          "weight": 7.48
+          "weight": 7.36
         },
         {
           "symbol": "3711",
           "name": "日月光投控(.TW)",
-          "weight": 5.61
+          "weight": 5.6
         },
         {
           "symbol": "2345",
           "name": "智邦(.TW)",
-          "weight": 5.38
+          "weight": 5.35
         },
         {
           "symbol": "3037",
           "name": "欣興(.TW)",
-          "weight": 5.34
+          "weight": 5.25
         },
         {
           "symbol": "3653",
           "name": "健策(.TW)",
-          "weight": 5.14
+          "weight": 5.19
         },
         {
           "symbol": "6223",
           "name": "旺矽(.TW)",
-          "weight": 4.75
+          "weight": 4.67
         },
         {
           "symbol": "2327",
           "name": "國巨*(.TW)",
-          "weight": 3.3
+          "weight": 3.24
         },
         {
           "symbol": "2308",
@@ -66,105 +66,98 @@
         {
           "symbol": "3443",
           "name": "創意(.TW)",
-          "weight": 3.07
+          "weight": 3.02
         },
         {
           "symbol": "2368",
           "name": "金像電(.TW)",
-          "weight": 2.53
+          "weight": 2.49
         },
         {
           "symbol": "3665",
           "name": "貿聯-KY(.TW)",
-          "weight": 2.49
+          "weight": 2.45
         },
         {
           "symbol": "2303",
           "name": "聯電(.TW)",
-          "weight": 2.03
+          "weight": 2.1
         }
       ],
       "changes": {
         "added": [],
         "increased": [
           {
-            "symbol": "2454",
-            "name": "聯發科(.TW)",
-            "weight": 8.71,
-            "prevWeight": 8.42,
-            "deltaWeight": 0.29
+            "symbol": "2330",
+            "name": "台積電(.TW)",
+            "weight": 16.94,
+            "prevWeight": 16.29,
+            "deltaWeight": 0.65
           },
           {
             "symbol": "3653",
             "name": "健策(.TW)",
-            "weight": 5.14,
-            "prevWeight": 4.76,
-            "deltaWeight": 0.38
-          },
-          {
-            "symbol": "6223",
-            "name": "旺矽(.TW)",
-            "weight": 4.75,
-            "prevWeight": 4.39,
-            "deltaWeight": 0.36
-          },
-          {
-            "symbol": "2327",
-            "name": "國巨*(.TW)",
-            "weight": 3.3,
-            "prevWeight": 3.25,
+            "weight": 5.19,
+            "prevWeight": 5.14,
             "deltaWeight": 0.05
+          },
+          {
+            "symbol": "2303",
+            "name": "聯電(.TW)",
+            "weight": 2.1,
+            "prevWeight": 2.03,
+            "deltaWeight": 0.07
           }
         ],
         "decreased": [
           {
-            "symbol": "2330",
-            "name": "台積電(.TW)",
-            "weight": 16.29,
-            "prevWeight": 16.66,
-            "deltaWeight": -0.37
+            "symbol": "2454",
+            "name": "聯發科(.TW)",
+            "weight": 8.24,
+            "prevWeight": 8.71,
+            "deltaWeight": -0.47
+          },
+          {
+            "symbol": "2383",
+            "name": "台光電(.TW)",
+            "weight": 8.13,
+            "prevWeight": 8.23,
+            "deltaWeight": -0.1
           },
           {
             "symbol": "3017",
             "name": "奇鋐(.TW)",
-            "weight": 7.48,
-            "prevWeight": 7.65,
-            "deltaWeight": -0.17
+            "weight": 7.36,
+            "prevWeight": 7.48,
+            "deltaWeight": -0.12
           },
           {
             "symbol": "3037",
             "name": "欣興(.TW)",
-            "weight": 5.34,
-            "prevWeight": 5.43,
+            "weight": 5.25,
+            "prevWeight": 5.34,
             "deltaWeight": -0.09
           },
           {
-            "symbol": "2308",
-            "name": "台達電(.TW)",
-            "weight": 3.23,
-            "prevWeight": 3.28,
-            "deltaWeight": -0.05
+            "symbol": "6223",
+            "name": "旺矽(.TW)",
+            "weight": 4.67,
+            "prevWeight": 4.75,
+            "deltaWeight": -0.08
+          },
+          {
+            "symbol": "2327",
+            "name": "國巨*(.TW)",
+            "weight": 3.24,
+            "prevWeight": 3.3,
+            "deltaWeight": -0.06
           },
           {
             "symbol": "3443",
             "name": "創意(.TW)",
-            "weight": 3.07,
-            "prevWeight": 3.18,
-            "deltaWeight": -0.11
-          },
-          {
-            "symbol": "2368",
-            "name": "金像電(.TW)",
-            "weight": 2.53,
-            "prevWeight": 2.67,
-            "deltaWeight": -0.14
-          },
-          {
-            "symbol": "3665",
-            "name": "貿聯-KY(.TW)",
-            "weight": 2.49,
-            "prevWeight": 2.55,
-            "deltaWeight": -0.06
+            "weight": 3.02,
+            "prevWeight": 3.07,
+            "deltaWeight": -0.05
           }
         ],
         "removed": []
@@ -173,57 +166,57 @@
     "00982A": {
       "symbol": "00982A",
       "name": "主動群益台灣強棒",
-      "dataDate": "2026-12-11",
+      "dataDate": "2026-12-12",
       "holdings": [
         {
           "symbol": "3105",
           "name": "穩懋(.TW)",
-          "weight": 9.95
+          "weight": 9.8
         },
         {
           "symbol": "2454",
           "name": "聯發科(.TW)",
-          "weight": 9.06
+          "weight": 9.1
         },
         {
           "symbol": "2330",
           "name": "台積電(.TW)",
-          "weight": 8.47
+          "weight": 8.82
         },
         {
           "symbol": "6139",
           "name": "亞翔(.TW)",
-          "weight": 5.92
+          "weight": 5.86
         },
         {
           "symbol": "3491",
           "name": "昇達科(.TW)",
-          "weight": 5.16
-        },
-        {
-          "symbol": "6531",
-          "name": "愛普*(.TW)",
-          "weight": 4.01
+          "weight": 5.12
         },
         {
           "symbol": "2383",
           "name": "台光電(.TW)",
-          "weight": 3.66
+          "weight": 3.61
+        },
+        {
+          "symbol": "6531",
+          "name": "愛普*(.TW)",
+          "weight": 3.52
         },
         {
           "symbol": "6223",
           "name": "旺矽(.TW)",
-          "weight": 3.32
+          "weight": 3.27
         },
         {
           "symbol": "3017",
           "name": "奇鋐(.TW)",
-          "weight": 2.97
+          "weight": 2.93
         },
         {
           "symbol": "3008",
           "name": "大立光(.TW)",
-          "weight": 2.88
+          "weight": 2.87
         },
         {
           "symbol": "3711",
@@ -233,265 +226,272 @@
         {
           "symbol": "2059",
           "name": "川湖(.TW)",
-          "weight": 2.46
+          "weight": 2.42
         },
         {
           "symbol": "6672",
           "name": "騰輝電子-KY(.TW)",
-          "weight": 2.33
+          "weight": 2.3
+        },
+        {
+          "symbol": "5536",
+          "name": "聖暉*(.TW)",
+          "weight": 2.29
         },
         {
           "symbol": "3044",
           "name": "健鼎(.TW)",
-          "weight": 2.16
-        },
-        {
-          "symbol": "6239",
-          "name": "力成(.TW)",
-          "weight": 2.11
+          "weight": 2.2
         }
       ],
       "changes": {
-        "added": [],
+        "added": [
+          {
+            "symbol": "5536",
+            "name": "聖暉*(.TW)",
+            "weight": 2.29,
+            "deltaWeight": 2.29
+          }
+        ],
         "increased": [
           {
-            "symbol": "2454",
-            "name": "聯發科(.TW)",
-            "weight": 9.06,
-            "prevWeight": 8.74,
-            "deltaWeight": 0.32
-          },
-          {
-            "symbol": "6139",
-            "name": "亞翔(.TW)",
-            "weight": 5.92,
-            "prevWeight": 5.84,
-            "deltaWeight": 0.08
-          },
-          {
-            "symbol": "6223",
-            "name": "旺矽(.TW)",
-            "weight": 3.32,
-            "prevWeight": 3.07,
-            "deltaWeight": 0.25
+            "symbol": "2330",
+            "name": "台積電(.TW)",
+            "weight": 8.82,
+            "prevWeight": 8.47,
+            "deltaWeight": 0.35
           }
         ],
         "decreased": [
           {
             "symbol": "3105",
             "name": "穩懋(.TW)",
-            "weight": 9.95,
-            "prevWeight": 10.04,
-            "deltaWeight": -0.09
+            "weight": 9.8,
+            "prevWeight": 9.95,
+            "deltaWeight": -0.15
           },
           {
-            "symbol": "2330",
-            "name": "台積電(.TW)",
-            "weight": 8.47,
-            "prevWeight": 8.64,
-            "deltaWeight": -0.17
-          },
-          {
-            "symbol": "3491",
-            "name": "昇達科(.TW)",
-            "weight": 5.16,
-            "prevWeight": 5.22,
+            "symbol": "6139",
+            "name": "亞翔(.TW)",
+            "weight": 5.86,
+            "prevWeight": 5.92,
             "deltaWeight": -0.06
+          },
+          {
+            "symbol": "2383",
+            "name": "台光電(.TW)",
+            "weight": 3.61,
+            "prevWeight": 3.66,
+            "deltaWeight": -0.05
           },
           {
             "symbol": "6531",
             "name": "愛普*(.TW)",
-            "weight": 4.01,
-            "prevWeight": 5.1,
-            "deltaWeight": -1.09
+            "weight": 3.52,
+            "prevWeight": 4.01,
+            "deltaWeight": -0.49
           },
           {
-            "symbol": "3017",
-            "name": "奇鋐(.TW)",
-            "weight": 2.97,
-            "prevWeight": 3.03,
-            "deltaWeight": -0.06
-          },
-          {
-            "symbol": "3008",
-            "name": "大立光(.TW)",
-            "weight": 2.88,
-            "prevWeight": 2.94,
-            "deltaWeight": -0.06
-          },
-          {
-            "symbol": "6672",
-            "name": "騰輝電子-KY(.TW)",
-            "weight": 2.33,
-            "prevWeight": 2.44,
-            "deltaWeight": -0.11
-          },
-          {
-            "symbol": "3044",
-            "name": "健鼎(.TW)",
-            "weight": 2.16,
-            "prevWeight": 2.26,
-            "deltaWeight": -0.1
+            "symbol": "6223",
+            "name": "旺矽(.TW)",
+            "weight": 3.27,
+            "prevWeight": 3.32,
+            "deltaWeight": -0.05
           }
         ],
-        "removed": []
+        "removed": [
+          {
+            "symbol": "6239",
+            "name": "力成(.TW)",
+            "weight": 2.11,
+            "deltaWeight": -2.11
+          }
+        ]
       }
     },
     "00406A": {
       "symbol": "00406A",
       "name": "主動中信台灣收益",
-      "dataDate": "2026-12-11",
+      "dataDate": "2026-12-12",
       "holdings": [
         {
           "symbol": "2330",
           "name": "台積電(.TW)",
-          "weight": 9.11
-        },
-        {
-          "symbol": "2383",
-          "name": "台光電(.TW)",
-          "weight": 7
+          "weight": 9.35
         },
         {
           "symbol": "2454",
           "name": "聯發科(.TW)",
-          "weight": 6.98
+          "weight": 6.79
+        },
+        {
+          "symbol": "2383",
+          "name": "台光電(.TW)",
+          "weight": 6.71
         },
         {
           "symbol": "3017",
           "name": "奇鋐(.TW)",
-          "weight": 5.87
+          "weight": 5.61
         },
         {
           "symbol": "3653",
           "name": "健策(.TW)",
-          "weight": 4.34
+          "weight": 4.25
         },
         {
           "symbol": "3711",
           "name": "日月光投控(.TW)",
-          "weight": 4
+          "weight": 3.87
         },
         {
           "symbol": "6223",
           "name": "旺矽(.TW)",
-          "weight": 3.94
+          "weight": 3.75
         },
         {
           "symbol": "3443",
           "name": "創意(.TW)",
-          "weight": 3.56
+          "weight": 3.39
         },
         {
           "symbol": "2345",
           "name": "智邦(.TW)",
-          "weight": 3.33
+          "weight": 3.21
         },
         {
           "symbol": "1303",
           "name": "南亞(.TW)",
-          "weight": 3.11
+          "weight": 2.96
         },
         {
           "symbol": "2308",
           "name": "台達電(.TW)",
-          "weight": 2.18
+          "weight": 2.11
         },
         {
           "symbol": "3665",
           "name": "貿聯-KY(.TW)",
-          "weight": 2.07
+          "weight": 1.97
         },
         {
           "symbol": "2368",
           "name": "金像電(.TW)",
-          "weight": 1.97
+          "weight": 1.94
         },
         {
           "symbol": "2059",
           "name": "川湖(.TW)",
-          "weight": 1.51
+          "weight": 1.44
         },
         {
           "symbol": "3105",
           "name": "穩懋(.TW)",
-          "weight": 1.47
+          "weight": 1.4
         }
       ],
       "changes": {
         "added": [],
         "increased": [
           {
-            "symbol": "2454",
-            "name": "聯發科(.TW)",
-            "weight": 6.98,
-            "prevWeight": 6.77,
-            "deltaWeight": 0.21
-          },
-          {
-            "symbol": "3653",
-            "name": "健策(.TW)",
-            "weight": 4.34,
-            "prevWeight": 4.03,
-            "deltaWeight": 0.31
-          },
-          {
-            "symbol": "3711",
-            "name": "日月光投控(.TW)",
-            "weight": 4,
-            "prevWeight": 3.61,
-            "deltaWeight": 0.39
-          },
-          {
-            "symbol": "6223",
-            "name": "旺矽(.TW)",
-            "weight": 3.94,
-            "prevWeight": 3.65,
-            "deltaWeight": 0.29
-          },
-          {
-            "symbol": "3443",
-            "name": "創意(.TW)",
-            "weight": 3.56,
-            "prevWeight": 3.14,
-            "deltaWeight": 0.42
+            "symbol": "2330",
+            "name": "台積電(.TW)",
+            "weight": 9.35,
+            "prevWeight": 9.11,
+            "deltaWeight": 0.24
           }
         ],
         "decreased": [
           {
-            "symbol": "2330",
-            "name": "台積電(.TW)",
-            "weight": 9.11,
-            "prevWeight": 9.29,
-            "deltaWeight": -0.18
+            "symbol": "2454",
+            "name": "聯發科(.TW)",
+            "weight": 6.79,
+            "prevWeight": 6.98,
+            "deltaWeight": -0.19
           },
           {
             "symbol": "2383",
             "name": "台光電(.TW)",
-            "weight": 7,
-            "prevWeight": 7.05,
-            "deltaWeight": -0.05
+            "weight": 6.71,
+            "prevWeight": 7,
+            "deltaWeight": -0.29
           },
           {
             "symbol": "3017",
             "name": "奇鋐(.TW)",
-            "weight": 5.87,
-            "prevWeight": 6.02,
+            "weight": 5.61,
+            "prevWeight": 5.87,
+            "deltaWeight": -0.26
+          },
+          {
+            "symbol": "3653",
+            "name": "健策(.TW)",
+            "weight": 4.25,
+            "prevWeight": 4.34,
+            "deltaWeight": -0.09
+          },
+          {
+            "symbol": "3711",
+            "name": "日月光投控(.TW)",
+            "weight": 3.87,
+            "prevWeight": 4,
+            "deltaWeight": -0.13
+          },
+          {
+            "symbol": "6223",
+            "name": "旺矽(.TW)",
+            "weight": 3.75,
+            "prevWeight": 3.94,
+            "deltaWeight": -0.19
+          },
+          {
+            "symbol": "3443",
+            "name": "創意(.TW)",
+            "weight": 3.39,
+            "prevWeight": 3.56,
+            "deltaWeight": -0.17
+          },
+          {
+            "symbol": "2345",
+            "name": "智邦(.TW)",
+            "weight": 3.21,
+            "prevWeight": 3.33,
+            "deltaWeight": -0.12
+          },
+          {
+            "symbol": "1303",
+            "name": "南亞(.TW)",
+            "weight": 2.96,
+            "prevWeight": 3.11,
             "deltaWeight": -0.15
+          },
+          {
+            "symbol": "2308",
+            "name": "台達電(.TW)",
+            "weight": 2.11,
+            "prevWeight": 2.18,
+            "deltaWeight": -0.07
           },
           {
             "symbol": "3665",
             "name": "貿聯-KY(.TW)",
-            "weight": 2.07,
-            "prevWeight": 2.12,
-            "deltaWeight": -0.05
+            "weight": 1.97,
+            "prevWeight": 2.07,
+            "deltaWeight": -0.1
           },
           {
-            "symbol": "2368",
-            "name": "金像電(.TW)",
-            "weight": 1.97,
-            "prevWeight": 2.08,
-            "deltaWeight": -0.11
+            "symbol": "2059",
+            "name": "川湖(.TW)",
+            "weight": 1.44,
+            "prevWeight": 1.51,
+            "deltaWeight": -0.07
+          },
+          {
+            "symbol": "3105",
+            "name": "穩懋(.TW)",
+            "weight": 1.4,
+            "prevWeight": 1.47,
+            "deltaWeight": -0.07
           }
         ],
         "removed": []
@@ -500,171 +500,164 @@
     "00403A": {
       "symbol": "00403A",
       "name": "主動統一升級50",
-      "dataDate": "2026-12-11",
+      "dataDate": "2026-12-12",
       "holdings": [
         {
           "symbol": "2330",
           "name": "台積電(.TW)",
-          "weight": 16.06
+          "weight": 16.58
         },
         {
           "symbol": "2454",
           "name": "聯發科(.TW)",
-          "weight": 6.99
+          "weight": 6.95
         },
         {
           "symbol": "3017",
           "name": "奇鋐(.TW)",
-          "weight": 6.32
+          "weight": 6.17
         },
         {
           "symbol": "2383",
           "name": "台光電(.TW)",
-          "weight": 5.41
+          "weight": 5.3
         },
         {
           "symbol": "3653",
           "name": "健策(.TW)",
-          "weight": 4.96
+          "weight": 5.1
         },
         {
           "symbol": "3443",
           "name": "創意(.TW)",
-          "weight": 4.78
+          "weight": 4.66
         },
         {
           "symbol": "3037",
           "name": "欣興(.TW)",
-          "weight": 4.21
+          "weight": 4.11
         },
         {
           "symbol": "6223",
           "name": "旺矽(.TW)",
-          "weight": 3.8
-        },
-        {
-          "symbol": "2327",
-          "name": "國巨*(.TW)",
-          "weight": 2.78
+          "weight": 3.71
         },
         {
           "symbol": "3711",
           "name": "日月光投控(.TW)",
-          "weight": 2.77
+          "weight": 2.74
+        },
+        {
+          "symbol": "2327",
+          "name": "國巨*(.TW)",
+          "weight": 2.71
         },
         {
           "symbol": "6669",
           "name": "緯穎(.TW)",
-          "weight": 2.48
+          "weight": 2.55
         },
         {
           "symbol": "1303",
           "name": "南亞(.TW)",
-          "weight": 2.27
+          "weight": 2.22
         },
         {
           "symbol": "8996",
           "name": "高力(.TW)",
-          "weight": 2.09
-        },
-        {
-          "symbol": "5274",
-          "name": "信驊(.TW)",
-          "weight": 1.85
+          "weight": 2.13
         },
         {
           "symbol": "2345",
           "name": "智邦(.TW)",
-          "weight": 1.83
+          "weight": 1.8
+        },
+        {
+          "symbol": "5274",
+          "name": "信驊(.TW)",
+          "weight": 1.8
         }
       ],
       "changes": {
         "added": [],
         "increased": [
           {
-            "symbol": "2454",
-            "name": "聯發科(.TW)",
-            "weight": 6.99,
-            "prevWeight": 6.73,
-            "deltaWeight": 0.26
-          },
-          {
-            "symbol": "2383",
-            "name": "台光電(.TW)",
-            "weight": 5.41,
-            "prevWeight": 5.16,
-            "deltaWeight": 0.25
+            "symbol": "2330",
+            "name": "台積電(.TW)",
+            "weight": 16.58,
+            "prevWeight": 16.06,
+            "deltaWeight": 0.52
           },
           {
             "symbol": "3653",
             "name": "健策(.TW)",
-            "weight": 4.96,
-            "prevWeight": 4.58,
-            "deltaWeight": 0.38
-          },
-          {
-            "symbol": "6223",
-            "name": "旺矽(.TW)",
-            "weight": 3.8,
-            "prevWeight": 3.51,
-            "deltaWeight": 0.29
-          },
-          {
-            "symbol": "2327",
-            "name": "國巨*(.TW)",
-            "weight": 2.78,
-            "prevWeight": 2.73,
-            "deltaWeight": 0.05
-          },
-          {
-            "symbol": "8996",
-            "name": "高力(.TW)",
-            "weight": 2.09,
-            "prevWeight": 2,
-            "deltaWeight": 0.09
-          },
-          {
-            "symbol": "5274",
-            "name": "信驊(.TW)",
-            "weight": 1.85,
-            "prevWeight": 1.8,
-            "deltaWeight": 0.05
-          }
-        ],
-        "decreased": [
-          {
-            "symbol": "2330",
-            "name": "台積電(.TW)",
-            "weight": 16.06,
-            "prevWeight": 16.38,
-            "deltaWeight": -0.32
-          },
-          {
-            "symbol": "3017",
-            "name": "奇鋐(.TW)",
-            "weight": 6.32,
-            "prevWeight": 6.44,
-            "deltaWeight": -0.12
-          },
-          {
-            "symbol": "3443",
-            "name": "創意(.TW)",
-            "weight": 4.78,
-            "prevWeight": 4.94,
-            "deltaWeight": -0.16
-          },
-          {
-            "symbol": "3037",
-            "name": "欣興(.TW)",
-            "weight": 4.21,
-            "prevWeight": 4.27,
-            "deltaWeight": -0.06
+            "weight": 5.1,
+            "prevWeight": 4.96,
+            "deltaWeight": 0.14
           },
           {
             "symbol": "6669",
             "name": "緯穎(.TW)",
-            "weight": 2.48,
-            "prevWeight": 2.53,
+            "weight": 2.55,
+            "prevWeight": 2.48,
+            "deltaWeight": 0.07
+          }
+        ],
+        "decreased": [
+          {
+            "symbol": "3017",
+            "name": "奇鋐(.TW)",
+            "weight": 6.17,
+            "prevWeight": 6.32,
+            "deltaWeight": -0.15
+          },
+          {
+            "symbol": "2383",
+            "name": "台光電(.TW)",
+            "weight": 5.3,
+            "prevWeight": 5.41,
+            "deltaWeight": -0.11
+          },
+          {
+            "symbol": "3443",
+            "name": "創意(.TW)",
+            "weight": 4.66,
+            "prevWeight": 4.78,
+            "deltaWeight": -0.12
+          },
+          {
+            "symbol": "3037",
+            "name": "欣興(.TW)",
+            "weight": 4.11,
+            "prevWeight": 4.21,
+            "deltaWeight": -0.1
+          },
+          {
+            "symbol": "6223",
+            "name": "旺矽(.TW)",
+            "weight": 3.71,
+            "prevWeight": 3.8,
+            "deltaWeight": -0.09
+          },
+          {
+            "symbol": "2327",
+            "name": "國巨*(.TW)",
+            "weight": 2.71,
+            "prevWeight": 2.78,
+            "deltaWeight": -0.07
+          },
+          {
+            "symbol": "1303",
+            "name": "南亞(.TW)",
+            "weight": 2.22,
+            "prevWeight": 2.27,
+            "deltaWeight": -0.05
+          },
+          {
+            "symbol": "5274",
+            "name": "信驊(.TW)",
+            "weight": 1.8,
+            "prevWeight": 1.85,
             "deltaWeight": -0.05
           }
         ],
@@ -674,27 +667,27 @@
     "00991A": {
       "symbol": "00991A",
       "name": "主動復華未來50",
-      "dataDate": "2026-12-11",
+      "dataDate": "2026-12-12",
       "holdings": [
         {
           "symbol": "2330",
           "name": "台積電(.TW)",
-          "weight": 14.86
+          "weight": 15.73
         },
         {
           "symbol": "2383",
           "name": "台光電(.TW)",
-          "weight": 10.13
+          "weight": 10.18
         },
         {
           "symbol": "2454",
           "name": "聯發科(.TW)",
-          "weight": 8.35
+          "weight": 8.52
         },
         {
           "symbol": "3017",
           "name": "奇鋐(.TW)",
-          "weight": 8.03
+          "weight": 8.05
         },
         {
           "symbol": "3037",
@@ -704,7 +697,7 @@
         {
           "symbol": "1303",
           "name": "南亞(.TW)",
-          "weight": 6.52
+          "weight": 6.53
         },
         {
           "symbol": "2059",
@@ -714,7 +707,12 @@
         {
           "symbol": "3711",
           "name": "日月光投控(.TW)",
-          "weight": 4.53
+          "weight": 4.6
+        },
+        {
+          "symbol": "3653",
+          "name": "健策(.TW)",
+          "weight": 4.22
         },
         {
           "symbol": "3189",
@@ -722,14 +720,14 @@
           "weight": 4.18
         },
         {
-          "symbol": "3653",
-          "name": "健策(.TW)",
-          "weight": 4.1
-        },
-        {
           "symbol": "8046",
           "name": "南電(.TW)",
           "weight": 3.89
+        },
+        {
+          "symbol": "2345",
+          "name": "智邦(.TW)",
+          "weight": 3.6
         },
         {
           "symbol": "5274",
@@ -737,124 +735,69 @@
           "weight": 3.58
         },
         {
-          "symbol": "2345",
-          "name": "智邦(.TW)",
-          "weight": 3.56
-        },
-        {
           "symbol": "6223",
           "name": "旺矽(.TW)",
-          "weight": 3.49
+          "weight": 3.5
         },
         {
-          "symbol": "2368",
-          "name": "金像電(.TW)",
-          "weight": 1.9
+          "symbol": "3529",
+          "name": "力旺(.TW)",
+          "weight": 1.82
         }
       ],
       "changes": {
         "added": [
           {
-            "symbol": "2368",
-            "name": "金像電(.TW)",
-            "weight": 1.9,
-            "deltaWeight": 1.9
+            "symbol": "3529",
+            "name": "力旺(.TW)",
+            "weight": 1.82,
+            "deltaWeight": 1.82
           }
         ],
         "increased": [
           {
+            "symbol": "2330",
+            "name": "台積電(.TW)",
+            "weight": 15.73,
+            "prevWeight": 14.86,
+            "deltaWeight": 0.87
+          },
+          {
+            "symbol": "2383",
+            "name": "台光電(.TW)",
+            "weight": 10.18,
+            "prevWeight": 10.13,
+            "deltaWeight": 0.05
+          },
+          {
             "symbol": "2454",
             "name": "聯發科(.TW)",
-            "weight": 8.35,
-            "prevWeight": 8.04,
-            "deltaWeight": 0.31
+            "weight": 8.52,
+            "prevWeight": 8.35,
+            "deltaWeight": 0.17
           },
           {
-            "symbol": "1303",
-            "name": "南亞(.TW)",
-            "weight": 6.52,
-            "prevWeight": 6.4,
-            "deltaWeight": 0.12
-          },
-          {
-            "symbol": "2059",
-            "name": "川湖(.TW)",
-            "weight": 6.32,
-            "prevWeight": 6.27,
-            "deltaWeight": 0.05
+            "symbol": "3711",
+            "name": "日月光投控(.TW)",
+            "weight": 4.6,
+            "prevWeight": 4.53,
+            "deltaWeight": 0.07
           },
           {
             "symbol": "3653",
             "name": "健策(.TW)",
-            "weight": 4.1,
-            "prevWeight": 3.56,
-            "deltaWeight": 0.54
-          },
-          {
-            "symbol": "5274",
-            "name": "信驊(.TW)",
-            "weight": 3.58,
-            "prevWeight": 3.17,
-            "deltaWeight": 0.41
-          },
-          {
-            "symbol": "2345",
-            "name": "智邦(.TW)",
-            "weight": 3.56,
-            "prevWeight": 3.41,
-            "deltaWeight": 0.15
-          },
-          {
-            "symbol": "6223",
-            "name": "旺矽(.TW)",
-            "weight": 3.49,
-            "prevWeight": 2.58,
-            "deltaWeight": 0.91
+            "weight": 4.22,
+            "prevWeight": 4.1,
+            "deltaWeight": 0.12
           }
         ],
-        "decreased": [
-          {
-            "symbol": "2330",
-            "name": "台積電(.TW)",
-            "weight": 14.86,
-            "prevWeight": 15.14,
-            "deltaWeight": -0.28
-          },
-          {
-            "symbol": "3017",
-            "name": "奇鋐(.TW)",
-            "weight": 8.03,
-            "prevWeight": 8.18,
-            "deltaWeight": -0.15
-          },
-          {
-            "symbol": "3037",
-            "name": "欣興(.TW)",
-            "weight": 6.85,
-            "prevWeight": 6.94,
-            "deltaWeight": -0.09
-          },
-          {
-            "symbol": "3189",
-            "name": "景碩(.TW)",
-            "weight": 4.18,
-            "prevWeight": 4.31,
-            "deltaWeight": -0.13
-          },
-          {
-            "symbol": "8046",
-            "name": "南電(.TW)",
-            "weight": 3.89,
-            "prevWeight": 4.17,
-            "deltaWeight": -0.28
-          }
-        ],
+        "decreased": [],
         "removed": [
           {
-            "symbol": "2308",
-            "name": "台達電(.TW)",
-            "weight": 2.23,
-            "deltaWeight": -2.23
+            "symbol": "2368",
+            "name": "金像電(.TW)",
+            "weight": 1.9,
+            "deltaWeight": -1.9
           }
         ]
       }
@@ -862,12 +805,12 @@
     "00992A": {
       "symbol": "00992A",
       "name": "主動群益科技創新",
-      "dataDate": "2026-12-11",
+      "dataDate": "2026-12-12",
       "holdings": [
         {
           "symbol": "2330",
           "name": "台積電(.TW)",
-          "weight": 6.54
+          "weight": 6.9
         },
         {
           "symbol": "3665",
@@ -880,149 +823,106 @@
           "weight": 6.1
         },
         {
+          "symbol": "8996",
+          "name": "高力(.TW)",
+          "weight": 5.83
+        },
+        {
           "symbol": "3017",
           "name": "奇鋐(.TW)",
-          "weight": 5.81
+          "weight": 5.8
         },
         {
           "symbol": "2345",
           "name": "智邦(.TW)",
-          "weight": 5.68
-        },
-        {
-          "symbol": "8996",
-          "name": "高力(.TW)",
-          "weight": 5.6
+          "weight": 5.73
         },
         {
           "symbol": "3037",
           "name": "欣興(.TW)",
-          "weight": 5.06
+          "weight": 5.04
         },
         {
           "symbol": "3008",
           "name": "大立光(.TW)",
-          "weight": 4.4
+          "weight": 4.44
         },
         {
           "symbol": "3443",
           "name": "創意(.TW)",
-          "weight": 4.12
+          "weight": 4.11
         },
         {
           "symbol": "6223",
           "name": "旺矽(.TW)",
-          "weight": 4
+          "weight": 3.99
         },
         {
           "symbol": "2059",
           "name": "川湖(.TW)",
-          "weight": 3.93
+          "weight": 3.92
         },
         {
           "symbol": "3661",
           "name": "世芯-KY(.TW)",
-          "weight": 3.79
+          "weight": 3.8
         },
         {
           "symbol": "1815",
           "name": "富喬(.TW)",
-          "weight": 3.55
+          "weight": 3.62
         },
         {
           "symbol": "2454",
           "name": "聯發科(.TW)",
-          "weight": 3.5
+          "weight": 3.56
         },
         {
           "symbol": "1303",
           "name": "南亞(.TW)",
-          "weight": 3.22
+          "weight": 3.21
         }
       ],
       "changes": {
         "added": [],
         "increased": [
           {
+            "symbol": "2330",
+            "name": "台積電(.TW)",
+            "weight": 6.9,
+            "prevWeight": 6.54,
+            "deltaWeight": 0.36
+          },
+          {
             "symbol": "8996",
             "name": "高力(.TW)",
-            "weight": 5.6,
-            "prevWeight": 5.37,
+            "weight": 5.83,
+            "prevWeight": 5.6,
             "deltaWeight": 0.23
           },
           {
-            "symbol": "6223",
-            "name": "旺矽(.TW)",
-            "weight": 4,
-            "prevWeight": 3.7,
-            "deltaWeight": 0.3
+            "symbol": "2345",
+            "name": "智邦(.TW)",
+            "weight": 5.73,
+            "prevWeight": 5.68,
+            "deltaWeight": 0.05
           },
           {
-            "symbol": "3661",
-            "name": "世芯-KY(.TW)",
-            "weight": 3.79,
-            "prevWeight": 3.74,
-            "deltaWeight": 0.05
+            "symbol": "1815",
+            "name": "富喬(.TW)",
+            "weight": 3.62,
+            "prevWeight": 3.55,
+            "deltaWeight": 0.07
           },
           {
             "symbol": "2454",
             "name": "聯發科(.TW)",
-            "weight": 3.5,
-            "prevWeight": 3.38,
-            "deltaWeight": 0.12
-          },
-          {
-            "symbol": "1303",
-            "name": "南亞(.TW)",
-            "weight": 3.22,
-            "prevWeight": 3.17,
-            "deltaWeight": 0.05
+            "weight": 3.56,
+            "prevWeight": 3.5,
+            "deltaWeight": 0.06
           }
         ],
-        "decreased": [
-          {
-            "symbol": "2330",
-            "name": "台積電(.TW)",
-            "weight": 6.54,
-            "prevWeight": 6.67,
-            "deltaWeight": -0.13
-          },
-          {
-            "symbol": "3665",
-            "name": "貿聯-KY(.TW)",
-            "weight": 6.18,
-            "prevWeight": 6.32,
-            "deltaWeight": -0.14
-          },
-          {
-            "symbol": "3017",
-            "name": "奇鋐(.TW)",
-            "weight": 5.81,
-            "prevWeight": 5.92,
-            "deltaWeight": -0.11
-          },
-          {
-            "symbol": "3037",
-            "name": "欣興(.TW)",
-            "weight": 5.06,
-            "prevWeight": 5.13,
-            "deltaWeight": -0.07
-          },
-          {
-            "symbol": "3008",
-            "name": "大立光(.TW)",
-            "weight": 4.4,
-            "prevWeight": 4.49,
-            "deltaWeight": -0.09
-          },
-          {
-            "symbol": "3443",
-            "name": "創意(.TW)",
-            "weight": 4.12,
-            "prevWeight": 4.26,
-            "deltaWeight": -0.14
-          }
-        ],
+        "decreased": [],
         "removed": []
       }
     }
