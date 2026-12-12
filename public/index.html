@@ -691,6 +691,14 @@
             </div>
           </div>
 
+          <!-- 資產頁進階工具折疊開關（讓首頁聚焦核心資產，點擊一鍵展開試算、日曆與多帳戶 AI） -->
+          <div class="pt-1">
+            <button id="assets-advanced-toggle-btn" type="button" class="w-full py-2.5 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:border-teal-500 text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-between transition-colors">
+              <span>🧰 進階試算、走勢日曆與多帳戶／AI 總評</span>
+              <span id="assets-advanced-toggle-label" class="text-teal-600 dark:text-teal-400">展開 ▼</span>
+            </button>
+          </div>
+          <div id="assets-advanced-wrap" class="hidden space-y-6">
           <!-- 二代健保補充保費 & 股利節稅試算 -->
           <div id="sec-assets-tax" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
             <button type="button" data-collapse="div-tax-panel" class="collapse-toggle w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
@@ -990,6 +998,7 @@
             </div>
             <div id="portfolio-analysis-output" class="mt-4 hidden rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 p-4 text-sm space-y-2"></div>
           </div>
+          </div><!-- /#assets-advanced-wrap -->
         </section>
 
         <!-- TAB 2: 持倉 (HOLDINGS) -->
@@ -1810,7 +1819,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-base font-bold text-slate-900 dark:text-white">台股財經新聞 × 巴逆逆動態</h2>
-                <p class="text-xs text-slate-400 mt-0.5">即時抓取 Google 新聞 RSS，快速追蹤持股新聞與「反指標女神」巴逆逆最新社群話題</p>
+                <p class="text-xs text-slate-400 mt-0.5">即時抓取 Google 新聞 RSS，快速追蹤持股新聞與熱門台股社群話題</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <button id="generate-ai-brief-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-sm">
@@ -2210,9 +2219,9 @@
         <button type="button" data-tab="assets" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold"><i data-lucide="pie-chart" class="w-4 h-4"></i><span>資產</span></button>
         <button type="button" data-tab="holdings" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-slate-400 font-medium"><i data-lucide="briefcase" class="w-4 h-4"></i><span>持倉</span></button>
         <button type="button" data-tab="pulse" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-slate-400 font-medium"><i data-lucide="zap" class="w-4 h-4"></i><span>動向</span></button>
-        <button type="button" data-tab="news" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-slate-400 font-medium"><i data-lucide="newspaper" class="w-4 h-4"></i><span>新聞</span></button>
-        <button type="button" data-tab="backtest" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-slate-400 font-medium"><i data-lucide="git-compare-arrows" class="w-4 h-4"></i><span>回測</span></button>
         <button type="button" data-tab="records" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-slate-400 font-medium"><i data-lucide="receipt" class="w-4 h-4"></i><span>紀錄</span></button>
+        <button type="button" data-tab="backtest" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-slate-400 font-medium"><i data-lucide="git-compare-arrows" class="w-4 h-4"></i><span>回測</span></button>
+        <button type="button" data-tab="news" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-slate-400 font-medium"><i data-lucide="newspaper" class="w-4 h-4"></i><span>新聞</span></button>
       </nav>
 
       <!-- Footer -->
@@ -2275,7 +2284,10 @@
               <div>3. 複製貼回上方欄位並按「儲存 Gemini API Key」即可啟用全部 AI 功能</div>
             </div>
           </div>
-          <button id="save-gemini-key-btn" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">儲存 Gemini API Key</button>
+          <div class="flex gap-2">
+            <button id="save-gemini-key-btn" type="button" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">儲存 Gemini API Key</button>
+            <button id="clear-gemini-key-btn" type="button" class="px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold shrink-0">清除金鑰</button>
+          </div>
         </div>
         <div class="flex items-center justify-between">
           <span>預設隱藏金額（隱私模式）</span>
@@ -2732,7 +2744,7 @@
       { symbol: '00878', title: '高股息 ETF 成分股調整與填息動能受市場關注', source: '存股週報', date: '2026-11-22', tag: '高股息' },
       { symbol: '2317', title: 'AI 伺服器機櫃出貨放量，鴻海法人買盤回流', source: '科技新報', date: '2026-11-21', tag: 'AI 伺服器' },
       { symbol: '2881', title: '金控雙雄前十月獲利亮眼，明年現金股利發放空間受期待', source: '金融脈動', date: '2026-11-20', tag: '金融股' },
-      { symbol: '巴逆逆', title: '反指標女神巴逆逆社群發文再掀台股討論潮，網笑稱「看懂了」', source: '社群焦點', date: '2026-11-24', tag: '巴逆逆' }
+      { symbol: '巴逆逆', title: '台股熱門社群發文再掀討論潮，投資人熱議盤勢轉折', source: '社群焦點', date: '2026-11-24', tag: '巴逆逆' }
     ];
 
     const STORAGE_KEY = 'alan_stock_notes_state_v2';
@@ -3244,6 +3256,10 @@
       return /^00\d+/.test(String(symbol).trim());
     }
 
+    function isBondEtf(symbol) {
+      return /^00\d+B$/i.test(String(symbol).trim());
+    }
+
     function calcFee(amount) {
       if (!state.calcFeeTax || amount <= 0) return 0;
       const raw = Math.floor(amount * 0.001425 * state.feeDiscount);
@@ -3253,6 +3269,7 @@
 
     function calcTax(amount, symbol) {
       if (!state.calcFeeTax || amount <= 0) return 0;
+      if (isBondEtf(symbol)) return 0; // 債券 ETF 依法免徵證交稅
       const rate = isEtf(symbol) ? 0.001 : 0.003;
       return Math.floor(amount * rate);
     }
@@ -7864,34 +7881,42 @@
       const ma60 = calcSmaSeries(closes, 60).slice(-1)[0] || lastP;
       const bias20 = ma20 > 0 ? ((lastP - ma20) / ma20) * 100 : 0;
 
-      const peScore = val.pe > 0 ? Math.max(20, Math.min(95, Math.round(105 - val.pe * 2.2))) : 60;
-      const yldScore = val.yield > 0 ? Math.max(25, Math.min(95, Math.round(30 + val.yield * 10.5))) : 50;
-      const chipScore = chip ? Math.max(20, Math.min(95, Math.round(55 + Math.max(-35, Math.min(40, (chip.total || 0) / 150))))) : 55;
-      const trendScore = Math.max(25, Math.min(95, Math.round(55 + (lastP >= ma20 ? 15 : -12) + (lastP >= ma60 ? 15 : -12) + Math.max(-10, Math.min(10, bias20 * 1.2)))));
+      const peScore = val.pe > 0 ? Math.max(20, Math.min(95, Math.round(105 - val.pe * 2.2))) : null;
+      const yldScore = val.yield > 0 ? Math.max(25, Math.min(95, Math.round(30 + val.yield * 10.5))) : null;
+      const chipScore = chip ? Math.max(20, Math.min(95, Math.round(55 + Math.max(-35, Math.min(40, (chip.total || 0) / 150))))) : null;
+      const trendScore = closes.length >= 20 ? Math.max(25, Math.min(95, Math.round(55 + (lastP >= ma20 ? 15 : -12) + (lastP >= ma60 ? 15 : -12) + Math.max(-10, Math.min(10, bias20 * 1.2))))) : null;
       const rets = [];
       for (let i = Math.max(1, closes.length - 60); i < closes.length; i++) {
         if (closes[i - 1] > 0) rets.push(closes[i] / closes[i - 1] - 1);
       }
       const meanR = rets.reduce((a, b) => a + b, 0) / Math.max(1, rets.length);
       const sdR = Math.sqrt(rets.reduce((a, r) => a + Math.pow(r - meanR, 2), 0) / Math.max(1, rets.length)) * Math.sqrt(252) * 100;
-      const stabScore = Math.max(25, Math.min(95, Math.round(98 - sdR * 1.1)));
+      const stabScore = rets.length >= 10 ? Math.max(25, Math.min(95, Math.round(98 - sdR * 1.1))) : null;
 
       const scores = [peScore, yldScore, chipScore, trendScore, stabScore];
-      const total = Math.round(scores.reduce((a, b) => a + b, 0) / 5);
-      const grade = total >= 80 ? 'A 級' : total >= 65 ? 'B 級' : total >= 50 ? 'C 級' : 'D 級';
-      return { scores, total, grade, lastP, pe: val.pe, yield: val.yield, pb: val.pb, revYoy: ctx.revenue?.yoy, chipTotal: chip?.total };
+      const validScores = scores.filter(s => s !== null);
+      const completeness = validScores.length;
+      const total = completeness >= 2 ? Math.round(validScores.reduce((a, b) => a + b, 0) / completeness) : null;
+      const grade = total === null ? '資料不足' : (total >= 80 ? 'A 級' : total >= 65 ? 'B 級' : total >= 50 ? 'C 級' : 'D 級');
+      return { scores, total, grade, completeness, isReal: Boolean(ctx.isReal), lastP, pe: val.pe, yield: val.yield, pb: val.pb, revYoy: ctx.revenue?.yoy, chipTotal: chip?.total };
     }
 
     function renderScmRadarAndPk() {
       if (!scmCurrentContext) return;
       const mainStats = computeStockRadarScores(scmCurrentContext);
       const badge = document.getElementById('scm-radar-score-badge');
-      if (badge) badge.textContent = `${scmCurrentContext.sym} 綜合 ${mainStats.total} 分（${mainStats.grade}）`;
+      if (badge) {
+        const srcTag = mainStats.isReal ? '即時/盤後' : '模擬估算';
+        badge.textContent = mainStats.total !== null
+          ? `${scmCurrentContext.sym} 綜合 ${mainStats.total} 分（${mainStats.grade}｜完整度 ${mainStats.completeness}/5｜${srcTag}）`
+          : `${scmCurrentContext.sym} 資料不足（完整度 ${mainStats.completeness}/5）`;
+      }
 
       const pkStats = scmPkContext ? computeStockRadarScores(scmPkContext) : null;
       const datasets = [{
         label: `${scmCurrentContext.sym} ${scmCurrentContext.name}`,
         data: mainStats.scores,
+        spanGaps: true,
         backgroundColor: 'rgba(13, 148, 136, 0.22)',
         borderColor: '#0D9488',
         borderWidth: 2,
@@ -9371,6 +9396,14 @@
         closeModal('settings-modal');
         showToast('已儲存 Gemini API Key');
       });
+      document.getElementById('clear-gemini-key-btn')?.addEventListener('click', () => {
+        state.geminiApiKey = '';
+        const inp = document.getElementById('setting-gemini-key');
+        if (inp) inp.value = '';
+        saveState();
+        document.getElementById('ai-key-warning').classList.remove('hidden');
+        showToast('已清除本機儲存的 Gemini API Key');
+      });
       document.getElementById('goto-settings-for-key-btn').addEventListener('click', () => openModal('settings-modal'));
 
       let aiParsedItems = [];
@@ -10611,11 +10644,27 @@
         btn.addEventListener('click', () => activateMainTab(btn.dataset.tab));
       });
 
-      // #1 資產頁快速跳轉膠囊
+      // #1 資產頁快速跳轉膠囊（若目標在折疊進階區內，先自動展開再捲動）
+      const setAssetsAdvancedOpen = open => {
+        const wrap = document.getElementById('assets-advanced-wrap');
+        const lbl = document.getElementById('assets-advanced-toggle-label');
+        if (!wrap) return;
+        wrap.classList.toggle('hidden', !open);
+        if (lbl) lbl.textContent = open ? '收起 ▲' : '展開 ▼';
+      };
+      document.getElementById('assets-advanced-toggle-btn')?.addEventListener('click', () => {
+        const wrap = document.getElementById('assets-advanced-wrap');
+        if (wrap) setAssetsAdvancedOpen(wrap.classList.contains('hidden'));
+      });
       document.querySelectorAll('.asset-jump-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           const target = document.getElementById(btn.dataset.jumpId);
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (!target) return;
+          const advWrap = document.getElementById('assets-advanced-wrap');
+          if (advWrap && advWrap.contains(target) && advWrap.classList.contains('hidden')) {
+            setAssetsAdvancedOpen(true);
+          }
+          requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }));
         });
       });
 
@@ -12908,7 +12957,7 @@
           out.innerHTML = 'AI 正在結合你的成本、K線指標、估值與籌碼進行評估...';
           try {
             const ctxText = buildStockAiContextText();
-            const prompt = `你是嚴謹的台股投資顧問，不要只報喜，請務必同時點出風險。根據以下即時數據，用繁體中文條列回覆：\n1. 明確結論（依持有狀態給出「可分批加碼 / 續抱觀察 / 逢高減碼 / 等回檔再買 / 暫時觀望」之一）與建議週期（短線/波段/長線存股）\n2. 參考關鍵價位：建議買進區間、停損價、第一目標價，以及報酬/風險比（若低於1.5倍請提醒不划算）\n3. 支持理由與最大風險各 2 點\n\n${ctxText}`;
+            const prompt = `你是嚴謹的台股研究分析師，請保持客觀中立、不要只報喜。根據以下實際抓到的數據，用繁體中文條列回覆：\n1. 現況摘要與資料完整度（先說明目前有哪幾類數據、缺少哪些數據不應過度推論）\n2. 偏多支持理由（2–3 點，需引用上方實際數字）\n3. 風險與偏空警訊（2–3 點，指出估值、籌碼或技術面的隱憂）\n4. 後續觀察重點（列出關鍵均線、60日支撐／壓力或除息／營收追蹤條件，不硬猜單一目標價）\n\n${ctxText}`;
             const reply = await callGeminiText(prompt);
             out.innerHTML = escapeHtmlSimple(reply);
           } catch (err) {
