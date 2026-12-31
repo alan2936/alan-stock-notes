@@ -1,0 +1,67 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # 台灣時間每天 08:30 與 20:30 (UTC 00:30, 12:30) 各輕量查詢一次資料庫
+    - cron: '30 0,12 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Ping Supabase database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          node - << 'EOF'
+          (async () => {
+            let url = (process.env.SUPABASE_URL || '').trim();
+            let key = (process.env.SUPABASE_ANON_KEY || '').trim();
+
+            if (!url || !key) {
+              const cfgRes = await fetch('https://alan-stock-notes.vercel.app/api/config');
+              if (!cfgRes.ok) {
+                throw new Error('Failed to fetch /api/config: HTTP ' + cfgRes.status);
+              }
+              const cfg = await cfgRes.json();
+              url = url || String(cfg.supabaseUrl || '').trim();
+              key = key || String(cfg.supabaseAnonKey || '').trim();
+            }
+
+            if (!url || !key) {
+              throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY');
+            }
+
+            const endpoint = url.replace(/\/+$/, '') + '/rest/v1/transactions?select=id&limit=1';
+            const res = await fetch(endpoint, {
+              method: 'GET',
+              headers: {
+                apikey: key,
+                Authorization: 'Bearer ' + key,
+                Accept: 'application/json'
+              }
+            });
+
+            if (res.ok) {
+              console.log('Supabase DB ping OK (HTTP ' + res.status + ') at ' + new Date().toISOString());
+              return;
+            }
+            if (res.status === 401 || res.status === 403) {
+              console.log('Supabase DB reachable (HTTP ' + res.status + ', RLS protected) at ' + new Date().toISOString());
+              return;
+            }
+
+            const body = await res.text().catch(() => '');
+            throw new Error('Supabase ping failed: HTTP ' + res.status + ' ' + body.slice(0, 200));
+          })().catch((err) => {
+            console.error(err && err.message ? err.message : err);
+            process.exit(1);
+          });
+          EOF
